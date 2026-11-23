@@ -1320,22 +1320,57 @@ const DataManager = {
         }
     },
 
-    readDataFile: function (filename) {
+    _lockDepth: 0,
+    _lockFreshFiles: null,
+
+    /**
+     * Execute a read-modify-write transaction under a single ScriptLock.
+     * Re-entrant within the same execution; the first read of each file inside
+     * the transaction bypasses Tier 1/Tier 2 caches to read fresh state from Drive.
+     */
+    withScriptLock: function (fn, timeoutMs = 25000) {
+        if (this._lockDepth > 0) {
+            return fn();
+        }
+        const lock = LockService.getScriptLock();
+        const hasLock = lock.tryLock(timeoutMs);
+        if (!hasLock) {
+            throw new Error('System busy: could not acquire data lock. Please try again.');
+        }
+        this._lockDepth = 1;
+        this._lockFreshFiles = new Set();
+        try {
+            return fn();
+        } finally {
+            this._lockDepth = 0;
+            this._lockFreshFiles = null;
+            try {
+                lock.releaseLock();
+            } catch (e) {
+                console.warn('Error releasing script lock:', e);
+            }
+        }
+    },
+
+    readDataFile: function (filename, bypassCache = false) {
         const startTime = Date.now();
         const cacheKey = 'DATA_FILE_' + filename;
+        const forceFresh = bypassCache || (this._lockDepth > 0 && this._lockFreshFiles && !this._lockFreshFiles.has(filename));
 
-        // Tier 1: In-memory RAM Map (0ms)
-        const memCached = EnhancedCacheManager.getFileCache(filename);
-        if (memCached) {
-            return memCached;
-        }
+        if (!forceFresh) {
+            // Tier 1: In-memory RAM Map (0ms)
+            const memCached = EnhancedCacheManager.getFileCache(filename);
+            if (memCached) {
+                return memCached;
+            }
 
-        // Tier 2: Distributed CacheService across all concurrent users (15-30ms)
-        const distCached = EnhancedCacheManager.getDistributedCache(cacheKey);
-        if (distCached) {
-            EnhancedCacheManager.setFileCache(filename, distCached);
-            EnhancedCacheManager.logOperation(`readDataFile(distCache): ${filename}`, startTime, { cacheHit: true });
-            return distCached;
+            // Tier 2: Distributed CacheService across all concurrent users (15-30ms)
+            const distCached = EnhancedCacheManager.getDistributedCache(cacheKey);
+            if (distCached) {
+                EnhancedCacheManager.setFileCache(filename, distCached);
+                EnhancedCacheManager.logOperation(`readDataFile(distCache): ${filename}`, startTime, { cacheHit: true });
+                return distCached;
+            }
         }
 
         // Tier 3: Cold Google Drive Read
@@ -1346,12 +1381,18 @@ const DataManager = {
                 const data = JSON.parse(content);
                 EnhancedCacheManager.setFileCache(filename, data);
                 EnhancedCacheManager.setDistributedCache(cacheKey, data, 7200); // 2 hours
+                if (this._lockDepth > 0 && this._lockFreshFiles) {
+                    this._lockFreshFiles.add(filename);
+                }
                 EnhancedCacheManager.logOperation(`readDataFile(drive): ${filename}`, startTime, { cacheHit: false, size: content.length });
                 return data;
             }
             const defaultData = this.createDefaultDataStructure(filename);
             EnhancedCacheManager.setFileCache(filename, defaultData);
             EnhancedCacheManager.setDistributedCache(cacheKey, defaultData, 7200);
+            if (this._lockDepth > 0 && this._lockFreshFiles) {
+                this._lockFreshFiles.add(filename);
+            }
             return defaultData;
         } catch (error) {
             console.error(`Error reading ${filename}:`, error);
@@ -1362,12 +1403,15 @@ const DataManager = {
 
     writeDataFile: function (filename, data) {
         const startTime = Date.now();
-        const lock = LockService.getScriptLock();
-        let hasLock = false;
+        const ownsLock = this._lockDepth === 0;
+        const lock = ownsLock ? LockService.getScriptLock() : null;
+        let hasLock = !ownsLock;
         try {
-            hasLock = lock.tryLock(20000); // Wait up to 20 seconds for concurrency safety
-            if (!hasLock) {
-                console.warn(`Lock timeout waiting to write ${filename}. Proceeding with caution.`);
+            if (ownsLock) {
+                hasLock = lock.tryLock(20000); // Wait up to 20 seconds for concurrency safety
+                if (!hasLock) {
+                    throw new Error(`Lock timeout waiting to write ${filename}. Please retry.`);
+                }
             }
 
             // Merge metadata — preserve any fields callers set (e.g. recordCount)
@@ -1381,12 +1425,7 @@ const DataManager = {
             // Convert to compact JSON (cuts ~35% size & Drive I/O time)
             const jsonContent = JSON.stringify(data);
 
-            // Update cache (Tier 1 & Tier 2 distributed)
-            EnhancedCacheManager.setFileCache(filename, data);
-            EnhancedCacheManager.setDistributedCache('DATA_FILE_' + filename, data, 7200);
-            this.clearCacheForFile(filename);
-
-            // Write to Google Drive using cached file ID or search
+            // Write to Google Drive FIRST so cache never gets ahead of persistent storage
             const file = this.getDataFileObject(filename);
             if (file) {
                 file.setContent(jsonContent);
@@ -1394,6 +1433,13 @@ const DataManager = {
                 const folder = this.getSystemFolder();
                 const newFile = folder.createFile(filename, jsonContent);
                 PropertiesService.getScriptProperties().setProperty('DATA_FILE_ID_' + filename, newFile.getId());
+            }
+
+            // Update cache (Tier 1 & Tier 2 distributed) after Drive write succeeds
+            EnhancedCacheManager.setFileCache(filename, data);
+            EnhancedCacheManager.setDistributedCache('DATA_FILE_' + filename, data, 7200);
+            if (this._lockDepth > 0 && this._lockFreshFiles) {
+                this._lockFreshFiles.add(filename);
             }
 
             // CRITICAL: Always rebuild indexes for applications immediately
@@ -1426,7 +1472,7 @@ const DataManager = {
             console.error(`❌ Error writing ${filename}:`, error);
             throw error;
         } finally {
-            if (hasLock) {
+            if (ownsLock && hasLock && lock) {
                 try {
                     lock.releaseLock();
                 } catch (e) {
@@ -2890,7 +2936,38 @@ const ApplicationsManager = {
 
             if (updatedApplicationsFile) {
                 try {
-                    DataManager.writeDataFile(SYSTEM.DATA_FILES.APPLICATIONS, applicationsFile);
+                    DataManager.withScriptLock(() => {
+                        const freshFile = DataManager.readDataFile(SYSTEM.DATA_FILES.APPLICATIONS, true);
+                        let freshChanged = false;
+                        (freshFile.data || []).forEach(app => {
+                            if (app && app.Status === SYSTEM.STATUS.PENDING && app.LeaveMode !== 'Hourly' && app.StartDate && app.EndDate) {
+                                const accurateBusinessDays = Utils.getBusinessDays(app.StartDate, app.EndDate);
+                                if (accurateBusinessDays > 0 && app.Duration !== accurateBusinessDays) {
+                                    const oldDuration = app.Duration;
+                                    app.Duration = accurateBusinessDays;
+                                    if (!app.Metadata) app.Metadata = {};
+                                    app.Metadata.businessDays = accurateBusinessDays;
+                                    const holidays = Utils.getHolidaysInRange(app.StartDate, app.EndDate).filter(h => !h.isWeekend);
+                                    app.Metadata.holidaysExcluded = holidays.map(h => h.name);
+
+                                    if (app.DeductFromAnnual > 0 && app.DeductFromAnnual === oldDuration) {
+                                        app.DeductFromAnnual = accurateBusinessDays;
+                                    } else if (app.DeductFromCompensation > 0 && app.DeductFromCompensation === oldDuration) {
+                                        app.DeductFromCompensation = accurateBusinessDays;
+                                    } else if (app.DeductFromSick > 0 && app.DeductFromSick === oldDuration) {
+                                        app.DeductFromSick = accurateBusinessDays;
+                                    } else if (app.DeductFromBroughtForward > 0 && app.DeductFromBroughtForward === oldDuration) {
+                                        app.DeductFromBroughtForward = accurateBusinessDays;
+                                    }
+                                    freshChanged = true;
+                                }
+                            }
+                        });
+                        if (freshChanged) {
+                            DataManager.writeDataFile(SYSTEM.DATA_FILES.APPLICATIONS, freshFile);
+                            applications = freshFile.data || [];
+                        }
+                    });
                 } catch (e) {
                     console.error('Failed to save healed applications:', e);
                 }
@@ -3221,10 +3298,31 @@ const ApplicationsManager = {
                 }
             };
 
-            applicationsFile.data.push(application);
-            applicationsFile.metadata.recordCount = applicationsFile.data.length;
-            DataManager.writeDataFile(SYSTEM.DATA_FILES.APPLICATIONS, applicationsFile);
-            EnhancedCacheManager.buildIndexes();
+            const submitTxError = DataManager.withScriptLock(() => {
+                const freshAppsFile = DataManager.readDataFile(SYSTEM.DATA_FILES.APPLICATIONS, true);
+                if (reqStart && reqEnd) {
+                    const userApps = (freshAppsFile.data || []).filter(app =>
+                        app.Email && app.Email.toLowerCase().trim() === userEmail.toLowerCase().trim() &&
+                        (app.Status === SYSTEM.STATUS.PENDING || app.Status === SYSTEM.STATUS.APPROVED)
+                    );
+                    for (const ex of userApps) {
+                        const exStart = Utils.parseLocalDate(ex.StartDate || ex.HourlyDate);
+                        const exEnd = Utils.parseLocalDate(ex.EndDate || ex.HourlyDate || ex.StartDate);
+                        if (exStart && exEnd && reqStart <= exEnd && reqEnd >= exStart) {
+                            return Utils.createErrorResponse(
+                                `You already have an active (${ex.Status}) leave application (${ex.ID}) from ` +
+                                `${Utils.formatDateForDisplay(exStart)} to ${Utils.formatDateForDisplay(exEnd)} that overlaps with these dates.`
+                            );
+                        }
+                    }
+                }
+                freshAppsFile.data.push(application);
+                freshAppsFile.metadata.recordCount = freshAppsFile.data.length;
+                DataManager.writeDataFile(SYSTEM.DATA_FILES.APPLICATIONS, freshAppsFile);
+                EnhancedCacheManager.buildIndexes();
+                return null;
+            });
+            if (submitTxError) return submitTxError;
             if (supervisorEmail) {
                 NotificationManager.notifyApplicationSubmitted(application);
             }
@@ -3491,77 +3589,119 @@ const ApplicationsManager = {
 
             if (!user) return Utils.createErrorResponse('User not found');
 
-            const applicationsFile = DataManager.readDataFile(SYSTEM.DATA_FILES.APPLICATIONS);
-            const applicationIndex = applicationsFile.data.findIndex(app => app.ID === appId);
+            const txResult = DataManager.withScriptLock(() => {
+                const applicationsFile = DataManager.readDataFile(SYSTEM.DATA_FILES.APPLICATIONS, true);
+                const applicationIndex = applicationsFile.data.findIndex(app => app.ID === appId);
 
-            if (applicationIndex === -1) return Utils.createErrorResponse('Application not found');
+                if (applicationIndex === -1) return { error: Utils.createErrorResponse('Application not found') };
 
-            const application = applicationsFile.data[applicationIndex];
+                const application = applicationsFile.data[applicationIndex];
 
-            if (application.Status !== SYSTEM.STATUS.PENDING) {
-                return Utils.createErrorResponse('Application is not in pending status');
-            }
+                if (application.Status !== SYSTEM.STATUS.PENDING) {
+                    return { error: Utils.createErrorResponse('Application is not in pending status') };
+                }
 
-            const isSupervisor = application.SupervisorEmail && application.SupervisorEmail.toLowerCase().trim() === currentUser.toLowerCase().trim();
-            const isAdmin = user.Role === SYSTEM.ROLES.ADMIN;
-            const isHR = user.Role === SYSTEM.ROLES.HR;
+                const isSupervisor = application.SupervisorEmail && application.SupervisorEmail.toLowerCase().trim() === currentUser.toLowerCase().trim();
+                const isAdmin = user.Role === SYSTEM.ROLES.ADMIN;
+                const isHR = user.Role === SYSTEM.ROLES.HR;
 
-            // Check if current user is an active acting supervisor delegated by the primary supervisor
-            let isActingSupervisor = false;
-            if (application.SupervisorEmail) {
-                const primarySupervisor = StaffManager.getUserData(application.SupervisorEmail);
-                if (primarySupervisor && primarySupervisor.ActingSupervisor && primarySupervisor.ActingSupervisor.active) {
-                    const act = primarySupervisor.ActingSupervisor;
-                    const actEmail = (act.actingEmail || act.email || '').toLowerCase().trim();
-                    if (actEmail && actEmail === currentUser.toLowerCase().trim()) {
-                        const today = Utils.parseLocalDate(new Date());
-                        const actStart = Utils.parseLocalDate(act.startDate || act.fromDate);
-                        const actEnd = Utils.parseLocalDate(act.endDate || act.toDate);
-                        if (actStart && actEnd && today >= actStart && today <= actEnd) {
-                            isActingSupervisor = true;
+                // Check if current user is an active acting supervisor delegated by the primary supervisor
+                let isActingSupervisor = false;
+                if (application.SupervisorEmail) {
+                    const primarySupervisor = StaffManager.getUserData(application.SupervisorEmail);
+                    if (primarySupervisor && primarySupervisor.ActingSupervisor && primarySupervisor.ActingSupervisor.active) {
+                        const act = primarySupervisor.ActingSupervisor;
+                        const actEmail = (act.actingEmail || act.email || '').toLowerCase().trim();
+                        if (actEmail && actEmail === currentUser.toLowerCase().trim()) {
+                            const today = Utils.parseLocalDate(new Date());
+                            const actStart = Utils.parseLocalDate(act.startDate || act.fromDate);
+                            const actEnd = Utils.parseLocalDate(act.endDate || act.toDate);
+                            if (actStart && actEnd && today >= actStart && today <= actEnd) {
+                                isActingSupervisor = true;
+                            }
                         }
                     }
                 }
-            }
 
-            if (!isSupervisor && !isAdmin && !isHR && !isActingSupervisor) {
-                return Utils.createErrorResponse('You are not authorized to process this application');
-            }
-
-            // Check if dual approval is required:
-            // routine leaves (<= 5 days) need only single approval;
-            // leaves > 5 days or specialized leave types (Study, Maternity, Paternity) require 2 tiers.
-            const isSpecializedLeave = [
-                SYSTEM.LEAVE_TYPES.STUDY,
-                SYSTEM.LEAVE_TYPES.MATERNITY,
-                SYSTEM.LEAVE_TYPES.PATERNITY
-            ].includes(application.LeaveType);
-            const requiresDualApproval = ConfigManager.isFeatureEnabled('feature_multi_tier_approval') && Boolean(application.RequiresDualApproval || (application.Duration > 5) || isSpecializedLeave);
-
-            // If dual approval is required, decision is approve, and current user is Supervisor (not Admin/HR):
-            const isSupervisorApproval = (isSupervisor || isActingSupervisor) && !isAdmin && !isHR;
-            const isStage1 = application.ApprovalStage === 'pending_supervisor' || !application.ApprovalStage;
-
-            if (decision === 'approve' && requiresDualApproval && isSupervisorApproval && isStage1) {
-                // Tier 1 completed: Supervisor approved, forwarded to HR
-                application.ApprovalStage = 'pending_hr';
-                application.Status = SYSTEM.STATUS.PENDING;
-                application.SupervisorApproval = {
-                    approvedBy: currentUser + (isActingSupervisor ? ' (Acting Supervisor)' : ''),
-                    approvedAt: new Date().toISOString(),
-                    comment: comment || ''
-                };
-                application.Comment = (application.Comment ? application.Comment + ' | ' : '') + `Supervisor Approved: ${comment || 'Recommended for HR sign-off'}`;
-                if (!application.Metadata) application.Metadata = {};
-                application.Metadata.supervisorApprovedAt = new Date().toISOString();
-                if (isActingSupervisor) {
-                    application.Metadata.actedBySupervisor = true;
-                    application.Metadata.actingSupervisorEmail = currentUser;
+                if (!isSupervisor && !isAdmin && !isHR && !isActingSupervisor) {
+                    return { error: Utils.createErrorResponse('You are not authorized to process this application') };
                 }
 
+                // Check if dual approval is required:
+                // routine leaves (<= 5 days) need only single approval;
+                // leaves > 5 days or specialized leave types (Study, Maternity, Paternity) require 2 tiers.
+                const isSpecializedLeave = [
+                    SYSTEM.LEAVE_TYPES.STUDY,
+                    SYSTEM.LEAVE_TYPES.MATERNITY,
+                    SYSTEM.LEAVE_TYPES.PATERNITY
+                ].includes(application.LeaveType);
+                const requiresDualApproval = ConfigManager.isFeatureEnabled('feature_multi_tier_approval') && Boolean(application.RequiresDualApproval || (application.Duration > 5) || isSpecializedLeave);
+
+                // If dual approval is required, decision is approve, and current user is Supervisor (not Admin/HR):
+                const isSupervisorApproval = (isSupervisor || isActingSupervisor) && !isAdmin && !isHR;
+                const isStage1 = application.ApprovalStage === 'pending_supervisor' || !application.ApprovalStage;
+
+                if (decision === 'approve' && requiresDualApproval && isSupervisorApproval && isStage1) {
+                    // Tier 1 completed: Supervisor approved, forwarded to HR
+                    application.ApprovalStage = 'pending_hr';
+                    application.Status = SYSTEM.STATUS.PENDING;
+                    application.SupervisorApproval = {
+                        approvedBy: currentUser + (isActingSupervisor ? ' (Acting Supervisor)' : ''),
+                        approvedAt: new Date().toISOString(),
+                        comment: comment || ''
+                    };
+                    application.Comment = (application.Comment ? application.Comment + ' | ' : '') + `Supervisor Approved: ${comment || 'Recommended for HR sign-off'}`;
+                    if (!application.Metadata) application.Metadata = {};
+                    application.Metadata.supervisorApprovedAt = new Date().toISOString();
+                    if (isActingSupervisor) {
+                        application.Metadata.actedBySupervisor = true;
+                        application.Metadata.actingSupervisorEmail = currentUser;
+                    }
+
+                    DataManager.writeDataFile(SYSTEM.DATA_FILES.APPLICATIONS, applicationsFile);
+                    EnhancedCacheManager.buildIndexes();
+
+                    return { stage1Only: true, application };
+                }
+
+                const newStatus = decision === 'approve' ? SYSTEM.STATUS.APPROVED : SYSTEM.STATUS.DECLINED;
+
+                applicationsFile.data[applicationIndex].Status = newStatus;
+                applicationsFile.data[applicationIndex].ApprovalStage = newStatus === SYSTEM.STATUS.APPROVED ? 'approved' : 'declined';
+                applicationsFile.data[applicationIndex].ProcessedDate = new Date().toISOString();
+                applicationsFile.data[applicationIndex].ProcessedBy = currentUser + (isActingSupervisor ? ' (Acting Supervisor)' : '');
+                applicationsFile.data[applicationIndex].Comment = comment || '';
+
+                if (newStatus === SYSTEM.STATUS.APPROVED && (isAdmin || isHR)) {
+                    applicationsFile.data[applicationIndex].HRApproval = {
+                        approvedBy: currentUser,
+                        approvedAt: new Date().toISOString(),
+                        comment: comment || ''
+                    };
+                }
+
+                if (!applicationsFile.data[applicationIndex].Metadata) {
+                    applicationsFile.data[applicationIndex].Metadata = {};
+                }
+                if (isActingSupervisor) {
+                    applicationsFile.data[applicationIndex].Metadata.actedBySupervisor = true;
+                    applicationsFile.data[applicationIndex].Metadata.actingSupervisorEmail = currentUser;
+                }
+
+                // Persist APPLICATIONS first inside the lock, then deduct STAFF
                 DataManager.writeDataFile(SYSTEM.DATA_FILES.APPLICATIONS, applicationsFile);
+                if (newStatus === SYSTEM.STATUS.APPROVED) {
+                    this.updateStaffLeaveBalances(application);
+                }
                 EnhancedCacheManager.buildIndexes();
 
+                return { stage1Only: false, newStatus, application, isActingSupervisor };
+            });
+
+            if (txResult.error) return txResult.error;
+
+            if (txResult.stage1Only) {
+                const application = txResult.application;
                 try {
                     NotificationManager.notifyHREndorsementRequired(application);
                 } catch (nErr) {
@@ -3583,32 +3723,10 @@ const ApplicationsManager = {
                 });
             }
 
-            const newStatus = decision === 'approve' ? SYSTEM.STATUS.APPROVED : SYSTEM.STATUS.DECLINED;
+            const { newStatus, application, isActingSupervisor } = txResult;
 
-            applicationsFile.data[applicationIndex].Status = newStatus;
-            applicationsFile.data[applicationIndex].ApprovalStage = newStatus === SYSTEM.STATUS.APPROVED ? 'approved' : 'declined';
-            applicationsFile.data[applicationIndex].ProcessedDate = new Date().toISOString();
-            applicationsFile.data[applicationIndex].ProcessedBy = currentUser + (isActingSupervisor ? ' (Acting Supervisor)' : '');
-            applicationsFile.data[applicationIndex].Comment = comment || '';
-
-            if (newStatus === SYSTEM.STATUS.APPROVED && (isAdmin || isHR)) {
-                applicationsFile.data[applicationIndex].HRApproval = {
-                    approvedBy: currentUser,
-                    approvedAt: new Date().toISOString(),
-                    comment: comment || ''
-                };
-            }
-
-            if (!applicationsFile.data[applicationIndex].Metadata) {
-                applicationsFile.data[applicationIndex].Metadata = {};
-            }
-            if (isActingSupervisor) {
-                applicationsFile.data[applicationIndex].Metadata.actedBySupervisor = true;
-                applicationsFile.data[applicationIndex].Metadata.actingSupervisorEmail = currentUser;
-            }
-
+            // Run slow external integrations & notifications AFTER releasing ScriptLock
             if (newStatus === SYSTEM.STATUS.APPROVED) {
-                this.updateStaffLeaveBalances(application);
                 try {
                     CalendarSyncManager.syncLeaveToCalendar(application);
                 } catch (calErr) {
@@ -3617,7 +3735,7 @@ const ApplicationsManager = {
                 try {
                     if (typeof GmailSyncManager !== 'undefined') {
                         GmailSyncManager.configureVacationResponder(application);
-                        applicationsFile.data[applicationIndex].VacationResponderConfigured = true;
+                        application.VacationResponderConfigured = true;
                     }
                 } catch (vErr) {
                     console.warn('Vacation responder sync error (non-fatal):', vErr.message);
@@ -3630,9 +3748,6 @@ const ApplicationsManager = {
                     }
                 }
             }
-
-            DataManager.writeDataFile(SYSTEM.DATA_FILES.APPLICATIONS, applicationsFile);
-            EnhancedCacheManager.buildIndexes();
 
             let emailSent = false;
             if (newStatus === SYSTEM.STATUS.APPROVED) {
@@ -3658,7 +3773,7 @@ const ApplicationsManager = {
                 applicationId: appId,
                 status: newStatus,
                 processedBy: currentUser,
-                processedDate: new Date().toISOString(),
+                processedDate: application.ProcessedDate || new Date().toISOString(),
                 emailSent: emailSent
             }, `Application ${decision}d successfully`);
 
@@ -3684,48 +3799,67 @@ const ApplicationsManager = {
             const user = StaffManager.getUserData(currentUser);
             if (!user) return Utils.createErrorResponse('User not found');
 
-            const applicationsFile = DataManager.readDataFile(SYSTEM.DATA_FILES.APPLICATIONS);
-            const applicationIndex = applicationsFile.data.findIndex(app => app.ID === appId);
-            if (applicationIndex === -1) return Utils.createErrorResponse('Application not found');
+            const txResult = DataManager.withScriptLock(() => {
+                const applicationsFile = DataManager.readDataFile(SYSTEM.DATA_FILES.APPLICATIONS, true);
+                const applicationIndex = applicationsFile.data.findIndex(app => app.ID === appId);
+                if (applicationIndex === -1) return { error: Utils.createErrorResponse('Application not found') };
 
-            const application = applicationsFile.data[applicationIndex];
+                const application = applicationsFile.data[applicationIndex];
 
-            // Only the applicant, an admin, or HR can cancel
-            const isOwner = application.Email.toLowerCase() === currentUser.toLowerCase();
-            const isAdmin = user.Role === SYSTEM.ROLES.ADMIN;
-            const isHR = user.Role === SYSTEM.ROLES.HR;
-            if (!isOwner && !isAdmin && !isHR) {
-                return Utils.createErrorResponse('You are not authorised to cancel this application');
-            }
+                // Only the applicant, an admin, or HR can cancel
+                const isOwner = application.Email.toLowerCase() === currentUser.toLowerCase();
+                const isAdmin = user.Role === SYSTEM.ROLES.ADMIN;
+                const isHR = user.Role === SYSTEM.ROLES.HR;
+                if (!isOwner && !isAdmin && !isHR) {
+                    return { error: Utils.createErrorResponse('You are not authorised to cancel this application') };
+                }
 
-            // Allowed to cancel Pending or Approved applications
-            if (application.Status !== SYSTEM.STATUS.PENDING && application.Status !== SYSTEM.STATUS.APPROVED) {
-                return Utils.createErrorResponse(
-                    `Cannot cancel a ${application.Status} application. Only Pending or Approved applications can be cancelled.`
-                );
-            }
+                // Allowed to cancel Pending or Approved applications
+                if (application.Status !== SYSTEM.STATUS.PENDING && application.Status !== SYSTEM.STATUS.APPROVED) {
+                    return { error: Utils.createErrorResponse(
+                        `Cannot cancel a ${application.Status} application. Only Pending or Approved applications can be cancelled.`
+                    ) };
+                }
 
-            const wasApproved = application.Status === SYSTEM.STATUS.APPROVED;
+                const wasApproved = application.Status === SYSTEM.STATUS.APPROVED;
 
-            // Rule: Approved leave beyond the leave's end date cannot be cancelled
-            if (wasApproved) {
-                const endInput = application.EndDate || application.StartDate || application.HourlyDate;
-                if (endInput) {
-                    const leaveEnd = Utils.parseLocalDate(endInput);
-                    if (leaveEnd) {
-                        leaveEnd.setHours(0, 0, 0, 0);
-                        const today = new Date();
-                        today.setHours(0, 0, 0, 0);
-                        if (today > leaveEnd) {
-                            return Utils.createErrorResponse('Approved leave cannot be cancelled after the leave end date has passed');
+                // Rule: Approved leave beyond the leave's end date cannot be cancelled
+                if (wasApproved) {
+                    const endInput = application.EndDate || application.StartDate || application.HourlyDate;
+                    if (endInput) {
+                        const leaveEnd = Utils.parseLocalDate(endInput);
+                        if (leaveEnd) {
+                            leaveEnd.setHours(0, 0, 0, 0);
+                            const today = new Date();
+                            today.setHours(0, 0, 0, 0);
+                            if (today > leaveEnd) {
+                                return { error: Utils.createErrorResponse('Approved leave cannot be cancelled after the leave end date has passed') };
+                            }
                         }
                     }
                 }
-            }
 
-            // If it was already approved, roll back all deductions from staff balances & remove from Google Calendar
+                // Mark as cancelled & persist APPLICATIONS before rolling back balances
+                applicationsFile.data[applicationIndex].Status = SYSTEM.STATUS.CANCELLED;
+                applicationsFile.data[applicationIndex].ProcessedDate = new Date().toISOString();
+                applicationsFile.data[applicationIndex].ProcessedBy = currentUser;
+                applicationsFile.data[applicationIndex].Comment = reason || (wasApproved ? 'Approved leave cancelled & balance restored' : 'Cancelled by applicant');
+
+                DataManager.writeDataFile(SYSTEM.DATA_FILES.APPLICATIONS, applicationsFile);
+                if (wasApproved) {
+                    this.rollbackStaffLeaveBalances(application);
+                }
+                EnhancedCacheManager.buildIndexes();
+                EnhancedCacheManager.clearBalance(application.Email);
+                EnhancedCacheManager.clear(`${SYSTEM.CACHE_KEYS.DASHBOARD_PREFIX}${application.Email}`);
+
+                return { application, wasApproved };
+            });
+
+            if (txResult.error) return txResult.error;
+            const { application, wasApproved } = txResult;
+
             if (wasApproved) {
-                this.rollbackStaffLeaveBalances(application);
                 try {
                     CalendarSyncManager.removeLeaveFromCalendar(application);
                 } catch (calErr) {
@@ -3739,17 +3873,6 @@ const ApplicationsManager = {
                     console.warn('Vacation responder disable error (non-fatal):', vErr.message);
                 }
             }
-
-            // Mark as cancelled
-            applicationsFile.data[applicationIndex].Status = SYSTEM.STATUS.CANCELLED;
-            applicationsFile.data[applicationIndex].ProcessedDate = new Date().toISOString();
-            applicationsFile.data[applicationIndex].ProcessedBy = currentUser;
-            applicationsFile.data[applicationIndex].Comment = reason || (wasApproved ? 'Approved leave cancelled & balance restored' : 'Cancelled by applicant');
-
-            DataManager.writeDataFile(SYSTEM.DATA_FILES.APPLICATIONS, applicationsFile);
-            EnhancedCacheManager.buildIndexes();
-            EnhancedCacheManager.clearBalance(application.Email);
-            EnhancedCacheManager.clear(`${SYSTEM.CACHE_KEYS.DASHBOARD_PREFIX}${application.Email}`);
 
             Utils.logAction('CANCEL_APPLICATION', {
                 applicationId: appId,
@@ -7320,32 +7443,38 @@ const HandoverManager = {
     respondToHandover: function (appId, decision, notes = '', callerEmail = null) {
         try {
             const currentUser = (callerEmail || Session.getActiveUser().getEmail() || '').toLowerCase().trim();
-            const appsFile = DataManager.readDataFile(SYSTEM.DATA_FILES.APPLICATIONS);
-            const app = (appsFile.data || []).find(a => a.ID === appId);
-            if (!app) return Utils.createErrorResponse('Application not found');
-
-            const isDesignated = app.HandoverEmail && app.HandoverEmail.toLowerCase().trim() === currentUser;
-            const staff = StaffManager.getUserData(currentUser);
-            const isAdmin = staff && staff.Role === SYSTEM.ROLES.ADMIN;
-            if (!isDesignated && !isAdmin) {
-                return Utils.createErrorResponse('You are not the designated handover colleague for this application');
-            }
-
             const isAccept = decision === 'accept' || decision === 'Accepted';
-            app.HandoverStatus = isAccept ? 'Accepted' : 'Declined';
-            app.HandoverResponseNotes = (notes || '').trim();
-            app.HandoverRespondedAt = new Date().toISOString();
+            const updatedApp = DataManager.withScriptLock(() => {
+                const appsFile = DataManager.readDataFile(SYSTEM.DATA_FILES.APPLICATIONS, true);
+                const app = (appsFile.data || []).find(a => a.ID === appId);
+                if (!app) return { error: Utils.createErrorResponse('Application not found') };
 
-            if (!app.Metadata) app.Metadata = {};
-            app.Metadata.handoverResponse = {
-                decision: app.HandoverStatus,
-                respondedBy: currentUser,
-                timestamp: app.HandoverRespondedAt,
-                notes: app.HandoverResponseNotes
-            };
+                const isDesignated = app.HandoverEmail && app.HandoverEmail.toLowerCase().trim() === currentUser;
+                const staff = StaffManager.getUserData(currentUser);
+                const isAdmin = staff && staff.Role === SYSTEM.ROLES.ADMIN;
+                if (!isDesignated && !isAdmin) {
+                    return { error: Utils.createErrorResponse('You are not the designated handover colleague for this application') };
+                }
 
-            DataManager.writeDataFile(SYSTEM.DATA_FILES.APPLICATIONS, appsFile);
-            EnhancedCacheManager.buildIndexes();
+                app.HandoverStatus = isAccept ? 'Accepted' : 'Declined';
+                app.HandoverResponseNotes = (notes || '').trim();
+                app.HandoverRespondedAt = new Date().toISOString();
+
+                if (!app.Metadata) app.Metadata = {};
+                app.Metadata.handoverResponse = {
+                    decision: app.HandoverStatus,
+                    respondedBy: currentUser,
+                    timestamp: app.HandoverRespondedAt,
+                    notes: app.HandoverResponseNotes
+                };
+
+                DataManager.writeDataFile(SYSTEM.DATA_FILES.APPLICATIONS, appsFile);
+                EnhancedCacheManager.buildIndexes();
+                return { app };
+            });
+
+            if (updatedApp.error) return updatedApp.error;
+            const app = updatedApp.app;
 
             try {
                 NotificationManager.notifyHandoverResponse(app, app.HandoverStatus, app.HandoverResponseNotes);
@@ -7373,35 +7502,41 @@ const HandoverManager = {
     toggleHandoverTask: function (appId, taskId, completed, callerEmail = null) {
         try {
             const currentUser = (callerEmail || Session.getActiveUser().getEmail() || '').toLowerCase().trim();
-            const appsFile = DataManager.readDataFile(SYSTEM.DATA_FILES.APPLICATIONS);
-            const app = (appsFile.data || []).find(a => a.ID === appId);
-            if (!app) return Utils.createErrorResponse('Application not found');
+            const txResult = DataManager.withScriptLock(() => {
+                const appsFile = DataManager.readDataFile(SYSTEM.DATA_FILES.APPLICATIONS, true);
+                const app = (appsFile.data || []).find(a => a.ID === appId);
+                if (!app) return { error: Utils.createErrorResponse('Application not found') };
 
-            const isApplicant = app.Email && app.Email.toLowerCase().trim() === currentUser;
-            const isHandover = app.HandoverEmail && app.HandoverEmail.toLowerCase().trim() === currentUser;
-            const staff = StaffManager.getUserData(currentUser);
-            const isAdmin = staff && staff.Role === SYSTEM.ROLES.ADMIN;
+                const isApplicant = app.Email && app.Email.toLowerCase().trim() === currentUser;
+                const isHandover = app.HandoverEmail && app.HandoverEmail.toLowerCase().trim() === currentUser;
+                const staff = StaffManager.getUserData(currentUser);
+                const isAdmin = staff && staff.Role === SYSTEM.ROLES.ADMIN;
 
-            if (!isApplicant && !isHandover && !isAdmin) {
-                return Utils.createErrorResponse('Not authorized to update tasks for this application');
-            }
+                if (!isApplicant && !isHandover && !isAdmin) {
+                    return { error: Utils.createErrorResponse('Not authorized to update tasks for this application') };
+                }
 
-            if (!Array.isArray(app.HandoverTasks)) app.HandoverTasks = [];
-            const task = app.HandoverTasks.find(t => t.id === taskId);
-            if (!task) return Utils.createErrorResponse('Task not found');
+                if (!Array.isArray(app.HandoverTasks)) app.HandoverTasks = [];
+                const task = app.HandoverTasks.find(t => t.id === taskId);
+                if (!task) return { error: Utils.createErrorResponse('Task not found') };
 
-            task.completed = Boolean(completed);
-            task.completedAt = task.completed ? new Date().toISOString() : null;
-            task.completedBy = task.completed ? currentUser : null;
+                task.completed = Boolean(completed);
+                task.completedAt = task.completed ? new Date().toISOString() : null;
+                task.completedBy = task.completed ? currentUser : null;
 
-            DataManager.writeDataFile(SYSTEM.DATA_FILES.APPLICATIONS, appsFile);
-            EnhancedCacheManager.buildIndexes();
+                DataManager.writeDataFile(SYSTEM.DATA_FILES.APPLICATIONS, appsFile);
+                EnhancedCacheManager.buildIndexes();
 
-            return Utils.createSuccessResponse({
-                taskId,
-                completed: task.completed,
-                tasks: app.HandoverTasks
-            }, 'Task status updated');
+                return {
+                    taskId,
+                    completed: task.completed,
+                    tasks: app.HandoverTasks
+                };
+            });
+
+            if (txResult.error) return txResult.error;
+
+            return Utils.createSuccessResponse(txResult, 'Task status updated');
         } catch (error) {
             return Utils.createErrorResponse('Failed to update task: ' + error.message);
         }
@@ -7711,86 +7846,97 @@ const HolidayManager = {
             isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
         }
 
-        const appsFile = DataManager.readDataFile(SYSTEM.DATA_FILES.APPLICATIONS);
-        const applications = appsFile.data || [];
-        const staffFile = DataManager.readDataFile(SYSTEM.DATA_FILES.STAFF);
-        let staffModified = false;
-        const affectedApps = [];
-        let totalDaysRefunded = 0;
+        const txRes = DataManager.withScriptLock(() => {
+            const appsFile = DataManager.readDataFile(SYSTEM.DATA_FILES.APPLICATIONS, true);
+            const applications = appsFile.data || [];
+            const staffFile = DataManager.readDataFile(SYSTEM.DATA_FILES.STAFF, true);
+            let staffModified = false;
+            const affectedApps = [];
+            let totalDaysRefunded = 0;
 
-        const nonPoolTypes = [
-            SYSTEM.LEAVE_TYPES.MATERNITY,
-            SYSTEM.LEAVE_TYPES.PATERNITY,
-            SYSTEM.LEAVE_TYPES.COMPASSIONATE,
-            SYSTEM.LEAVE_TYPES.STUDY
-        ];
+            const nonPoolTypes = [
+                SYSTEM.LEAVE_TYPES.MATERNITY,
+                SYSTEM.LEAVE_TYPES.PATERNITY,
+                SYSTEM.LEAVE_TYPES.COMPASSIONATE,
+                SYSTEM.LEAVE_TYPES.STUDY
+            ];
 
-        applications.forEach(app => {
-            if (app.LeaveMode === 'Hourly') return;
-            if (app.Status !== SYSTEM.STATUS.PENDING && app.Status !== SYSTEM.STATUS.APPROVED) return;
-            if (nonPoolTypes.includes(app.LeaveType)) return;
+            applications.forEach(app => {
+                if (app.LeaveMode === 'Hourly') return;
+                if (app.Status !== SYSTEM.STATUS.PENDING && app.Status !== SYSTEM.STATUS.APPROVED) return;
+                if (nonPoolTypes.includes(app.LeaveType)) return;
 
-            const start = Utils.parseLocalDate(app.StartDate);
-            const end = Utils.parseLocalDate(app.EndDate);
-            if (!start || !end) return;
-            if (holDate && (holDate < start || holDate > end)) return;
+                const start = Utils.parseLocalDate(app.StartDate);
+                const end = Utils.parseLocalDate(app.EndDate);
+                if (!start || !end) return;
+                if (holDate && (holDate < start || holDate > end)) return;
 
-            const oldDuration = app.Duration;
-            const accurateBusinessDays = Utils.getBusinessDays(app.StartDate, app.EndDate);
+                const oldDuration = app.Duration;
+                const accurateBusinessDays = Utils.getBusinessDays(app.StartDate, app.EndDate);
 
-            if (accurateBusinessDays < oldDuration) {
-                const dayDiff = Number((oldDuration - accurateBusinessDays).toFixed(3));
-                app.Duration = accurateBusinessDays;
-                totalDaysRefunded = Number((totalDaysRefunded + dayDiff).toFixed(3));
+                if (accurateBusinessDays < oldDuration) {
+                    const dayDiff = Number((oldDuration - accurateBusinessDays).toFixed(3));
+                    app.Duration = accurateBusinessDays;
+                    totalDaysRefunded = Number((totalDaysRefunded + dayDiff).toFixed(3));
 
-                if (!app.Metadata) app.Metadata = {};
-                if (!Array.isArray(app.Metadata.recalibrations)) app.Metadata.recalibrations = [];
+                    if (!app.Metadata) app.Metadata = {};
+                    if (!Array.isArray(app.Metadata.recalibrations)) app.Metadata.recalibrations = [];
 
-                app.Metadata.recalibrations.push({
-                    holidayDate: holidayDate || 'ALL_GAZETTED_HOLIDAYS',
-                    refund: dayDiff,
-                    oldDuration,
-                    newDuration: accurateBusinessDays,
-                    timestamp: new Date().toISOString()
-                });
+                    app.Metadata.recalibrations.push({
+                        holidayDate: holidayDate || 'ALL_GAZETTED_HOLIDAYS',
+                        refund: dayDiff,
+                        oldDuration,
+                        newDuration: accurateBusinessDays,
+                        timestamp: new Date().toISOString()
+                    });
 
-                const isApproved = app.Status === SYSTEM.STATUS.APPROVED;
-                const staffMember = isApproved
-                    ? (staffFile.data || []).find(s => s.Email && app.Email && s.Email.toLowerCase().trim() === app.Email.toLowerCase().trim())
-                    : null;
+                    const isApproved = app.Status === SYSTEM.STATUS.APPROVED;
+                    const staffMember = isApproved
+                        ? (staffFile.data || []).find(s => s.Email && app.Email && s.Email.toLowerCase().trim() === app.Email.toLowerCase().trim())
+                        : null;
 
-                AccrualManager.refundApplicationDeductions(app, staffMember, dayDiff, isApproved);
+                    AccrualManager.refundApplicationDeductions(app, staffMember, dayDiff, isApproved);
 
-                if (isApproved && staffMember) {
-                    staffModified = true;
-                    EnhancedCacheManager.clearBalance(app.Email);
-                    EnhancedCacheManager.clear(`${SYSTEM.CACHE_KEYS.DASHBOARD_PREFIX}${app.Email}`);
-                } else if (isApproved) {
-                    EnhancedCacheManager.clearBalance(app.Email);
+                    if (isApproved && staffMember) {
+                        staffModified = true;
+                        EnhancedCacheManager.clearBalance(app.Email);
+                        EnhancedCacheManager.clear(`${SYSTEM.CACHE_KEYS.DASHBOARD_PREFIX}${app.Email}`);
+                    } else if (isApproved) {
+                        EnhancedCacheManager.clearBalance(app.Email);
+                    }
+
+                    affectedApps.push({
+                        id: app.ID,
+                        email: app.Email,
+                        name: app.Name,
+                        oldDuration,
+                        newDuration: accurateBusinessDays,
+                        refunded: dayDiff,
+                        status: app.Status,
+                        _appRef: app
+                    });
                 }
+            });
 
-                affectedApps.push({
-                    id: app.ID,
-                    email: app.Email,
-                    name: app.Name,
-                    oldDuration,
-                    newDuration: accurateBusinessDays,
-                    refunded: dayDiff,
-                    status: app.Status
-                });
-
-                try {
-                    NotificationManager.notifyLeaveRecalibrated(app, dayDiff, holidayLabel);
-                } catch (nErr) { }
+            if (staffModified) {
+                DataManager.writeDataFile(SYSTEM.DATA_FILES.STAFF, staffFile);
             }
+            if (affectedApps.length > 0) {
+                DataManager.writeDataFile(SYSTEM.DATA_FILES.APPLICATIONS, appsFile);
+                EnhancedCacheManager.buildIndexes();
+            }
+            return { affectedApps, totalDaysRefunded };
         });
 
-        if (staffModified) {
-            DataManager.writeDataFile(SYSTEM.DATA_FILES.STAFF, staffFile);
-        }
+        const { affectedApps, totalDaysRefunded } = txRes;
+        affectedApps.forEach(item => {
+            try {
+                NotificationManager.notifyLeaveRecalibrated(item._appRef, item.refunded, holidayLabel);
+            } catch (nErr) { }
+            delete item._appRef;
+        });
+
         if (affectedApps.length > 0) {
-            DataManager.writeDataFile(SYSTEM.DATA_FILES.APPLICATIONS, appsFile);
-            EnhancedCacheManager.buildIndexes();
             Utils.logAction(holidayDate ? 'RECALIBRATE_LEAVES_HOLIDAY' : 'RECALIBRATE_ALL_LEAVES', {
                 holidayDate: holidayDate || 'ALL',
                 recalibratedBy: currentUser,
