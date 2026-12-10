@@ -70,6 +70,16 @@ DB_CONNECTION_LIMIT=10
 SESSION_SECRET=replace_with_64_char_random_hex
 DEFAULT_IMPORTED_USER_PASSWORD=AgriLeave@2026!ChangeMe
 
+# Initial Super Admin Seed
+SUPER_ADMIN_EMAIL=admin@agri-experience.com
+SUPER_ADMIN_NAME="System Super Admin"
+SUPER_ADMIN_PASSWORD=ChangeMeSuperAdmin@2026!
+
+# Google OAuth 2.0 (Sign in with Google)
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+GOOGLE_REDIRECT_URI=https://leave.agri-experience.com/api/auth/google/callback
+
 # Transactional Email (Hostinger SMTP)
 SMTP_HOST=smtp.hostinger.com
 SMTP_PORT=465
@@ -91,33 +101,15 @@ GOOGLE_CALENDAR_ID=primary
 
 ---
 
-## 5. Run Database Migrations & Import Initial Data
+## 5. One-Command Hostinger Setup & Build
 
-### Step 5a: Create Tables
-```bash
-npm run db:migrate
-```
-This executes `migrations/*.sql` in order and creates all tables (`staff`, `sessions`, `leave_applications`, `compensation_claims`, `compensation_awards`, `gazetted_holidays`, `blackout_periods`, `system_config`, `audit_logs`, `annual_reset_logs`).
-
-### Step 5b: Import JSON Data (Optional — Migrating from Google Apps Script)
-Place `staff_data.json` and `leave_applications.json` (and optional `holidays.json`, `system_config.json`, `compensation_claims.json`) in the project root (or pass `--dir /path/to/exports`), then run:
+Run the unified Hostinger build script to execute MySQL migrations, seed the Super Admin account, import `staff_data.json` / `leave_applications.json` (if present in the project root or `--dir <path>`), and compile the SvelteKit Node bundle:
 
 ```bash
-npm run db:import-json
+npm run hostinger:build
 ```
 
-All imported staff accounts are assigned `DEFAULT_IMPORTED_USER_PASSWORD` with `must_change_password = 1`, forcing each user to set a new password on their first login.
-
----
-
-## 6. Build the Application
-
-```bash
-npm run check
-npm run build
-```
-
-This compiles the SvelteKit Node server into the `build/` directory.
+*(You can also run each step individually: `npm run db:migrate`, `npm run db:seed-admin`, `npm run db:import-json`, and `npm run build`, or upload JSON files later from **System Admin → Operations → Import Legacy JSON Data**.)*
 
 ---
 

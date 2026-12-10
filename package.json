@@ -12,6 +12,7 @@
     "db:migrate": "node scripts/run-migrations.mjs",
     "db:seed-admin": "node scripts/seed-admin.mjs",
     "db:import-json": "node scripts/migrate-from-json.mjs",
+    "hostinger:build": "node scripts/hostinger-setup.mjs",
     "db:generate": "drizzle-kit generate",
     "db:push": "drizzle-kit push",
     "test": "node --test tests/*.test.mjs"
