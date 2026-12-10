@@ -1,5 +1,8 @@
 import type { Handle } from '@sveltejs/kit';
 import { getSessionUser } from '$lib/server/auth';
+import { startAutomationScheduler } from '$lib/server/scheduler';
+
+startAutomationScheduler();
 
 export const handle: Handle = async ({ event, resolve }) => {
 	try {
