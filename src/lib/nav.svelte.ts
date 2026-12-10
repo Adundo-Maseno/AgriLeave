@@ -8,6 +8,7 @@ export type ViewId =
 	| 'handover'
 	| 'hr'
 	| 'staff'
+	| 'reports'
 	| 'admin';
 
 export const appState = $state<{

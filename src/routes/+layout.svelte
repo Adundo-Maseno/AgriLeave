@@ -83,6 +83,13 @@
 				visible: isAdminOrHR
 			},
 			{
+				id: 'reports',
+				label: 'Reports',
+				icon: 'fa-chart-line',
+				section: 'Management',
+				visible: isAdminOrHR
+			},
+			{
 				id: 'admin',
 				label: 'System Admin',
 				icon: 'fa-sliders',

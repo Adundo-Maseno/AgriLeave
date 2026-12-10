@@ -1,0 +1,790 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { api, type LeaveApplication, type StaffMember } from '$lib/api';
+	import { formatDate, formatDays, statusBadgeClass } from '$lib/format';
+	import { notifySuccess } from '$lib/toast.svelte';
+
+	type ReportViewType = 'overview' | 'utilization' | 'deficit' | 'trends' | 'applications';
+
+	const currentYear = new Date().getFullYear();
+	const yearOptions = [currentYear, currentYear - 1, currentYear - 2];
+
+	let loading = $state(true);
+	let refreshing = $state(false);
+	let staffList = $state<StaffMember[]>([]);
+	let applications = $state<LeaveApplication[]>([]);
+
+	let reportType = $state<ReportViewType>('overview');
+	let selectedYear = $state<number>(currentYear);
+	let selectedDepartment = $state<string>('all');
+	let searchQuery = $state<string>('');
+	let deficitFilter = $state<'all' | 'deficit' | 'healthy'>('all');
+	let appStatusFilter = $state<string>('all');
+
+	async function loadReports(isRefresh = false) {
+		if (isRefresh) {
+			refreshing = true;
+		} else {
+			loading = true;
+		}
+		try {
+			const [staffRes, appsRes] = await Promise.all([
+				api.getStaff(false),
+				api.getApplications({ scope: 'all' })
+			]);
+			staffList = staffRes ?? [];
+			applications = appsRes ?? [];
+			if (isRefresh) {
+				notifySuccess('Report data refreshed.');
+			}
+		} catch {
+			// handled by apiFetch
+		} finally {
+			loading = false;
+			refreshing = false;
+		}
+	}
+
+	onMount(() => {
+		loadReports(false);
+	});
+
+	const departments = $derived.by(() => {
+		const set = new Set<string>();
+		for (const s of staffList) {
+			if (s.department?.trim()) set.add(s.department.trim());
+		}
+		return Array.from(set).sort((a, b) => a.localeCompare(b));
+	});
+
+	const filteredStaff = $derived.by(() => {
+		const q = searchQuery.trim().toLowerCase();
+		return staffList.filter((s) => {
+			if (selectedDepartment !== 'all' && s.department.toLowerCase() !== selectedDepartment.toLowerCase()) {
+				return false;
+			}
+			const deficit = s.balances?.annual?.deficit ?? 0;
+			if (deficitFilter === 'deficit' && deficit <= 0) return false;
+			if (deficitFilter === 'healthy' && deficit > 0) return false;
+			if (reportType === 'deficit' && deficit <= 0) return false;
+			if (q) {
+				const haystack = `${s.name} ${s.email} ${s.department} ${s.role}`.toLowerCase();
+				if (!haystack.includes(q)) return false;
+			}
+			return true;
+		});
+	});
+
+	const yearApplications = $derived.by(() => {
+		const deptEmails = new Set(
+			staffList
+				.filter(
+					(s) =>
+						selectedDepartment === 'all' ||
+						s.department.toLowerCase() === selectedDepartment.toLowerCase()
+				)
+				.map((s) => s.email.toLowerCase())
+		);
+
+		return applications.filter((app) => {
+			const dateStr = app.startDate || app.dateApplied || app.createdAt;
+			const parsed = dateStr ? new Date(dateStr) : null;
+			const appYear = parsed && !Number.isNaN(parsed.getTime()) ? parsed.getFullYear() : selectedYear;
+			if (appYear !== selectedYear) return false;
+
+			if (selectedDepartment !== 'all') {
+				const matchesDept = app.department?.toLowerCase() === selectedDepartment.toLowerCase();
+				const matchesEmail = deptEmails.has(app.email.toLowerCase());
+				if (!matchesDept && !matchesEmail) return false;
+			}
+			return true;
+		});
+	});
+
+	const filteredApplications = $derived.by(() => {
+		const q = searchQuery.trim().toLowerCase();
+		return yearApplications.filter((app) => {
+			if (appStatusFilter !== 'all' && app.status !== appStatusFilter) return false;
+			if (q) {
+				const haystack = `${app.id} ${app.name} ${app.email} ${app.department} ${app.leaveType} ${app.status}`.toLowerCase();
+				if (!haystack.includes(q)) return false;
+			}
+			return true;
+		});
+	});
+
+	const summaryKpis = $derived.by(() => {
+		const approvedApps = yearApplications.filter((a) => a.status === 'Approved');
+		const pendingApps = yearApplications.filter(
+			(a) => a.status === 'Pending' || a.status === 'Pending HR Approval'
+		);
+		const approvedDays = approvedApps.reduce((sum, a) => sum + (Number(a.duration) || 0), 0);
+		const staffInScope =
+			selectedDepartment === 'all'
+				? staffList
+				: staffList.filter((s) => s.department.toLowerCase() === selectedDepartment.toLowerCase());
+		const deficitStaff = staffInScope.filter((s) => (s.balances?.annual?.deficit ?? 0) > 0);
+		const totalDeficitDays = deficitStaff.reduce(
+			(sum, s) => sum + (s.balances?.annual?.deficit ?? 0),
+			0
+		);
+
+		return {
+			activeStaff: staffInScope.length,
+			approvedCount: approvedApps.length,
+			approvedDays,
+			pendingCount: pendingApps.length,
+			deficitCount: deficitStaff.length,
+			totalDeficitDays
+		};
+	});
+
+	const departmentBreakdown = $derived.by(() => {
+		const map = new Map<
+			string,
+			{
+				department: string;
+				staffCount: number;
+				approvedDays: number;
+				pendingCount: number;
+				totalAvailable: number;
+				deficitDays: number;
+			}
+		>();
+
+		const ensure = (dept: string) => {
+			const key = dept || 'Unassigned';
+			let entry = map.get(key);
+			if (!entry) {
+				entry = {
+					department: key,
+					staffCount: 0,
+					approvedDays: 0,
+					pendingCount: 0,
+					totalAvailable: 0,
+					deficitDays: 0
+				};
+				map.set(key, entry);
+			}
+			return entry;
+		};
+
+		for (const s of staffList) {
+			if (selectedDepartment !== 'all' && s.department.toLowerCase() !== selectedDepartment.toLowerCase()) {
+				continue;
+			}
+			const row = ensure(s.department);
+			row.staffCount += 1;
+			row.totalAvailable += s.balances?.totalAvailable ?? 0;
+			row.deficitDays += s.balances?.annual?.deficit ?? 0;
+		}
+
+		for (const app of yearApplications) {
+			const row = ensure(app.department);
+			if (app.status === 'Approved') {
+				row.approvedDays += Number(app.duration) || 0;
+			} else if (app.status === 'Pending' || app.status === 'Pending HR Approval') {
+				row.pendingCount += 1;
+			}
+		}
+
+		return Array.from(map.values()).sort((a, b) => b.approvedDays - a.approvedDays);
+	});
+
+	const leaveTypeBreakdown = $derived.by(() => {
+		const map = new Map<string, { leaveType: string; count: number; days: number }>();
+		for (const app of yearApplications) {
+			if (app.status !== 'Approved') continue;
+			const key = app.leaveType || 'Other';
+			const entry = map.get(key) || { leaveType: key, count: 0, days: 0 };
+			entry.count += 1;
+			entry.days += Number(app.duration) || 0;
+			map.set(key, entry);
+		}
+		const items = Array.from(map.values()).sort((a, b) => b.days - a.days);
+		const maxDays = Math.max(1, ...items.map((i) => i.days));
+		return items.map((i) => ({ ...i, pct: Math.round((i.days / maxDays) * 100) }));
+	});
+
+	const monthlyTrends = $derived.by(() => {
+		const monthNames = [
+			'January',
+			'February',
+			'March',
+			'April',
+			'May',
+			'June',
+			'July',
+			'August',
+			'September',
+			'October',
+			'November',
+			'December'
+		];
+		const rows = monthNames.map((label, index) => ({
+			monthIndex: index,
+			label,
+			approvedCount: 0,
+			approvedDays: 0,
+			pendingCount: 0,
+			declinedCount: 0
+		}));
+
+		for (const app of yearApplications) {
+			const dateStr = app.startDate || app.dateApplied || app.createdAt;
+			const d = dateStr ? new Date(dateStr) : null;
+			if (!d || Number.isNaN(d.getTime())) continue;
+			const row = rows[d.getMonth()];
+			if (!row) continue;
+			if (app.status === 'Approved') {
+				row.approvedCount += 1;
+				row.approvedDays += Number(app.duration) || 0;
+			} else if (app.status === 'Pending' || app.status === 'Pending HR Approval') {
+				row.pendingCount += 1;
+			} else if (app.status === 'Declined') {
+				row.declinedCount += 1;
+			}
+		}
+
+		const maxDays = Math.max(1, ...rows.map((r) => r.approvedDays));
+		return rows.map((r) => ({ ...r, pct: Math.round((r.approvedDays / maxDays) * 100) }));
+	});
+
+	function exportFilteredCsv() {
+		const escapeCsv = (val: unknown) => {
+			const s = String(val ?? '');
+			return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+		};
+
+		let headers: string[] = [];
+		let rows: unknown[][] = [];
+		let filename = `agrileave-report-${reportType}-${selectedYear}.csv`;
+
+		if (reportType === 'applications') {
+			headers = ['ID', 'Staff', 'Email', 'Department', 'Leave Type', 'Start Date', 'End Date', 'Days', 'Status', 'Applied'];
+			rows = filteredApplications.map((a) => [
+				a.id,
+				a.name,
+				a.email,
+				a.department,
+				a.leaveType,
+				a.startDate,
+				a.endDate,
+				a.duration,
+				a.status,
+				a.dateApplied || a.createdAt
+			]);
+		} else if (reportType === 'trends') {
+			headers = ['Month', 'Approved Requests', 'Approved Days', 'Pending Requests', 'Declined Requests'];
+			rows = monthlyTrends.map((m) => [
+				m.label,
+				m.approvedCount,
+				m.approvedDays,
+				m.pendingCount,
+				m.declinedCount
+			]);
+		} else {
+			headers = [
+				'Name',
+				'Email',
+				'Department',
+				'Role',
+				'Annual Accrued',
+				'Annual Used',
+				'Annual Available',
+				'Deficit',
+				'Brought Forward',
+				'TOIL Balance',
+				'Sick Available',
+				'Total Available'
+			];
+			rows = filteredStaff.map((s) => [
+				s.name,
+				s.email,
+				s.department,
+				s.role,
+				s.balances?.annual?.accrued ?? 0,
+				s.balances?.annual?.used ?? 0,
+				s.balances?.annual?.available ?? 0,
+				s.balances?.annual?.deficit ?? 0,
+				s.balances?.broughtForward?.available ?? 0,
+				s.balances?.compensation?.balance ?? 0,
+				s.balances?.sick?.available ?? 0,
+				s.balances?.totalAvailable ?? 0
+			]);
+		}
+
+		const csv = [headers.map(escapeCsv).join(','), ...rows.map((r) => r.map(escapeCsv).join(','))].join('\n');
+		const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+		const url = URL.createObjectURL(blob);
+		const link = document.createElement('a');
+		link.href = url;
+		link.download = filename;
+		document.body.appendChild(link);
+		link.click();
+		link.remove();
+		URL.revokeObjectURL(url);
+		notifySuccess(`Exported ${rows.length} rows to ${filename}`);
+	}
+</script>
+
+<div class="space-y-6 animate-fade-in">
+	<!-- Reports Header -->
+	<section
+		aria-labelledby="reports-heading"
+		class="bg-white shade-card-emerald rounded-2xl border border-slate-200/80 p-6 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4"
+	>
+		<div class="flex items-start gap-3">
+			<span class="mt-0.5 text-emerald-700 bg-transparent shrink-0" aria-hidden="true">
+				<i class="fa-solid fa-chart-line text-lg"></i>
+			</span>
+			<div>
+				<h1 id="reports-heading" class="text-xl font-bold tracking-tight text-slate-900 text-balance">
+					Reports &amp; Analytics
+				</h1>
+				<p class="text-sm text-slate-600 text-pretty mt-0.5">
+					Leave utilization, staff balance &amp; deficit audits, departmental summaries, and CSV exports.
+				</p>
+			</div>
+		</div>
+
+		<div class="flex flex-wrap items-center gap-2.5 shrink-0">
+			<button
+				type="button"
+				onclick={() => loadReports(true)}
+				disabled={refreshing}
+				class="min-h-[44px] px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold inline-flex items-center gap-2 transition cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+			>
+				<i class="fa-solid fa-rotate-right {refreshing ? 'fa-spin' : ''}" aria-hidden="true"></i>
+				<span>{refreshing ? 'Refreshing…' : 'Refresh'}</span>
+			</button>
+
+			<button
+				type="button"
+				onclick={exportFilteredCsv}
+				class="min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold inline-flex items-center gap-2 transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+			>
+				<i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i>
+				<span>Export View CSV</span>
+			</button>
+
+			<a
+				href={api.exportCsvUrl()}
+				download="agrileave-applications.csv"
+				class="min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center gap-2 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+			>
+				<i class="fa-solid fa-file-csv" aria-hidden="true"></i>
+				<span>All Applications CSV</span>
+			</a>
+		</div>
+	</section>
+
+	<!-- Filter Controls -->
+	<section aria-label="Report Filters" class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+		<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+			<div>
+				<label for="report-view-select" class="block text-xs font-semibold text-slate-700 mb-1.5">
+					Report View
+				</label>
+				<select
+					id="report-view-select"
+					bind:value={reportType}
+					class="w-full min-h-[44px] px-3.5 py-2 border border-slate-200 rounded-xl text-xs font-medium bg-white text-slate-800 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
+				>
+					<option value="overview">Overview &amp; Balances</option>
+					<option value="utilization">Leave Utilization Breakdown</option>
+					<option value="deficit">Deficit &amp; Overdrawn Analysis</option>
+					<option value="trends">Monthly Leave Trends</option>
+					<option value="applications">All Applications (Audit Log)</option>
+				</select>
+			</div>
+
+			<div>
+				<label for="report-year-select" class="block text-xs font-semibold text-slate-700 mb-1.5">
+					Leave Year
+				</label>
+				<select
+					id="report-year-select"
+					bind:value={selectedYear}
+					class="w-full min-h-[44px] px-3.5 py-2 border border-slate-200 rounded-xl text-xs font-medium bg-white text-slate-800 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
+				>
+					{#each yearOptions as y (y)}
+						<option value={y}>{y}</option>
+					{/each}
+				</select>
+			</div>
+
+			<div>
+				<label for="report-dept-select" class="block text-xs font-semibold text-slate-700 mb-1.5">
+					Department Scope
+				</label>
+				<select
+					id="report-dept-select"
+					bind:value={selectedDepartment}
+					class="w-full min-h-[44px] px-3.5 py-2 border border-slate-200 rounded-xl text-xs font-medium bg-white text-slate-800 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
+				>
+					<option value="all">All Departments</option>
+					{#each departments as dept (dept)}
+						<option value={dept}>{dept}</option>
+					{/each}
+				</select>
+			</div>
+
+			<div>
+				<label for="report-search-input" class="block text-xs font-semibold text-slate-700 mb-1.5">
+					Search
+				</label>
+				<div class="relative">
+					<i
+						class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+						aria-hidden="true"
+					></i>
+					<input
+						id="report-search-input"
+						type="search"
+						bind:value={searchQuery}
+						placeholder="Name, email, department, type…"
+						class="w-full min-h-[44px] pl-9 pr-3.5 py-2 border border-slate-200 rounded-xl text-xs font-medium bg-white text-slate-800 placeholder:text-slate-400 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
+					/>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<!-- Summary KPIs -->
+	<section aria-label="Report Summary Metrics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+		<article class="bg-white shade-card-blue rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+			<div class="flex items-center justify-between gap-2">
+				<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Active Staff</span>
+				<span class="bg-transparent text-[#0b5f9e] text-sm" aria-hidden="true">
+					<i class="fa-solid fa-users"></i>
+				</span>
+			</div>
+			<p class="text-3xl font-extrabold text-[#0b5f9e] mt-2.5 tabular-nums">{summaryKpis.activeStaff}</p>
+		</article>
+
+		<article class="bg-white shade-card-emerald rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+			<div class="flex items-center justify-between gap-2">
+				<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+					Approved Days ({selectedYear})
+				</span>
+				<span class="bg-transparent text-emerald-700 text-sm" aria-hidden="true">
+					<i class="fa-solid fa-calendar-check"></i>
+				</span>
+			</div>
+			<p class="text-3xl font-extrabold text-emerald-700 mt-2.5 tabular-nums">
+				{formatDays(summaryKpis.approvedDays)} d
+			</p>
+			<p class="text-xs text-slate-500 mt-1 tabular-nums">{summaryKpis.approvedCount} approved applications</p>
+		</article>
+
+		<article class="bg-white shade-card-amber rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+			<div class="flex items-center justify-between gap-2">
+				<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Pending Requests</span>
+				<span class="bg-transparent text-amber-700 text-sm" aria-hidden="true">
+					<i class="fa-solid fa-hourglass-half"></i>
+				</span>
+			</div>
+			<p class="text-3xl font-extrabold text-amber-700 mt-2.5 tabular-nums">{summaryKpis.pendingCount}</p>
+		</article>
+
+		<article
+			class="bg-white {summaryKpis.deficitCount > 0 ? 'shade-card-rose' : 'shade-card-slate'} rounded-2xl border border-slate-200/80 p-5 shadow-xs"
+		>
+			<div class="flex items-center justify-between gap-2">
+				<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Staff in Deficit</span>
+				<span
+					class="bg-transparent {summaryKpis.deficitCount > 0 ? 'text-rose-700' : 'text-slate-700'} text-sm"
+					aria-hidden="true"
+				>
+					<i class="fa-solid fa-triangle-exclamation"></i>
+				</span>
+			</div>
+			<p
+				class="text-3xl font-extrabold {summaryKpis.deficitCount > 0 ? 'text-rose-700' : 'text-slate-900'} mt-2.5 tabular-nums"
+			>
+				{summaryKpis.deficitCount}
+			</p>
+			<p class="text-xs text-slate-500 mt-1 tabular-nums">
+				{formatDays(summaryKpis.totalDeficitDays)} d total overdrawn
+			</p>
+		</article>
+	</section>
+
+	{#if loading}
+		<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 animate-pulse">
+			<div class="bg-white rounded-2xl border border-slate-200/80 h-64"></div>
+			<div class="bg-white rounded-2xl border border-slate-200/80 h-64"></div>
+		</div>
+	{:else if reportType === 'trends'}
+		<!-- Monthly Leave Trends -->
+		<section class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs">
+			<h2 class="text-base font-bold text-slate-900 mb-4">
+				Monthly Leave Trends ({selectedYear})
+			</h2>
+			<div class="space-y-3">
+				{#each monthlyTrends as row (row.monthIndex)}
+					<div class="grid grid-cols-12 items-center gap-3 text-xs">
+						<span class="col-span-3 sm:col-span-2 font-semibold text-slate-700">{row.label}</span>
+						<div class="col-span-5 sm:col-span-7 bg-slate-100 rounded-full h-2.5 overflow-hidden">
+							<div
+								class="bg-emerald-600 h-full rounded-full transition-all duration-300"
+								style="width: {row.pct}%"
+							></div>
+						</div>
+						<div class="col-span-4 sm:col-span-3 text-right tabular-nums text-slate-700 font-medium">
+							{formatDays(row.approvedDays)} d
+							<span class="text-slate-400">({row.approvedCount} app)</span>
+						</div>
+					</div>
+				{/each}
+			</div>
+		</section>
+	{:else if reportType === 'applications'}
+		<!-- Applications Audit Log -->
+		<section class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
+			<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+				<div>
+					<h2 class="text-base font-bold text-slate-900">Applications Audit Log ({selectedYear})</h2>
+					<p class="text-xs text-slate-500 tabular-nums">{filteredApplications.length} matching records</p>
+				</div>
+				<div class="flex items-center gap-2">
+					<label for="app-status-filter" class="text-xs font-semibold text-slate-600">Status:</label>
+					<select
+						id="app-status-filter"
+						bind:value={appStatusFilter}
+						class="min-h-[40px] px-3 py-1.5 border border-slate-200 rounded-xl text-xs font-medium bg-white text-slate-800"
+					>
+						<option value="all">All Statuses</option>
+						<option value="Approved">Approved</option>
+						<option value="Pending">Pending</option>
+						<option value="Pending HR Approval">Pending HR Approval</option>
+						<option value="Declined">Declined</option>
+						<option value="Cancelled">Cancelled</option>
+					</select>
+				</div>
+			</div>
+
+			<div class="overflow-x-auto">
+				<table class="w-full text-left border-collapse text-xs">
+					<thead>
+						<tr class="border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[11px]">
+							<th class="py-3 px-3 font-semibold">Staff</th>
+							<th class="py-3 px-3 font-semibold">Department</th>
+							<th class="py-3 px-3 font-semibold">Type</th>
+							<th class="py-3 px-3 font-semibold">Dates</th>
+							<th class="py-3 px-3 font-semibold text-right">Days</th>
+							<th class="py-3 px-3 font-semibold">Status</th>
+							<th class="py-3 px-3 font-semibold">Processed By</th>
+						</tr>
+					</thead>
+					<tbody class="divide-y divide-slate-100">
+						{#if filteredApplications.length === 0}
+							<tr>
+								<td colspan="7" class="py-10 text-center text-slate-500">
+									No applications match the selected filters.
+								</td>
+							</tr>
+						{:else}
+							{#each filteredApplications as app (app.id)}
+								<tr class="hover:bg-slate-50/80 transition-colors">
+									<td class="py-3 px-3">
+										<p class="font-semibold text-slate-900">{app.name}</p>
+										<p class="text-[11px] text-slate-500">{app.email}</p>
+									</td>
+									<td class="py-3 px-3 text-slate-700">{app.department}</td>
+									<td class="py-3 px-3 font-medium text-slate-800">{app.leaveType}</td>
+									<td class="py-3 px-3 text-slate-600 tabular-nums">
+										{formatDate(app.startDate)} – {formatDate(app.endDate)}
+									</td>
+									<td class="py-3 px-3 text-right font-semibold text-slate-900 tabular-nums">
+										{formatDays(app.duration)}
+									</td>
+									<td class="py-3 px-3">
+										<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold {statusBadgeClass(app.status)}">
+											{app.status}
+										</span>
+									</td>
+									<td class="py-3 px-3 text-slate-600">{app.processedBy || '—'}</td>
+								</tr>
+							{/each}
+						{/if}
+					</tbody>
+				</table>
+			</div>
+		</section>
+	{:else}
+		<!-- Overview / Utilization / Deficit -->
+		<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+			<!-- Departmental Breakdown -->
+			<section class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs">
+				<h2 class="text-base font-bold text-slate-900 mb-4">Departmental Summary ({selectedYear})</h2>
+				<div class="overflow-x-auto">
+					<table class="w-full text-left border-collapse text-xs">
+						<thead>
+							<tr class="border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[11px]">
+								<th class="py-2.5 px-2 font-semibold">Department</th>
+								<th class="py-2.5 px-2 font-semibold text-right">Staff</th>
+								<th class="py-2.5 px-2 font-semibold text-right">Approved</th>
+								<th class="py-2.5 px-2 font-semibold text-right">Available</th>
+								<th class="py-2.5 px-2 font-semibold text-right">Deficit</th>
+							</tr>
+						</thead>
+						<tbody class="divide-y divide-slate-100">
+							{#if departmentBreakdown.length === 0}
+								<tr>
+									<td colspan="5" class="py-8 text-center text-slate-500">No department data available.</td>
+								</tr>
+							{:else}
+								{#each departmentBreakdown as dept (dept.department)}
+									<tr class="hover:bg-slate-50/80">
+										<td class="py-2.5 px-2 font-semibold text-slate-900">{dept.department}</td>
+										<td class="py-2.5 px-2 text-right tabular-nums text-slate-700">{dept.staffCount}</td>
+										<td class="py-2.5 px-2 text-right tabular-nums text-emerald-700 font-semibold">
+											{formatDays(dept.approvedDays)} d
+										</td>
+										<td class="py-2.5 px-2 text-right tabular-nums text-slate-700">
+											{formatDays(dept.totalAvailable)} d
+										</td>
+										<td
+											class="py-2.5 px-2 text-right tabular-nums font-semibold {dept.deficitDays > 0
+												? 'text-rose-700'
+												: 'text-slate-400'}"
+										>
+											{dept.deficitDays > 0 ? `${formatDays(dept.deficitDays)} d` : '—'}
+										</td>
+									</tr>
+								{/each}
+							{/if}
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<!-- Leave Utilization by Type -->
+			<section class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs">
+				<h2 class="text-base font-bold text-slate-900 mb-4">
+					Leave Utilization by Type ({selectedYear})
+				</h2>
+				{#if leaveTypeBreakdown.length === 0}
+					<p class="text-xs text-slate-500 py-8 text-center">
+						No approved leave applications recorded for {selectedYear}.
+					</p>
+				{:else}
+					<div class="space-y-3.5">
+						{#each leaveTypeBreakdown as item (item.leaveType)}
+							<div class="space-y-1">
+								<div class="flex items-center justify-between text-xs">
+									<span class="font-semibold text-slate-800">{item.leaveType}</span>
+									<span class="tabular-nums text-slate-600 font-medium">
+										{formatDays(item.days)} d ({item.count} {item.count === 1 ? 'request' : 'requests'})
+									</span>
+								</div>
+								<div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+									<div
+										class="bg-[#0b5f9e] h-full rounded-full transition-all duration-300"
+										style="width: {item.pct}%"
+									></div>
+								</div>
+							</div>
+						{/each}
+					</div>
+				{/if}
+			</section>
+		</div>
+
+		<!-- Staff Balances & Deficit Table -->
+		<section class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
+			<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+				<div>
+					<h2 class="text-base font-bold text-slate-900">
+						{reportType === 'deficit' ? 'Staff in Deficit (Overdrawn Leave)' : 'Staff Leave Balances & Deficit Report'}
+					</h2>
+					<p class="text-xs text-slate-500 tabular-nums">{filteredStaff.length} staff members shown</p>
+				</div>
+
+				{#if reportType !== 'deficit'}
+					<div class="flex items-center gap-2">
+						<label for="staff-balance-filter" class="text-xs font-semibold text-slate-600">Balance Filter:</label>
+						<select
+							id="staff-balance-filter"
+							bind:value={deficitFilter}
+							class="min-h-[40px] px-3 py-1.5 border border-slate-200 rounded-xl text-xs font-medium bg-white text-slate-800"
+						>
+							<option value="all">All Staff</option>
+							<option value="deficit">In Deficit Only</option>
+							<option value="healthy">Healthy Balance Only</option>
+						</select>
+					</div>
+				{/if}
+			</div>
+
+			<div class="overflow-x-auto">
+				<table class="w-full text-left border-collapse text-xs">
+					<thead>
+						<tr class="border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[11px]">
+							<th class="py-3 px-3 font-semibold">Staff</th>
+							<th class="py-3 px-3 font-semibold">Department</th>
+							<th class="py-3 px-3 font-semibold text-right">Accrued</th>
+							<th class="py-3 px-3 font-semibold text-right">Used</th>
+							<th class="py-3 px-3 font-semibold text-right">Annual Avail.</th>
+							<th class="py-3 px-3 font-semibold text-right">Deficit</th>
+							<th class="py-3 px-3 font-semibold text-right">B/Fwd</th>
+							<th class="py-3 px-3 font-semibold text-right">TOIL</th>
+							<th class="py-3 px-3 font-semibold text-right">Sick Avail.</th>
+							<th class="py-3 px-3 font-semibold text-right">Total Avail.</th>
+						</tr>
+					</thead>
+					<tbody class="divide-y divide-slate-100">
+						{#if filteredStaff.length === 0}
+							<tr>
+								<td colspan="10" class="py-10 text-center text-slate-500">
+									No staff records match the current filters.
+								</td>
+							</tr>
+						{:else}
+							{#each filteredStaff as staff (staff.email)}
+								{@const deficit = staff.balances?.annual?.deficit ?? 0}
+								<tr class="hover:bg-slate-50/80 transition-colors">
+									<td class="py-3 px-3">
+										<p class="font-semibold text-slate-900">{staff.name}</p>
+										<p class="text-[11px] text-slate-500">{staff.email}</p>
+									</td>
+									<td class="py-3 px-3 text-slate-700">{staff.department}</td>
+									<td class="py-3 px-3 text-right tabular-nums text-slate-700">
+										{formatDays(staff.balances?.annual?.accrued ?? 0)}
+									</td>
+									<td class="py-3 px-3 text-right tabular-nums text-slate-700">
+										{formatDays(staff.balances?.annual?.used ?? 0)}
+									</td>
+									<td class="py-3 px-3 text-right tabular-nums font-semibold text-emerald-700">
+										{formatDays(staff.balances?.annual?.available ?? 0)}
+									</td>
+									<td
+										class="py-3 px-3 text-right tabular-nums font-semibold {deficit > 0
+											? 'text-rose-700'
+											: 'text-slate-400'}"
+									>
+										{deficit > 0 ? `-${formatDays(deficit)}` : '—'}
+									</td>
+									<td class="py-3 px-3 text-right tabular-nums text-slate-700">
+										{formatDays(staff.balances?.broughtForward?.available ?? 0)}
+									</td>
+									<td class="py-3 px-3 text-right tabular-nums text-slate-700">
+										{formatDays(staff.balances?.compensation?.balance ?? 0)}
+									</td>
+									<td class="py-3 px-3 text-right tabular-nums text-slate-700">
+										{formatDays(staff.balances?.sick?.available ?? 0)}
+									</td>
+									<td class="py-3 px-3 text-right tabular-nums font-bold text-slate-900">
+										{formatDays(staff.balances?.totalAvailable ?? 0)} d
+									</td>
+								</tr>
+							{/each}
+						{/if}
+					</tbody>
+				</table>
+			</div>
+		</section>
+	{/if}
+</div>

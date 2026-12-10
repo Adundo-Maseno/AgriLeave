@@ -7,6 +7,7 @@
 	import HandoverView from '$lib/components/HandoverView.svelte';
 	import HRDashboardView from '$lib/components/HRDashboardView.svelte';
 	import StaffManagementView from '$lib/components/StaffManagementView.svelte';
+	import ReportsView from '$lib/components/ReportsView.svelte';
 	import SystemAdminView from '$lib/components/SystemAdminView.svelte';
 </script>
 
@@ -24,6 +25,8 @@
 	<HRDashboardView />
 {:else if appState.activeView === 'staff'}
 	<StaffManagementView />
+{:else if appState.activeView === 'reports'}
+	<ReportsView />
 {:else if appState.activeView === 'admin'}
 	<SystemAdminView />
 {/if}
