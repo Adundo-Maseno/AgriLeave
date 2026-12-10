@@ -50,21 +50,92 @@
 		return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 	}
 
+	function calculateEasterForYear(y: number): Date {
+		const a = y % 19;
+		const b = Math.floor(y / 100);
+		const c = y % 100;
+		const d = Math.floor(b / 4);
+		const e = b % 4;
+		const f = Math.floor((b + 8) / 25);
+		const g = Math.floor((b - f + 1) / 3);
+		const h = (19 * a + b - d - g + 15) % 30;
+		const i = Math.floor(c / 4);
+		const k = c % 4;
+		const l = (32 + 2 * e + 2 * i - h - k) % 7;
+		const m = Math.floor((a + 11 * h + 22 * l) / 451);
+		const month = Math.floor((h + l - 7 * m + 114) / 31);
+		const day = ((h + l - 7 * m + 114) % 31) + 1;
+		return new Date(y, month - 1, day);
+	}
+
+	function parseHolidayDate(dateStr: string): Date | null {
+		const parts = String(dateStr || '').split('-').map(Number);
+		const dt =
+			parts.length === 3 && !parts.some(Number.isNaN)
+				? new Date(parts[0], parts[1] - 1, parts[2])
+				: new Date(dateStr);
+		if (Number.isNaN(dt.getTime())) return null;
+		dt.setHours(0, 0, 0, 0);
+		return dt;
+	}
+
+	const futureHolidays = $derived.by(() => {
+		const today = new Date();
+		today.setHours(0, 0, 0, 0);
+		const seen = new Set<string>();
+		const list: (GazettedHoliday & { dt: Date })[] = [];
+
+		for (const h of upcomingHolidays) {
+			const dt = parseHolidayDate(h.date);
+			if (!dt || dt.getTime() < today.getTime()) continue;
+			const key = toIsoDate(dt);
+			if (seen.has(key)) continue;
+			seen.add(key);
+			list.push({ ...h, date: key, dt });
+		}
+
+		// Ensure late-year (e.g. December) still shows early next-year Kenya statutory holidays
+		if (list.length < 5) {
+			const nextYear = today.getFullYear() + 1;
+			const easter = calculateEasterForYear(nextYear);
+			const goodFriday = new Date(nextYear, easter.getMonth(), easter.getDate() - 2);
+			const easterMonday = new Date(nextYear, easter.getMonth(), easter.getDate() + 1);
+			const nextYearDefaults: { name: string; dt: Date }[] = [
+				{ name: "New Year's Day", dt: new Date(nextYear, 0, 1) },
+				{ name: 'Good Friday', dt: goodFriday },
+				{ name: 'Easter Monday', dt: easterMonday },
+				{ name: 'Labour Day', dt: new Date(nextYear, 4, 1) },
+				{ name: 'Madaraka Day', dt: new Date(nextYear, 5, 1) }
+			];
+			for (const def of nextYearDefaults) {
+				def.dt.setHours(0, 0, 0, 0);
+				const key = toIsoDate(def.dt);
+				if (seen.has(key)) continue;
+				seen.add(key);
+				list.push({
+					id: `ke-${key}`,
+					name: def.name,
+					date: key,
+					description: 'Kenya Statutory Holiday',
+					dt: def.dt
+				});
+			}
+		}
+
+		list.sort((a, b) => a.dt.getTime() - b.dt.getTime());
+		return list;
+	});
+
 	const plannedHolidays = $derived.by(() => {
 		const today = new Date();
 		today.setHours(0, 0, 0, 0);
-		return upcomingHolidays.slice(0, 5).map((h) => {
-			const parts = String(h.date || '').split('-').map(Number);
-			const dt =
-				parts.length === 3 && !parts.some(Number.isNaN)
-					? new Date(parts[0], parts[1] - 1, parts[2])
-					: new Date(h.date);
-			dt.setHours(0, 0, 0, 0);
+		return futureHolidays.slice(0, 5).map((h) => {
+			const dt = h.dt;
 			const dow = dt.getDay();
-			const daysAway = Math.max(0, Math.round((dt.getTime() - today.getTime()) / 86_400_000));
+			const daysAway = Math.round((dt.getTime() - today.getTime()) / 86_400_000);
 			const countdown =
-				daysAway === 0 ? 'Today' : daysAway === 1 ? 'Tomorrow' : `In ${daysAway} days`;
-			const weekday = dt.toLocaleDateString('en-KE', { weekday: 'long' });
+				daysAway === 0 ? 'Today' : daysAway === 1 ? 'Tomorrow' : `In ${daysAway}d`;
+			const weekday = dt.toLocaleDateString('en-KE', { weekday: 'short' });
 
 			let bridgeTip: string | null = null;
 			let bridgeKind: 'bridge' | 'long-weekend' | 'standard' = 'standard';
@@ -75,19 +146,19 @@
 				// Tuesday holiday -> take Monday off
 				const mon = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() - 1);
 				bridgeKind = 'bridge';
-				bridgeTip = 'Take Monday off for a 4-day weekend!';
+				bridgeTip = 'Take Mon off → 4-day weekend';
 				bridgeDate = toIsoDate(mon);
-				bridgeLabel = 'Plan Monday Bridge';
+				bridgeLabel = 'Plan Mon Bridge';
 			} else if (dow === 4) {
 				// Thursday holiday -> take Friday off
 				const fri = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + 1);
 				bridgeKind = 'bridge';
-				bridgeTip = 'Take Friday off for a 4-day weekend!';
+				bridgeTip = 'Take Fri off → 4-day weekend';
 				bridgeDate = toIsoDate(fri);
-				bridgeLabel = 'Plan Friday Bridge';
+				bridgeLabel = 'Plan Fri Bridge';
 			} else if (dow === 1 || dow === 5) {
 				bridgeKind = 'long-weekend';
-				bridgeTip = 'Natural 3-day long weekend!';
+				bridgeTip = '3-day long weekend';
 			}
 
 			return {
@@ -573,12 +644,12 @@
 			</header>
 
 			<div class="divide-y divide-slate-100 flex-1 overflow-y-auto max-h-96">
-				{#if upcomingHolidays.length === 0}
+				{#if futureHolidays.length === 0}
 					<div class="p-6 text-center text-xs text-slate-600">
 						No upcoming gazetted holidays recorded.
 					</div>
 				{:else}
-					{#each upcomingHolidays.slice(0, 8) as holiday (holiday.id)}
+					{#each futureHolidays.slice(0, 6) as holiday (holiday.id)}
 						<div class="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/60 transition-colors duration-150">
 							<div class="min-w-0">
 								<p class="text-sm font-semibold text-slate-800 truncate">{holiday.name}</p>
@@ -627,43 +698,41 @@
 			</button>
 		</header>
 
-		<div class="p-6">
+		<div class="p-4 sm:p-5">
 			{#if plannedHolidays.length === 0}
-				<p class="text-xs text-slate-600 text-center py-6">
+				<p class="text-xs text-slate-600 text-center py-4">
 					No upcoming public holidays scheduled.
 				</p>
 			{:else}
-				<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+				<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-start">
 					{#each plannedHolidays as h, idx (h.id)}
 						<article
-							class="rounded-xl border p-4 flex flex-col justify-between gap-3 card-lift stagger-{Math.min(5, idx + 1)} {h.bridgeKind !== 'standard'
-								? 'border-violet-200/90 border-l-4 border-l-violet-600 bg-gradient-to-b from-violet-50/70 to-white'
-								: 'border-slate-200/80 border-l-4 border-l-emerald-600 bg-white'}"
+							class="rounded-xl border p-3 flex flex-col gap-2 card-lift stagger-{Math.min(5, idx + 1)} {h.bridgeKind !== 'standard'
+								? 'border-violet-200/90 border-l-[3px] border-l-violet-600 bg-gradient-to-b from-violet-50/60 to-white'
+								: 'border-slate-200/80 border-l-[3px] border-l-emerald-600 bg-white'}"
 						>
-							<div class="space-y-1.5">
-								<div class="flex items-center justify-between gap-2">
-									<span
-										class="px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums {h.daysAway <= 14
-											? 'bg-emerald-100 text-emerald-800 border border-emerald-200/80'
-											: 'bg-slate-100 text-slate-700 border border-slate-200/80'}"
-									>
-										{h.countdown}
-									</span>
-									<span class="text-[11px] font-medium text-slate-600 tabular-nums">
-										{formatDate(h.date)}
-									</span>
-								</div>
-								<h3 class="text-sm font-bold text-slate-900 leading-snug text-balance">
-									{h.name}
-								</h3>
-								<p class="text-[11px] text-slate-600">{h.weekday}</p>
+							<div class="flex items-center justify-between gap-1.5">
+								<span
+									class="px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums {h.daysAway <= 14
+										? 'bg-emerald-100 text-emerald-800 border border-emerald-200/80'
+										: 'bg-slate-100 text-slate-700 border border-slate-200/80'}"
+								>
+									{h.countdown}
+								</span>
+								<span class="text-[10px] font-medium text-slate-600 tabular-nums">
+									{h.weekday}, {formatDate(h.date)}
+								</span>
 							</div>
 
-							<div class="space-y-2 pt-2 border-t border-slate-200/60">
+							<h3 class="text-xs font-bold text-slate-900 leading-snug truncate" title={h.name}>
+								{h.name}
+							</h3>
+
+							<div class="space-y-1.5 pt-1.5 border-t border-slate-200/60">
 								{#if h.bridgeTip}
-									<p class="text-[11px] font-medium text-violet-900 bg-violet-100/70 border border-violet-200/80 rounded-lg px-2.5 py-2 flex items-start gap-1.5 text-pretty">
-										<i class="fa-solid fa-lightbulb text-violet-700 mt-0.5 shrink-0" aria-hidden="true"></i>
-										<span>{h.bridgeTip}</span>
+									<p class="text-[11px] font-medium text-violet-900 bg-violet-100/60 border border-violet-200/70 rounded-lg px-2 py-1 flex items-center gap-1.5">
+										<i class="fa-solid fa-lightbulb text-violet-700 text-[10px] shrink-0" aria-hidden="true"></i>
+										<span class="truncate">{h.bridgeTip}</span>
 									</p>
 									{#if h.bridgeDate && h.bridgeLabel}
 										<button
@@ -675,14 +744,14 @@
 													reason: `Long weekend bridge day for ${h.name}`,
 													leaveType: 'Annual Leave'
 												})}
-											class="w-full min-h-[44px] px-3 py-2 rounded-lg bg-violet-700 hover:bg-violet-800 active:scale-[0.98] text-white text-xs font-semibold transition-[background-color,transform] duration-150 ease-out cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700"
+											class="w-full min-h-[36px] px-2.5 py-1.5 rounded-lg bg-violet-700 hover:bg-violet-800 active:scale-[0.98] text-white text-[11px] font-semibold transition-[background-color,transform] duration-150 ease-out cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700"
 										>
 											{h.bridgeLabel}
 										</button>
 									{/if}
 								{:else}
-									<p class="text-[11px] text-emerald-800 flex items-center gap-1.5 font-medium">
-										<i class="fa-solid fa-circle-check text-emerald-700" aria-hidden="true"></i>
+									<p class="text-[11px] text-emerald-800 flex items-center gap-1.5 font-medium py-0.5">
+										<i class="fa-solid fa-circle-check text-emerald-700 text-[10px]" aria-hidden="true"></i>
 										<span>Standard Holiday</span>
 									</p>
 								{/if}
