@@ -10,6 +10,11 @@
 	let runningAccrual = $state(false);
 	let rolloverYear = $state(new Date().getFullYear() + 1);
 	let runningRollover = $state(false);
+	let staffJsonPayload = $state<unknown>(null);
+	let appsJsonPayload = $state<unknown>(null);
+	let staffFileName = $state('');
+	let appsFileName = $state('');
+	let importingJson = $state(false);
 
 	let holidays = $state<GazettedHoliday[]>([]);
 	let holName = $state('');
@@ -78,6 +83,51 @@
 			notifyError(err instanceof ApiError ? err.message : 'Rollover failed.');
 		} finally {
 			runningRollover = false;
+		}
+	}
+
+	async function handleJsonFileSelect(e: Event, kind: 'staff' | 'apps') {
+		const input = e.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		if (!file) return;
+		try {
+			const parsed = JSON.parse(await file.text());
+			if (kind === 'staff') {
+				staffJsonPayload = parsed;
+				staffFileName = file.name;
+			} else {
+				appsJsonPayload = parsed;
+				appsFileName = file.name;
+			}
+		} catch {
+			notifyError(`Invalid JSON file: ${file.name}`);
+			input.value = '';
+		}
+	}
+
+	async function runJsonImport() {
+		if (!staffJsonPayload && !appsJsonPayload) {
+			notifyError('Select staff_data.json and/or leave_applications.json first.');
+			return;
+		}
+		importingJson = true;
+		try {
+			const res = await api.importJsonData({
+				staffJson: staffJsonPayload,
+				applicationsJson: appsJsonPayload
+			});
+			notifySuccess(
+				`Imported ${res.staffImported} staff and ${res.applicationsImported} leave application(s).`
+			);
+			staffJsonPayload = null;
+			appsJsonPayload = null;
+			staffFileName = '';
+			appsFileName = '';
+			await loadAdmin();
+		} catch (err) {
+			notifyError(err instanceof ApiError ? err.message : 'JSON import failed.');
+		} finally {
+			importingJson = false;
 		}
 	}
 
@@ -250,6 +300,65 @@
 					</button>
 				</div>
 			</div>
+
+			<div class="md:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
+				<div class="flex items-start gap-3">
+					<div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+						<i class="fa-solid fa-file-import"></i>
+					</div>
+					<div>
+						<h2 class="text-base font-bold text-slate-900">Import Legacy JSON Data</h2>
+						<p class="text-xs text-slate-500 mt-0.5">
+							Upload <code class="font-mono text-slate-700">staff_data.json</code> and/or <code class="font-mono text-slate-700">leave_applications.json</code> to seed or update MySQL records idempotently.
+						</p>
+					</div>
+				</div>
+				<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+					<div class="p-3.5 rounded-xl border border-dashed border-slate-300 bg-slate-50/70">
+						<label for="import-staff-json" class="block text-xs font-semibold text-slate-700 mb-1.5">
+							Staff Data (<code class="font-mono">staff_data.json</code>)
+						</label>
+						<input
+							id="import-staff-json"
+							type="file"
+							accept=".json,application/json"
+							onchange={(e) => handleJsonFileSelect(e, 'staff')}
+							class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-200 file:text-slate-800 file:font-semibold hover:file:bg-slate-300 cursor-pointer"
+						/>
+						{#if staffFileName}
+							<p class="text-[11px] text-emerald-700 font-medium mt-1.5">
+								<i class="fa-solid fa-circle-check mr-1"></i>{staffFileName} ready
+							</p>
+						{/if}
+					</div>
+					<div class="p-3.5 rounded-xl border border-dashed border-slate-300 bg-slate-50/70">
+						<label for="import-apps-json" class="block text-xs font-semibold text-slate-700 mb-1.5">
+							Leave Applications (<code class="font-mono">leave_applications.json</code>)
+						</label>
+						<input
+							id="import-apps-json"
+							type="file"
+							accept=".json,application/json"
+							onchange={(e) => handleJsonFileSelect(e, 'apps')}
+							class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-200 file:text-slate-800 file:font-semibold hover:file:bg-slate-300 cursor-pointer"
+						/>
+						{#if appsFileName}
+							<p class="text-[11px] text-emerald-700 font-medium mt-1.5">
+								<i class="fa-solid fa-circle-check mr-1"></i>{appsFileName} ready
+							</p>
+						{/if}
+					</div>
+				</div>
+				<button
+					type="button"
+					disabled={importingJson || (!staffJsonPayload && !appsJsonPayload)}
+					onclick={runJsonImport}
+					class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-2"
+				>
+					<i class="fa-solid {importingJson ? 'fa-circle-notch fa-spin' : 'fa-database'}"></i>
+					<span>{importingJson ? 'Importing to MySQL...' : 'Import JSON to MySQL'}</span>
+				</button>
+			</div>
 		</div>
 	{:else if activeTab === 'holidays'}
 		<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -310,6 +419,65 @@
 						</div>
 					{/each}
 				</div>
+			</div>
+
+			<div class="md:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
+				<div class="flex items-start gap-3">
+					<div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+						<i class="fa-solid fa-file-import"></i>
+					</div>
+					<div>
+						<h2 class="text-base font-bold text-slate-900">Import Legacy JSON Data</h2>
+						<p class="text-xs text-slate-500 mt-0.5">
+							Upload <code class="font-mono text-slate-700">staff_data.json</code> and/or <code class="font-mono text-slate-700">leave_applications.json</code> to seed or update MySQL records idempotently.
+						</p>
+					</div>
+				</div>
+				<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+					<div class="p-3.5 rounded-xl border border-dashed border-slate-300 bg-slate-50/70">
+						<label for="import-staff-json" class="block text-xs font-semibold text-slate-700 mb-1.5">
+							Staff Data (<code class="font-mono">staff_data.json</code>)
+						</label>
+						<input
+							id="import-staff-json"
+							type="file"
+							accept=".json,application/json"
+							onchange={(e) => handleJsonFileSelect(e, 'staff')}
+							class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-200 file:text-slate-800 file:font-semibold hover:file:bg-slate-300 cursor-pointer"
+						/>
+						{#if staffFileName}
+							<p class="text-[11px] text-emerald-700 font-medium mt-1.5">
+								<i class="fa-solid fa-circle-check mr-1"></i>{staffFileName} ready
+							</p>
+						{/if}
+					</div>
+					<div class="p-3.5 rounded-xl border border-dashed border-slate-300 bg-slate-50/70">
+						<label for="import-apps-json" class="block text-xs font-semibold text-slate-700 mb-1.5">
+							Leave Applications (<code class="font-mono">leave_applications.json</code>)
+						</label>
+						<input
+							id="import-apps-json"
+							type="file"
+							accept=".json,application/json"
+							onchange={(e) => handleJsonFileSelect(e, 'apps')}
+							class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-200 file:text-slate-800 file:font-semibold hover:file:bg-slate-300 cursor-pointer"
+						/>
+						{#if appsFileName}
+							<p class="text-[11px] text-emerald-700 font-medium mt-1.5">
+								<i class="fa-solid fa-circle-check mr-1"></i>{appsFileName} ready
+							</p>
+						{/if}
+					</div>
+				</div>
+				<button
+					type="button"
+					disabled={importingJson || (!staffJsonPayload && !appsJsonPayload)}
+					onclick={runJsonImport}
+					class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-2"
+				>
+					<i class="fa-solid {importingJson ? 'fa-circle-notch fa-spin' : 'fa-database'}"></i>
+					<span>{importingJson ? 'Importing to MySQL...' : 'Import JSON to MySQL'}</span>
+				</button>
 			</div>
 		</div>
 	{:else if activeTab === 'blackouts'}
@@ -389,6 +557,65 @@
 						</div>
 					{/each}
 				</div>
+			</div>
+
+			<div class="md:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
+				<div class="flex items-start gap-3">
+					<div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+						<i class="fa-solid fa-file-import"></i>
+					</div>
+					<div>
+						<h2 class="text-base font-bold text-slate-900">Import Legacy JSON Data</h2>
+						<p class="text-xs text-slate-500 mt-0.5">
+							Upload <code class="font-mono text-slate-700">staff_data.json</code> and/or <code class="font-mono text-slate-700">leave_applications.json</code> to seed or update MySQL records idempotently.
+						</p>
+					</div>
+				</div>
+				<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+					<div class="p-3.5 rounded-xl border border-dashed border-slate-300 bg-slate-50/70">
+						<label for="import-staff-json" class="block text-xs font-semibold text-slate-700 mb-1.5">
+							Staff Data (<code class="font-mono">staff_data.json</code>)
+						</label>
+						<input
+							id="import-staff-json"
+							type="file"
+							accept=".json,application/json"
+							onchange={(e) => handleJsonFileSelect(e, 'staff')}
+							class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-200 file:text-slate-800 file:font-semibold hover:file:bg-slate-300 cursor-pointer"
+						/>
+						{#if staffFileName}
+							<p class="text-[11px] text-emerald-700 font-medium mt-1.5">
+								<i class="fa-solid fa-circle-check mr-1"></i>{staffFileName} ready
+							</p>
+						{/if}
+					</div>
+					<div class="p-3.5 rounded-xl border border-dashed border-slate-300 bg-slate-50/70">
+						<label for="import-apps-json" class="block text-xs font-semibold text-slate-700 mb-1.5">
+							Leave Applications (<code class="font-mono">leave_applications.json</code>)
+						</label>
+						<input
+							id="import-apps-json"
+							type="file"
+							accept=".json,application/json"
+							onchange={(e) => handleJsonFileSelect(e, 'apps')}
+							class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-200 file:text-slate-800 file:font-semibold hover:file:bg-slate-300 cursor-pointer"
+						/>
+						{#if appsFileName}
+							<p class="text-[11px] text-emerald-700 font-medium mt-1.5">
+								<i class="fa-solid fa-circle-check mr-1"></i>{appsFileName} ready
+							</p>
+						{/if}
+					</div>
+				</div>
+				<button
+					type="button"
+					disabled={importingJson || (!staffJsonPayload && !appsJsonPayload)}
+					onclick={runJsonImport}
+					class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-2"
+				>
+					<i class="fa-solid {importingJson ? 'fa-circle-notch fa-spin' : 'fa-database'}"></i>
+					<span>{importingJson ? 'Importing to MySQL...' : 'Import JSON to MySQL'}</span>
+				</button>
 			</div>
 		</div>
 	{:else if activeTab === 'config'}

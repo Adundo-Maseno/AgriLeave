@@ -499,6 +499,14 @@ export const api = {
 		apiFetch<{ id: number; action: string; performedBy: string | null; details: unknown; createdAt: string }[]>(
 			`/api/admin/audit-logs?limit=${limit}`
 		),
+	importJsonData: (payload: { staffJson?: unknown; applicationsJson?: unknown }) =>
+		apiFetch<{ staffImported: number; applicationsImported: number; awardsImported: number }>(
+			'/api/admin/import-json',
+			{
+				method: 'POST',
+				body: JSON.stringify(payload)
+			}
+		),
 	exportCsvUrl: () => '/api/admin/export',
 
 	// Gemini AI Assistant
