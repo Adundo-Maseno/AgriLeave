@@ -12,6 +12,7 @@ import {
 } from './leave-engine';
 
 const LAST_RUN_CONFIG_KEY = 'last_daily_automation_date';
+const LAST_ACCRUAL_MONTH_KEY = 'last_daily_accrual_month';
 const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000; // Check every 6 hours; executes at most once per calendar day
 const STARTUP_DELAY_MS = 15_000;
 
@@ -44,10 +45,15 @@ export async function runDailyAutomation(options?: {
 		const actorEmail = options?.actorEmail || 'system-scheduler';
 		const today = parseLocalDate(options?.now ?? new Date())!;
 		const todayStr = formatLocalDate(today);
+		const currentMonthStr = todayStr.slice(0, 7);
 		const cfgRes = await getSystemConfig();
 		const cfg = (cfgRes.data as Record<string, string> | undefined) ?? {};
 
-		if (!options?.force && cfg[LAST_RUN_CONFIG_KEY] === todayStr) {
+		if (
+			!options?.force &&
+			cfg[LAST_RUN_CONFIG_KEY] === todayStr &&
+			cfg[LAST_ACCRUAL_MONTH_KEY] === currentMonthStr
+		) {
 			return {
 				skipped: true,
 				date: todayStr,
@@ -107,17 +113,22 @@ export async function runDailyAutomation(options?: {
 			};
 		}
 
-		// Record successful completion date
-		await db
-			.insert(systemConfig)
-			.values({
-				configKey: LAST_RUN_CONFIG_KEY,
-				configValue: todayStr,
-				updatedBy: actorEmail
-			})
-			.onDuplicateKeyUpdate({
-				set: { configValue: todayStr, updatedBy: actorEmail }
-			});
+		// Record successful completion date and month
+		for (const [configKey, configValue] of [
+			[LAST_RUN_CONFIG_KEY, todayStr],
+			[LAST_ACCRUAL_MONTH_KEY, currentMonthStr]
+		] as const) {
+			await db
+				.insert(systemConfig)
+				.values({
+					configKey,
+					configValue,
+					updatedBy: actorEmail
+				})
+				.onDuplicateKeyUpdate({
+					set: { configValue, updatedBy: actorEmail }
+				});
+		}
 
 		return result;
 	};

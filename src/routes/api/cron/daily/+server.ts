@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import type { RequestHandler } from './$types';
+import type { RequestEvent, RequestHandler } from './$types';
 import { fail, ok, requireAdminOrHR } from '$lib/server/http';
 import { runDailyAutomation } from '$lib/server/scheduler';
 
@@ -10,7 +10,7 @@ function timingSafeMatch(provided: string, expected: string): boolean {
 	return crypto.timingSafeEqual(a, b);
 }
 
-export const POST: RequestHandler = async (event) => {
+async function handleCron(event: RequestEvent) {
 	const configuredSecret = (process.env.CRON_SECRET || '').trim();
 	const authHeader = event.request.headers.get('authorization') || '';
 	const bearerToken = authHeader.toLowerCase().startsWith('bearer ')
@@ -31,7 +31,10 @@ export const POST: RequestHandler = async (event) => {
 		actorEmail = auth.user.email;
 	}
 
-	const force = event.url.searchParams.get('force') === '1';
+	const force = event.url.searchParams.get('force') !== '0';
 	const result = await runDailyAutomation({ force, actorEmail });
 	return ok(result);
-};
+}
+
+export const GET: RequestHandler = handleCron;
+export const POST: RequestHandler = handleCron;
