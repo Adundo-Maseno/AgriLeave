@@ -300,8 +300,8 @@ export async function ensureSuperAdminSeeded(): Promise<void> {
 			const name = process.env.SUPER_ADMIN_NAME?.trim() || 'System Super Admin';
 			const passwordHash = await hashPassword(password);
 			const now = new Date();
-			const nextMonth = now.getMonth() + 2 > 12 ? 1 : now.getMonth() + 2;
-			const nextYear = now.getMonth() + 2 > 12 ? now.getFullYear() + 1 : now.getFullYear();
+			const currentMonth = now.getMonth() + 1;
+			const currentYear = now.getFullYear();
 
 			await db
 				.insert(staff)
@@ -316,8 +316,8 @@ export async function ensureSuperAdminSeeded(): Promise<void> {
 					passwordHash,
 					mustChangePassword: true,
 					monthlyAccrualRate: '1.750',
-					nextAccrualDate: `${nextYear}-${String(nextMonth).padStart(2, '0')}-01`,
-					sickResetDate: `${now.getFullYear() + 1}-01-01`
+					nextAccrualDate: `${currentYear}-${String(currentMonth).padStart(2, '0')}-01`,
+					sickResetDate: `${currentYear + 1}-01-01`
 				})
 				.onDuplicateKeyUpdate({
 					set: {

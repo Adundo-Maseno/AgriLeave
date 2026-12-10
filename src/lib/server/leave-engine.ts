@@ -2635,7 +2635,7 @@ export async function createStaff(
 		payload.initialPassword || process.env.DEFAULT_IMPORTED_USER_PASSWORD || 'AgriLeave@2026!ChangeMe';
 	const pwHash = await hashPassword(defaultPw);
 	const today = new Date();
-	const nextAccrual = formatLocalDate(new Date(today.getFullYear(), today.getMonth() + 1, 1));
+	const nextAccrual = formatLocalDate(new Date(today.getFullYear(), today.getMonth(), 1));
 	const sickReset = `${today.getFullYear() + 1}-01-01`;
 
 	const [res] = await db.insert(staffTable).values({
