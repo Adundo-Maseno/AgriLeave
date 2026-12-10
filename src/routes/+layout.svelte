@@ -314,7 +314,7 @@
 						</p>
 						<div class="h-1.5 w-full rounded-full bg-emerald-950/10 overflow-hidden">
 							<div
-								class="h-full rounded-full bg-gradient-to-r from-[#2f7d32] to-[#3f9a44] transition-all duration-500 ease-out"
+								class="h-full rounded-full bg-gradient-to-r from-[#2f7d32] to-[#3f9a44] transition-[width] duration-500 ease-out"
 								style="width: {pct}%"
 							></div>
 						</div>

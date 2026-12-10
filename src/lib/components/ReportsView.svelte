@@ -359,7 +359,7 @@
 				type="button"
 				onclick={() => loadReports(true)}
 				disabled={refreshing}
-				class="min-h-[44px] px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold inline-flex items-center gap-2 transition cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+				class="min-h-[44px] px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/80 text-xs font-semibold inline-flex items-center gap-2 transition-ui pressable cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
 			>
 				<i class="fa-solid fa-rotate-right {refreshing ? 'fa-spin' : ''}" aria-hidden="true"></i>
 				<span>{refreshing ? 'Refreshing…' : 'Refresh'}</span>
@@ -368,7 +368,7 @@
 			<button
 				type="button"
 				onclick={exportFilteredCsv}
-				class="min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold inline-flex items-center gap-2 transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+				class="min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold inline-flex items-center gap-2 transition-ui pressable cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
 			>
 				<i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i>
 				<span>Export View CSV</span>
@@ -377,7 +377,7 @@
 			<a
 				href={api.exportCsvUrl()}
 				download="agrileave-applications.csv"
-				class="min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center gap-2 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+				class="min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center gap-2 transition-ui pressable focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
 			>
 				<i class="fa-solid fa-file-csv" aria-hidden="true"></i>
 				<span>All Applications CSV</span>
@@ -459,7 +459,7 @@
 
 	<!-- Summary KPIs -->
 	<section aria-label="Report Summary Metrics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-		<article class="bg-white shade-card-blue rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+		<article class="bg-white shade-card-blue rounded-2xl border border-slate-200/80 p-5 shadow-xs card-lift stagger-1">
 			<div class="flex items-center justify-between gap-2">
 				<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Active Staff</span>
 				<span class="bg-transparent text-[#0b5f9e] text-sm" aria-hidden="true">
@@ -469,9 +469,9 @@
 			<p class="text-3xl font-extrabold text-[#0b5f9e] mt-2.5 tabular-nums">{summaryKpis.activeStaff}</p>
 		</article>
 
-		<article class="bg-white shade-card-emerald rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+		<article class="bg-white shade-card-emerald rounded-2xl border border-slate-200/80 p-5 shadow-xs card-lift stagger-2">
 			<div class="flex items-center justify-between gap-2">
-				<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+				<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 tabular-nums">
 					Approved Days ({selectedYear})
 				</span>
 				<span class="bg-transparent text-emerald-700 text-sm" aria-hidden="true">
@@ -484,7 +484,7 @@
 			<p class="text-xs text-slate-500 mt-1 tabular-nums">{summaryKpis.approvedCount} approved applications</p>
 		</article>
 
-		<article class="bg-white shade-card-amber rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+		<article class="bg-white shade-card-amber rounded-2xl border border-slate-200/80 p-5 shadow-xs card-lift stagger-3">
 			<div class="flex items-center justify-between gap-2">
 				<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Pending Requests</span>
 				<span class="bg-transparent text-amber-700 text-sm" aria-hidden="true">
@@ -495,7 +495,7 @@
 		</article>
 
 		<article
-			class="bg-white {summaryKpis.deficitCount > 0 ? 'shade-card-rose' : 'shade-card-slate'} rounded-2xl border border-slate-200/80 p-5 shadow-xs"
+			class="bg-white {summaryKpis.deficitCount > 0 ? 'shade-card-rose' : 'shade-card-slate'} rounded-2xl border border-slate-200/80 p-5 shadow-xs card-lift stagger-4"
 		>
 			<div class="flex items-center justify-between gap-2">
 				<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Staff in Deficit</span>
@@ -540,7 +540,7 @@
 	{:else if reportType === 'trends'}
 		<!-- Monthly Leave Trends -->
 		<section class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs">
-			<h2 class="text-base font-bold text-slate-900 mb-4">
+			<h2 class="text-base font-bold text-slate-900 mb-4 tabular-nums">
 				Monthly Leave Trends ({selectedYear})
 			</h2>
 			<div class="space-y-3">
@@ -556,7 +556,7 @@
 							aria-valuemax={100}
 						>
 							<div
-								class="bg-emerald-600 h-full rounded-full transition-all duration-300"
+								class="bg-emerald-600 h-full rounded-full transition-[width] duration-300 ease-out"
 								style="width: {row.pct}%"
 							></div>
 						</div>
@@ -691,7 +691,7 @@
 
 			<!-- Leave Utilization by Type -->
 			<section class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs">
-				<h2 class="text-base font-bold text-slate-900 mb-4">
+				<h2 class="text-base font-bold text-slate-900 mb-4 tabular-nums">
 					Leave Utilization by Type ({selectedYear})
 				</h2>
 				{#if leaveTypeBreakdown.length === 0}
@@ -717,7 +717,7 @@
 									aria-valuemax={100}
 								>
 									<div
-										class="bg-[#0b5f9e] h-full rounded-full transition-all duration-300"
+										class="bg-[#0b5f9e] h-full rounded-full transition-[width] duration-300 ease-out"
 										style="width: {item.pct}%"
 									></div>
 								</div>

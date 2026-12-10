@@ -199,7 +199,7 @@
 
 	<!-- Executive KPI Summary -->
 	<section aria-label="HR Key Performance Indicators" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-		<article class="bg-white shade-card-amber rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+		<article class="bg-white shade-card-amber rounded-2xl border border-slate-200/80 p-5 shadow-xs card-lift stagger-1">
 			<div class="flex items-center justify-between gap-2">
 				<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">HR Endorsement Queue</span>
 				<span class="bg-transparent text-amber-700 flex items-center justify-center text-sm" aria-hidden="true">
@@ -209,7 +209,7 @@
 			<p class="text-3xl font-extrabold text-amber-700 mt-2.5 tabular-nums">{tier2Queue.length}</p>
 		</article>
 
-		<article class="bg-white shade-card-emerald rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+		<article class="bg-white shade-card-emerald rounded-2xl border border-slate-200/80 p-5 shadow-xs card-lift stagger-2">
 			<div class="flex items-center justify-between gap-2">
 				<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Upcoming Approved</span>
 				<span class="bg-transparent text-emerald-700 flex items-center justify-center text-sm" aria-hidden="true">
@@ -219,7 +219,7 @@
 			<p class="text-3xl font-extrabold text-emerald-700 mt-2.5 tabular-nums">{upcomingApproved.length}</p>
 		</article>
 
-		<article class="bg-white shade-card-blue rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+		<article class="bg-white shade-card-blue rounded-2xl border border-slate-200/80 p-5 shadow-xs card-lift stagger-3">
 			<div class="flex items-center justify-between gap-2">
 				<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Active Staff</span>
 				<span class="bg-transparent text-[#0b5f9e] flex items-center justify-center text-sm" aria-hidden="true">
@@ -229,7 +229,7 @@
 			<p class="text-3xl font-extrabold text-[#0b5f9e] mt-2.5 tabular-nums">{activeStaffCount}</p>
 		</article>
 
-		<article class="bg-white shade-card-slate rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+		<article class="bg-white shade-card-slate rounded-2xl border border-slate-200/80 p-5 shadow-xs card-lift stagger-4">
 			<div class="flex items-center justify-between gap-2">
 				<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Total Liability Pool</span>
 				<span class="bg-transparent text-slate-700 flex items-center justify-center text-sm" aria-hidden="true">
@@ -386,7 +386,7 @@
 							<!-- Visual Team Leave Wallchart (Grouped by Department + Timeline Pill View) -->
 							<div class="space-y-4">
 								<div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
-									<span>Department Timeline ({wallchartData.groups.length} {wallchartData.groups.length === 1 ? 'dept' : 'depts'})</span>
+									<span class="tabular-nums">Department Timeline ({wallchartData.groups.length} {wallchartData.groups.length === 1 ? 'dept' : 'depts'})</span>
 									<span class="tabular-nums text-slate-700">
 										{formatDate(wallchartData.windowStart)}
 										{#if wallchartData.midDate}

@@ -426,9 +426,9 @@
 		role="dialog"
 		aria-modal="true"
 		aria-labelledby="staff-modal-title"
-		class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4"
+		class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 animate-fade-in"
 	>
-		<div class="bg-white rounded-2xl shadow-2xl border border-slate-200/80 max-w-lg w-full max-h-[90vh] overflow-y-auto animate-slide-up">
+		<div class="bg-white rounded-2xl shadow-2xl border border-slate-200/80 max-w-lg w-full max-h-[90vh] overflow-y-auto animate-modal-pop">
 			<div class="shade-card-slate px-6 py-4 border-b border-slate-200/70 flex items-center justify-between">
 				<h3 id="staff-modal-title" class="text-base font-bold text-slate-900 text-balance">
 					{editingEmail ? `Edit ${formName}` : 'Add Staff Member'}
@@ -572,9 +572,9 @@
 		role="dialog"
 		aria-modal="true"
 		aria-labelledby="toil-modal-title"
-		class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4"
+		class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 animate-fade-in"
 	>
-		<div class="bg-white rounded-2xl shadow-2xl border border-slate-200/80 max-w-md w-full max-h-[90vh] overflow-y-auto animate-slide-up">
+		<div class="bg-white rounded-2xl shadow-2xl border border-slate-200/80 max-w-md w-full max-h-[90vh] overflow-y-auto animate-modal-pop">
 			<div class="shade-card-blue px-6 py-4 border-b border-slate-200/70 flex items-center justify-between">
 				<h3 id="toil-modal-title" class="text-base font-bold text-slate-900 text-balance">
 					Award / Adjust TOIL — {awardTarget.name}

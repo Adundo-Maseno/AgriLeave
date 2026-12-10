@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { api, type DashboardPayload, type GazettedHoliday, type LeaveApplication, type LeaveBalances } from '$lib/api';
-	import { appState, setActiveView } from '$lib/nav.svelte';
+	import { appState, navigateToApplyLeave, setActiveView } from '$lib/nav.svelte';
 	import { formatDate, formatDays, statusBadgeClass } from '$lib/format';
 
 	let loading = $state(true);
@@ -45,6 +45,63 @@
 		if (!b.sick.allocation || b.sick.allocation <= 0) return 0;
 		return Math.min(100, Math.max(0, Math.round((b.sick.used / b.sick.allocation) * 100)));
 	}
+
+	function toIsoDate(d: Date): string {
+		return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+	}
+
+	const plannedHolidays = $derived.by(() => {
+		const today = new Date();
+		today.setHours(0, 0, 0, 0);
+		return upcomingHolidays.slice(0, 5).map((h) => {
+			const parts = String(h.date || '').split('-').map(Number);
+			const dt =
+				parts.length === 3 && !parts.some(Number.isNaN)
+					? new Date(parts[0], parts[1] - 1, parts[2])
+					: new Date(h.date);
+			dt.setHours(0, 0, 0, 0);
+			const dow = dt.getDay();
+			const daysAway = Math.max(0, Math.round((dt.getTime() - today.getTime()) / 86_400_000));
+			const countdown =
+				daysAway === 0 ? 'Today' : daysAway === 1 ? 'Tomorrow' : `In ${daysAway} days`;
+			const weekday = dt.toLocaleDateString('en-KE', { weekday: 'long' });
+
+			let bridgeTip: string | null = null;
+			let bridgeKind: 'bridge' | 'long-weekend' | 'standard' = 'standard';
+			let bridgeDate: string | null = null;
+			let bridgeLabel: string | null = null;
+
+			if (dow === 2) {
+				// Tuesday holiday -> take Monday off
+				const mon = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() - 1);
+				bridgeKind = 'bridge';
+				bridgeTip = 'Take Monday off for a 4-day weekend!';
+				bridgeDate = toIsoDate(mon);
+				bridgeLabel = 'Plan Monday Bridge';
+			} else if (dow === 4) {
+				// Thursday holiday -> take Friday off
+				const fri = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() + 1);
+				bridgeKind = 'bridge';
+				bridgeTip = 'Take Friday off for a 4-day weekend!';
+				bridgeDate = toIsoDate(fri);
+				bridgeLabel = 'Plan Friday Bridge';
+			} else if (dow === 1 || dow === 5) {
+				bridgeKind = 'long-weekend';
+				bridgeTip = 'Natural 3-day long weekend!';
+			}
+
+			return {
+				...h,
+				weekday,
+				daysAway,
+				countdown,
+				bridgeTip,
+				bridgeKind,
+				bridgeDate,
+				bridgeLabel
+			};
+		});
+	});
 
 	async function loadDashboard() {
 		loading = true;
@@ -539,4 +596,101 @@
 			</aside>
 		</div>
 	</div>
+
+	<!-- Upcoming Public Holidays & Long Weekend Planner -->
+	<section
+		aria-labelledby="long-weekend-planner-heading"
+		class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden"
+	>
+		<header class="px-6 py-4 border-b border-slate-200/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shade-card-emerald">
+			<div class="flex items-start gap-3">
+				<span class="mt-0.5 text-emerald-700 bg-transparent shrink-0" aria-hidden="true">
+					<i class="fa-solid fa-calendar-week text-base"></i>
+				</span>
+				<div>
+					<h2 id="long-weekend-planner-heading" class="text-sm font-bold text-slate-900 text-balance">
+						Upcoming Public Holidays &amp; Long Weekend Planner
+					</h2>
+					<p class="text-xs text-slate-600 text-pretty mt-0.5">
+						Spot 3-day weekends and 1-day bridge opportunities to stretch your annual leave further.
+					</p>
+				</div>
+			</div>
+
+			<button
+				type="button"
+				onclick={() => navigateToApplyLeave(null)}
+				class="min-h-[44px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:scale-[0.98] text-white text-xs font-semibold shadow-xs transition-[background-color,transform] duration-150 ease-out inline-flex items-center gap-2 shrink-0 w-fit cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+			>
+				<i class="fa-solid fa-calendar-plus" aria-hidden="true"></i>
+				<span>Plan Leave Ahead</span>
+			</button>
+		</header>
+
+		<div class="p-6">
+			{#if plannedHolidays.length === 0}
+				<p class="text-xs text-slate-600 text-center py-6">
+					No upcoming public holidays scheduled.
+				</p>
+			{:else}
+				<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+					{#each plannedHolidays as h, idx (h.id)}
+						<article
+							class="rounded-xl border p-4 flex flex-col justify-between gap-3 card-lift stagger-{Math.min(5, idx + 1)} {h.bridgeKind !== 'standard'
+								? 'border-violet-200/90 border-l-4 border-l-violet-600 bg-gradient-to-b from-violet-50/70 to-white'
+								: 'border-slate-200/80 border-l-4 border-l-emerald-600 bg-white'}"
+						>
+							<div class="space-y-1.5">
+								<div class="flex items-center justify-between gap-2">
+									<span
+										class="px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums {h.daysAway <= 14
+											? 'bg-emerald-100 text-emerald-800 border border-emerald-200/80'
+											: 'bg-slate-100 text-slate-700 border border-slate-200/80'}"
+									>
+										{h.countdown}
+									</span>
+									<span class="text-[11px] font-medium text-slate-600 tabular-nums">
+										{formatDate(h.date)}
+									</span>
+								</div>
+								<h3 class="text-sm font-bold text-slate-900 leading-snug text-balance">
+									{h.name}
+								</h3>
+								<p class="text-[11px] text-slate-600">{h.weekday}</p>
+							</div>
+
+							<div class="space-y-2 pt-2 border-t border-slate-200/60">
+								{#if h.bridgeTip}
+									<p class="text-[11px] font-medium text-violet-900 bg-violet-100/70 border border-violet-200/80 rounded-lg px-2.5 py-2 flex items-start gap-1.5 text-pretty">
+										<i class="fa-solid fa-lightbulb text-violet-700 mt-0.5 shrink-0" aria-hidden="true"></i>
+										<span>{h.bridgeTip}</span>
+									</p>
+									{#if h.bridgeDate && h.bridgeLabel}
+										<button
+											type="button"
+											onclick={() =>
+												navigateToApplyLeave({
+													startDate: h.bridgeDate!,
+													endDate: h.bridgeDate!,
+													reason: `Long weekend bridge day for ${h.name}`,
+													leaveType: 'Annual Leave'
+												})}
+											class="w-full min-h-[44px] px-3 py-2 rounded-lg bg-violet-700 hover:bg-violet-800 active:scale-[0.98] text-white text-xs font-semibold transition-[background-color,transform] duration-150 ease-out cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700"
+										>
+											{h.bridgeLabel}
+										</button>
+									{/if}
+								{:else}
+									<p class="text-[11px] text-emerald-800 flex items-center gap-1.5 font-medium">
+										<i class="fa-solid fa-circle-check text-emerald-700" aria-hidden="true"></i>
+										<span>Standard Holiday</span>
+									</p>
+								{/if}
+							</div>
+						</article>
+					{/each}
+				</div>
+			{/if}
+		</div>
+	</section>
 </section>

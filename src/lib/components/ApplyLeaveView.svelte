@@ -35,6 +35,20 @@
 	);
 
 	$effect(() => {
+		const prefill = appState.applyPrefill;
+		if (prefill) {
+			leaveMode = 'Daily';
+			if (prefill.leaveType && (availableLeaveTypes as readonly string[]).includes(prefill.leaveType)) {
+				leaveType = prefill.leaveType;
+			}
+			startDate = prefill.startDate;
+			endDate = prefill.endDate;
+			reason = prefill.reason;
+			appState.applyPrefill = null;
+		}
+	});
+
+	$effect(() => {
 		if (!allowHourlyLeave && leaveMode === 'Hourly') {
 			leaveMode = 'Daily';
 		}

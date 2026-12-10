@@ -295,9 +295,9 @@
 		role="dialog"
 		aria-modal="true"
 		aria-labelledby="force-pw-title"
-		class="fixed inset-0 z-50 flex items-center justify-center bg-[#0d1914]/70 backdrop-blur-sm p-4"
+		class="fixed inset-0 z-50 flex items-center justify-center bg-[#0d1914]/70 backdrop-blur-sm p-4 animate-fade-in"
 	>
-		<div class="bg-white rounded-2xl shadow-2xl border border-[#0d1914]/10 max-w-md w-full max-h-[90vh] overflow-y-auto animate-slide-up">
+		<div class="bg-white rounded-2xl shadow-2xl border border-[#0d1914]/10 max-w-md w-full max-h-[90vh] overflow-y-auto animate-modal-pop">
 			<div class="px-6 py-5 bg-amber-50/70 border-b border-amber-200/80 flex items-start gap-3">
 				<div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
 					<i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
