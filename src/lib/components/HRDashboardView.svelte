@@ -4,6 +4,7 @@
 	import { appState } from '$lib/nav.svelte';
 	import { formatDate, formatDays, statusBadgeClass } from '$lib/format';
 	import { notifySuccess, notifyError } from '$lib/toast.svelte';
+	import TeamWallchart from '$lib/components/TeamWallchart.svelte';
 
 	let loading = $state(true);
 	let loadError = $state<string | null>(null);
@@ -364,7 +365,10 @@
 			{/if}
 		</section>
 	{:else if activeTab === 'wallchart'}
-		<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+		<div class="space-y-6">
+			<TeamWallchart scope="hr" />
+
+			<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
 			<section aria-labelledby="wallchart-heading" class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
 				<div class="shade-card-emerald px-6 py-4 border-b border-slate-200/70 flex items-center justify-between">
 					<h2 id="wallchart-heading" class="text-sm font-bold text-slate-900 text-balance">
@@ -494,6 +498,7 @@
 					{/if}
 				</div>
 			</section>
+			</div>
 		</div>
 	{:else}
 		<section aria-label="Financial Liability Pool" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">

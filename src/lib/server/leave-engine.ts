@@ -3709,3 +3709,258 @@ export async function exportApplicationsCsv(
 	}
 	return lines.join('\r\n');
 }
+
+export type WallchartDayStatus =
+	| 'weekend'
+	| 'holiday'
+	| 'leave'
+	| 'pending'
+	| 'handover'
+	| 'working';
+
+export interface WallchartDayCell {
+	day: number;
+	date: string;
+	status: WallchartDayStatus;
+	detail: string;
+	code?: string;
+	appId?: string;
+}
+
+export interface WallchartStaffRow {
+	email: string;
+	name: string;
+	department: string;
+	role: string;
+	days: WallchartDayCell[];
+}
+
+export interface WallchartDeptOverlap {
+	day: number;
+	date: string;
+	conflicts: { department: string; count: number }[];
+}
+
+export async function getTeamAvailability(
+	user: SessionUser,
+	params?: {
+		year?: number;
+		month?: number;
+		department?: string;
+		scope?: 'supervisor' | 'hr';
+	}
+): Promise<EngineResult> {
+	const now = new Date();
+	const rawYear = Number(params?.year);
+	const rawMonth = Number(params?.month);
+	const year = Number.isInteger(rawYear) && rawYear >= 2000 && rawYear <= 2100 ? rawYear : now.getFullYear();
+	const month = Number.isInteger(rawMonth) && rawMonth >= 1 && rawMonth <= 12 ? rawMonth : now.getMonth() + 1;
+	const deptFilter = (params?.department || 'all').trim();
+
+	const isHRScope = isAdminOrHR(user) && params?.scope !== 'supervisor';
+	const scope: 'supervisor' | 'hr' = isHRScope ? 'hr' : 'supervisor';
+
+	const daysInMonth = new Date(year, month, 0).getDate();
+	const monthStartStr = `${year}-${String(month).padStart(2, '0')}-01`;
+	const monthEndStr = `${year}-${String(month).padStart(2, '0')}-${String(daysInMonth).padStart(2, '0')}`;
+
+	const [allActiveStaff, customHolidayMap, monthApps] = await Promise.all([
+		db.select().from(staffTable).where(eq(staffTable.active, true)).orderBy(asc(staffTable.name)),
+		loadCustomHolidayMap(),
+		db
+			.select()
+			.from(leaveApplications)
+			.where(
+				and(
+					inArray(leaveApplications.status, [LEAVE_STATUS.APPROVED, LEAVE_STATUS.PENDING]),
+					lte(leaveApplications.startDate, monthEndStr),
+					gte(leaveApplications.endDate, monthStartStr)
+				)
+			)
+	]);
+
+	// Determine authorized staff in scope
+	const todayStr = formatLocalDate(now);
+	const userEmailLower = user.email.toLowerCase();
+	const userNameLower = user.name.toLowerCase();
+
+	const delegatedSupervisorEmails = new Set<string>();
+	if (!isHRScope) {
+		for (const s of allActiveStaff) {
+			if (
+				s.actingSupervisorActive &&
+				s.actingSupervisorEmail &&
+				s.actingSupervisorEmail.toLowerCase() === userEmailLower
+			) {
+				const startOk = !s.actingSupervisorStartDate || todayStr >= s.actingSupervisorStartDate;
+				const endOk = !s.actingSupervisorEndDate || todayStr <= s.actingSupervisorEndDate;
+				if (startOk && endOk) {
+					delegatedSupervisorEmails.add(s.email.toLowerCase());
+				}
+			}
+		}
+	}
+
+	const scopedAllDeptStaff = isHRScope
+		? allActiveStaff
+		: allActiveStaff.filter((s) => {
+				const supEmail = (s.supervisorEmail || '').toLowerCase();
+				const supName = (s.supervisorName || '').toLowerCase();
+				return (
+					supEmail === userEmailLower ||
+					supName === userNameLower ||
+					delegatedSupervisorEmails.has(supEmail) ||
+					s.email.toLowerCase() === userEmailLower
+				);
+			});
+
+	const departments = Array.from(
+		new Set(scopedAllDeptStaff.map((s) => (s.department || '').trim()).filter(Boolean))
+	).sort((a, b) => a.localeCompare(b));
+
+	const visibleStaff =
+		deptFilter && deptFilter.toLowerCase() !== 'all'
+			? scopedAllDeptStaff.filter((s) => (s.department || '').toLowerCase() === deptFilter.toLowerCase())
+			: scopedAllDeptStaff;
+
+	// Precompute holidays for each day in month
+	const holidays: { day: number; date: string; name: string }[] = [];
+	const holidayByDay = new Map<number, string>();
+	for (let d = 1; d <= daysInMonth; d++) {
+		const dt = new Date(year, month - 1, d);
+		const info = getKenyaFixedHolidayDetails(dt, customHolidayMap);
+		if (info) {
+			const dateStr = formatLocalDate(dt);
+			holidays.push({ day: d, date: dateStr, name: info.name });
+			holidayByDay.set(d, info.name);
+		}
+	}
+
+	// Index applications by applicant email and handover email
+	const appsByEmail = new Map<string, typeof monthApps>();
+	const approvedHandoverByEmail = new Map<string, typeof monthApps>();
+	for (const app of monthApps) {
+		const em = (app.email || '').toLowerCase();
+		const list = appsByEmail.get(em) || [];
+		list.push(app);
+		appsByEmail.set(em, list);
+
+		if (app.status === LEAVE_STATUS.APPROVED && app.handoverEmail) {
+			const hoEm = app.handoverEmail.toLowerCase();
+			const hoList = approvedHandoverByEmail.get(hoEm) || [];
+			hoList.push(app);
+			approvedHandoverByEmail.set(hoEm, hoList);
+		}
+	}
+
+	// Per-day department away counter for overlap alerts
+	const awayCountByDayDept = new Map<number, Map<string, number>>();
+	const matrix: WallchartStaffRow[] = [];
+
+	for (const staff of visibleStaff) {
+		const em = staff.email.toLowerCase();
+		const staffApps = appsByEmail.get(em) || [];
+		const staffHandovers = approvedHandoverByEmail.get(em) || [];
+		const days: WallchartDayCell[] = [];
+
+		for (let d = 1; d <= daysInMonth; d++) {
+			const dt = new Date(year, month - 1, d);
+			const dow = dt.getDay();
+			const dateStr = formatLocalDate(dt);
+
+			if (dow === 0 || dow === 6) {
+				days.push({ day: d, date: dateStr, status: 'weekend', detail: dow === 0 ? 'Sunday' : 'Saturday' });
+				continue;
+			}
+
+			const holidayName = holidayByDay.get(d);
+			if (holidayName) {
+				days.push({ day: d, date: dateStr, status: 'holiday', detail: holidayName });
+				continue;
+			}
+
+			const matchingApproved = staffApps.find(
+				(a) => a.status === LEAVE_STATUS.APPROVED && a.startDate <= dateStr && a.endDate >= dateStr
+			);
+			const matchingPending = !matchingApproved
+				? staffApps.find(
+						(a) => a.status === LEAVE_STATUS.PENDING && a.startDate <= dateStr && a.endDate >= dateStr
+					)
+				: undefined;
+			const activeLeave = matchingApproved || matchingPending;
+
+			if (activeLeave) {
+				const isApproved = activeLeave.status === LEAVE_STATUS.APPROVED;
+				const lt = activeLeave.leaveType || 'Annual Leave';
+				days.push({
+					day: d,
+					date: dateStr,
+					status: isApproved ? 'leave' : 'pending',
+					detail: lt,
+					code: lt.slice(0, 2).toUpperCase(),
+					appId: activeLeave.appId
+				});
+				const deptKey = staff.department || 'Unassigned';
+				const dayMap = awayCountByDayDept.get(d) || new Map<string, number>();
+				dayMap.set(deptKey, (dayMap.get(deptKey) || 0) + 1);
+				awayCountByDayDept.set(d, dayMap);
+				continue;
+			}
+
+			const covering = staffHandovers.find((a) => a.startDate <= dateStr && a.endDate >= dateStr);
+			if (covering) {
+				days.push({
+					day: d,
+					date: dateStr,
+					status: 'handover',
+					detail: `Covering for ${covering.name} (${covering.leaveType})`,
+					appId: covering.appId
+				});
+				continue;
+			}
+
+			days.push({ day: d, date: dateStr, status: 'working', detail: 'Available' });
+		}
+
+		matrix.push({
+			email: staff.email,
+			name: staff.name,
+			department: staff.department,
+			role: staff.role,
+			days
+		});
+	}
+
+	const deptOverlaps: WallchartDeptOverlap[] = [];
+	for (let d = 1; d <= daysInMonth; d++) {
+		const dayMap = awayCountByDayDept.get(d);
+		if (!dayMap) continue;
+		const conflicts: { department: string; count: number }[] = [];
+		for (const [department, count] of dayMap.entries()) {
+			if (count >= 2) conflicts.push({ department, count });
+		}
+		if (conflicts.length > 0) {
+			conflicts.sort((a, b) => b.count - a.count);
+			deptOverlaps.push({
+				day: d,
+				date: `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`,
+				conflicts
+			});
+		}
+	}
+
+	return {
+		success: true,
+		data: {
+			year,
+			month,
+			daysInMonth,
+			scope,
+			departments,
+			holidays,
+			matrix,
+			deptOverlaps,
+			totalStaff: matrix.length
+		}
+	};
+}

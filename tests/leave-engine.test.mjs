@@ -530,7 +530,8 @@ const {
 	exportApplicationsCsv,
 	getSystemConfig,
 	saveSystemConfig,
-	updateStaff
+	updateStaff,
+	getTeamAvailability
 } = await import('../src/lib/server/leave-engine.ts');
 
 const { normalizeRole, hashPassword, verifyPassword } = await import('../src/lib/server/auth.ts');
@@ -1938,5 +1939,102 @@ describe('Leave Engine: 4-tier waterfall, approvals, amend, cancel, accrual, rol
 		assert.equal(okBatch.data.processed, 1);
 		assert.equal(okBatch.data.succeeded, 1);
 		assert.equal(okBatch.data.failed, 0);
+	});
+
+	test('getTeamAvailability returns monthly Staff x Day matrix with holidays, leaves, handovers, and 2+ dept overlaps', async () => {
+		const hrUser = seedStaff({
+			id: 230,
+			email: 'hrwall@agri-experience.com',
+			name: 'HR Wall',
+			role: 'hr',
+			department: 'HR'
+		});
+		const s1 = seedStaff({
+			id: 231,
+			email: 'agro1@agri-experience.com',
+			name: 'Alice Agro',
+			role: 'staff',
+			department: 'Agronomy'
+		});
+		const s2 = seedStaff({
+			id: 232,
+			email: 'agro2@agri-experience.com',
+			name: 'Bob Agro',
+			role: 'staff',
+			department: 'Agronomy'
+		});
+		const s3 = seedStaff({
+			id: 233,
+			email: 'cover@agri-experience.com',
+			name: 'Carol Cover',
+			role: 'staff',
+			department: 'Operations'
+		});
+
+		store.leaveApplications.push(
+			{
+				id: nextId++,
+				appId: 'APP-WC-1',
+				email: s1.email,
+				name: s1.name,
+				department: 'Agronomy',
+				role: 'staff',
+				leaveType: LEAVE_TYPES.ANNUAL,
+				leaveMode: 'Daily',
+				startDate: '2026-12-14',
+				endDate: '2026-12-15',
+				duration: '2.000',
+				calendarDays: 2,
+				reason: 'Break',
+				status: LEAVE_STATUS.APPROVED,
+				handoverEmail: s3.email,
+				handoverName: s3.name,
+				handoverStatus: 'Accepted',
+				handoverTasksJson: [],
+				requiresDualApproval: false
+			},
+			{
+				id: nextId++,
+				appId: 'APP-WC-2',
+				email: s2.email,
+				name: s2.name,
+				department: 'Agronomy',
+				role: 'staff',
+				leaveType: LEAVE_TYPES.SICK,
+				leaveMode: 'Daily',
+				startDate: '2026-12-14',
+				endDate: '2026-12-14',
+				duration: '1.000',
+				calendarDays: 1,
+				reason: 'Checkup',
+				status: LEAVE_STATUS.PENDING,
+				handoverStatus: 'Not Required',
+				handoverTasksJson: [],
+				requiresDualApproval: false
+			}
+		);
+
+		const res = await getTeamAvailability(toSessionUser(hrUser), {
+			year: 2026,
+			month: 12,
+			scope: 'hr'
+		});
+		assert.equal(res.success, true);
+		assert.equal(res.data.daysInMonth, 31);
+		assert.ok(res.data.holidays.some((h) => h.date === '2026-12-25'));
+
+		const row1 = res.data.matrix.find((r) => r.email === s1.email);
+		const row2 = res.data.matrix.find((r) => r.email === s2.email);
+		const row3 = res.data.matrix.find((r) => r.email === s3.email);
+		assert.equal(row1.days[13].status, 'leave');
+		assert.equal(row1.days[13].code, 'AN');
+		assert.equal(row1.days[24].status, 'holiday');
+		assert.equal(row2.days[13].status, 'pending');
+		assert.equal(row3.days[13].status, 'handover');
+
+		const overlap14 = res.data.deptOverlaps.find((o) => o.day === 14);
+		assert.ok(overlap14);
+		assert.equal(overlap14.conflicts[0].department, 'Agronomy');
+		assert.equal(overlap14.conflicts[0].count, 2);
 	});
 });

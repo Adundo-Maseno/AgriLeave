@@ -4,6 +4,7 @@
 	import { appState } from '$lib/nav.svelte';
 	import { formatDate, formatDays, statusBadgeClass } from '$lib/format';
 	import { notifySuccess, notifyError } from '$lib/toast.svelte';
+	import TeamWallchart from '$lib/components/TeamWallchart.svelte';
 
 	let pending = $state<LeaveApplication[]>([]);
 	let loading = $state(true);
@@ -505,4 +506,7 @@
 			</div>
 		</div>
 	</section>
+
+	<!-- Supervisor Team Availability Wallchart -->
+	<TeamWallchart scope="supervisor" />
 </div>

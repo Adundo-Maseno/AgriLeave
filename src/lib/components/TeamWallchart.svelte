@@ -1,0 +1,336 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { api, ApiError, type TeamAvailabilityPayload } from '$lib/api';
+
+	let { scope = 'hr' }: { scope?: 'supervisor' | 'hr' } = $props();
+
+	const now = new Date();
+	const todayYear = now.getFullYear();
+	const todayMonth = now.getMonth() + 1;
+	const todayDay = now.getDate();
+
+	let year = $state(todayYear);
+	let month = $state(todayMonth);
+	let department = $state('all');
+	let loading = $state(true);
+	let loadError = $state('');
+	let data = $state<TeamAvailabilityPayload | null>(null);
+
+	const monthNames = [
+		'January',
+		'February',
+		'March',
+		'April',
+		'May',
+		'June',
+		'July',
+		'August',
+		'September',
+		'October',
+		'November',
+		'December'
+	];
+
+	const weekdayLabels = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+
+	const monthLabel = $derived(`${monthNames[month - 1] || ''} ${year}`);
+
+	const dayHeaders = $derived.by(() => {
+		const total = data?.daysInMonth ?? new Date(year, month, 0).getDate();
+		const list: { day: number; weekday: string; isWeekend: boolean; isToday: boolean }[] = [];
+		for (let d = 1; d <= total; d++) {
+			const dow = new Date(year, month - 1, d).getDay();
+			list.push({
+				day: d,
+				weekday: weekdayLabels[dow],
+				isWeekend: dow === 0 || dow === 6,
+				isToday: year === todayYear && month === todayMonth && d === todayDay
+			});
+		}
+		return list;
+	});
+
+	const overlapByDay = $derived.by(() => {
+		const map = new Map<number, { department: string; count: number }[]>();
+		for (const o of data?.deptOverlaps ?? []) {
+			map.set(o.day, o.conflicts);
+		}
+		return map;
+	});
+
+	let reqSeq = 0;
+
+	async function loadWallchart() {
+		const seq = ++reqSeq;
+		loading = true;
+		loadError = '';
+		try {
+			const res = await api.getTeamAvailability({
+				year,
+				month,
+				department,
+				scope
+			});
+			if (seq !== reqSeq) return;
+			data = res;
+		} catch (err) {
+			if (seq !== reqSeq) return;
+			loadError = err instanceof ApiError ? err.message : 'Unable to load team availability wallchart.';
+		} finally {
+			if (seq === reqSeq) loading = false;
+		}
+	}
+
+	function shiftMonth(delta: number) {
+		let nextMonth = month + delta;
+		let nextYear = year;
+		if (nextMonth < 1) {
+			nextMonth = 12;
+			nextYear -= 1;
+		} else if (nextMonth > 12) {
+			nextMonth = 1;
+			nextYear += 1;
+		}
+		month = nextMonth;
+		year = nextYear;
+		loadWallchart();
+	}
+
+	function jumpToToday() {
+		year = todayYear;
+		month = todayMonth;
+		loadWallchart();
+	}
+
+	function handleDeptChange() {
+		loadWallchart();
+	}
+
+	onMount(loadWallchart);
+</script>
+
+<section
+	aria-label="Team Availability Wallchart"
+	class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden animate-fade-in"
+>
+	<!-- Header & Controls -->
+	<header class="px-5 py-4 bg-[#0d1914] text-white flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+		<div class="flex items-start gap-3">
+			<span class="mt-0.5 text-emerald-400 bg-transparent shrink-0" aria-hidden="true">
+				<i class="fa-solid fa-calendar-days text-base"></i>
+			</span>
+			<div>
+				<h2 class="text-base font-bold tracking-tight text-balance">
+					{scope === 'hr' ? 'Organization Availability Wallchart' : 'Team Availability Wallchart'}
+				</h2>
+				<p class="text-xs text-emerald-200/90 mt-0.5">
+					Monthly staff-by-day coverage matrix with public holidays, handover cover, and 2+ department overlap alerts.
+				</p>
+			</div>
+		</div>
+
+		<div class="flex flex-wrap items-center gap-2">
+			<label for="wallchart-dept-{scope}" class="sr-only">Filter by department</label>
+			<select
+				id="wallchart-dept-{scope}"
+				bind:value={department}
+				onchange={handleDeptChange}
+				class="min-h-[44px] px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 cursor-pointer"
+			>
+				<option value="all" class="text-slate-900">All Departments</option>
+				{#each data?.departments ?? [] as dept (dept)}
+					<option value={dept} class="text-slate-900">{dept}</option>
+				{/each}
+			</select>
+
+			<div class="inline-flex items-center rounded-xl bg-white/10 border border-white/20 overflow-hidden">
+				<button
+					type="button"
+					onclick={() => shiftMonth(-1)}
+					class="min-w-[44px] min-h-[44px] px-3 hover:bg-white/15 text-white flex items-center justify-center transition-ui cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400"
+					aria-label="Previous month"
+				>
+					<i class="fa-solid fa-chevron-left text-xs" aria-hidden="true"></i>
+				</button>
+				<span class="px-3 text-xs font-bold tabular-nums min-w-[120px] text-center">
+					{monthLabel}
+				</span>
+				<button
+					type="button"
+					onclick={() => shiftMonth(1)}
+					class="min-w-[44px] min-h-[44px] px-3 hover:bg-white/15 text-white flex items-center justify-center transition-ui cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400"
+					aria-label="Next month"
+				>
+					<i class="fa-solid fa-chevron-right text-xs" aria-hidden="true"></i>
+				</button>
+			</div>
+
+			<button
+				type="button"
+				onclick={jumpToToday}
+				class="min-h-[44px] px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-ui active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+			>
+				Today
+			</button>
+		</div>
+	</header>
+
+	{#if loadError}
+		<div role="alert" class="p-6 text-center space-y-3">
+			<p class="text-xs font-medium text-rose-700">{loadError}</p>
+			<button
+				type="button"
+				onclick={loadWallchart}
+				class="min-h-[44px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold cursor-pointer"
+			>
+				Retry
+			</button>
+		</div>
+	{:else if loading && !data}
+		<div role="status" aria-live="polite" class="p-10 text-center text-xs text-slate-600">
+			<i class="fa-solid fa-circle-notch fa-spin text-emerald-700 text-lg block mb-2" aria-hidden="true"></i>
+			Loading monthly wallchart…
+		</div>
+	{:else if !data || data.matrix.length === 0}
+		<div class="p-10 text-center text-xs text-slate-600">
+			No active team members found for this scope/department.
+		</div>
+	{:else}
+		<div class="overflow-x-auto max-h-[520px] overflow-y-auto relative">
+			<table class="w-full border-collapse text-[11px]">
+				<thead class="sticky top-0 z-20 bg-slate-50 shadow-[0_1px_0_rgba(15,23,42,0.08)]">
+					<tr>
+						<th
+							scope="col"
+							class="sticky left-0 z-30 bg-slate-50 text-left px-4 py-2.5 font-bold text-slate-700 uppercase tracking-wider text-[10px] min-w-[180px] border-r border-slate-200/80"
+						>
+							Staff Member
+						</th>
+						{#each dayHeaders as dh (dh.day)}
+							<th
+								scope="col"
+								class="px-1 py-2 text-center font-semibold min-w-[30px] border-r border-slate-100 tabular-nums {dh.isToday
+									? 'bg-emerald-50 text-emerald-800 ring-2 ring-inset ring-emerald-500'
+									: dh.isWeekend
+										? 'bg-slate-100/90 text-slate-500'
+										: 'text-slate-700'}"
+							>
+								<span class="block text-[9px] uppercase leading-none opacity-80">{dh.weekday}</span>
+								<span class="block mt-1 {dh.isToday ? 'underline font-extrabold' : ''}">{dh.day}</span>
+							</th>
+						{/each}
+					</tr>
+				</thead>
+
+				<tbody class="divide-y divide-slate-100">
+					{#each data.matrix as row (row.email)}
+						<tr class="hover:bg-slate-50/70 transition-colors">
+							<th
+								scope="row"
+								class="sticky left-0 z-10 bg-white px-4 py-2 text-left border-r border-slate-200/80 min-w-[180px] max-w-[200px]"
+							>
+								<p class="font-semibold text-slate-900 truncate text-xs">{row.name}</p>
+								<p class="text-[10px] text-slate-600 truncate font-normal">{row.department}</p>
+							</th>
+
+							{#each row.days as cell (cell.day)}
+								<td
+									title="{row.name} • {cell.date} • {cell.status.toUpperCase()}{cell.detail ? `: ${cell.detail}` : ''}"
+									class="px-0.5 py-1.5 text-center border-r border-slate-100/80 tabular-nums select-none {cell.status === 'weekend'
+										? 'bg-slate-100/70 text-slate-400'
+										: cell.status === 'holiday'
+											? 'bg-amber-100/70 text-amber-800'
+											: cell.status === 'leave'
+												? 'bg-emerald-600 text-white font-bold'
+												: cell.status === 'pending'
+													? 'bg-amber-400 text-amber-950 font-bold'
+													: cell.status === 'handover'
+														? 'bg-indigo-100 text-indigo-800 font-semibold'
+														: 'bg-white text-emerald-700/35'}"
+								>
+									{#if cell.status === 'weekend'}
+										•
+									{:else if cell.status === 'holiday'}
+										<i class="fa-solid fa-flag text-[10px]" aria-hidden="true"></i>
+									{:else if cell.status === 'leave'}
+										{cell.code || 'AL'}
+									{:else if cell.status === 'pending'}
+										?
+									{:else if cell.status === 'handover'}
+										<i class="fa-solid fa-handshake text-[10px]" aria-hidden="true"></i>
+									{:else}
+										✓
+									{/if}
+								</td>
+							{/each}
+						</tr>
+					{/each}
+
+					{#if data.deptOverlaps.length > 0}
+						<tr class="bg-rose-50/80 border-t-2 border-rose-200">
+							<th
+								scope="row"
+								class="sticky left-0 z-10 bg-rose-50 px-4 py-2 text-left border-r border-rose-200 text-rose-800 font-bold text-[10px] uppercase tracking-wider"
+							>
+								<i class="fa-solid fa-triangle-exclamation mr-1" aria-hidden="true"></i>
+								Dept Overlaps
+							</th>
+							{#each dayHeaders as dh (dh.day)}
+								{@const conflicts = overlapByDay.get(dh.day)}
+								<td
+									title={conflicts
+										? `Scheduling Conflict: ${conflicts.map((c) => `${c.department} (${c.count} away)`).join(', ')}`
+										: ''}
+									class="px-0.5 py-1.5 text-center border-r border-rose-100"
+								>
+									{#if conflicts}
+										<span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-rose-600 text-white font-bold text-[10px] animate-pulse">
+											!
+										</span>
+									{/if}
+								</td>
+							{/each}
+						</tr>
+					{/if}
+				</tbody>
+			</table>
+		</div>
+
+		<!-- Legend & Footer -->
+		<footer class="px-5 py-3 bg-slate-50/90 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-3 text-[11px] text-slate-700">
+			<div class="flex flex-wrap items-center gap-3">
+				<span class="inline-flex items-center gap-1.5">
+					<span class="w-4 h-4 rounded bg-emerald-600 text-white text-[9px] font-bold inline-flex items-center justify-center">AN</span>
+					Approved Leave
+				</span>
+				<span class="inline-flex items-center gap-1.5">
+					<span class="w-4 h-4 rounded bg-amber-400 text-amber-950 text-[9px] font-bold inline-flex items-center justify-center">?</span>
+					Pending Review
+				</span>
+				<span class="inline-flex items-center gap-1.5">
+					<span class="w-4 h-4 rounded bg-indigo-100 text-indigo-800 text-[9px] inline-flex items-center justify-center">
+						<i class="fa-solid fa-handshake" aria-hidden="true"></i>
+					</span>
+					Handover Cover
+				</span>
+				<span class="inline-flex items-center gap-1.5">
+					<span class="w-4 h-4 rounded bg-amber-100 text-amber-800 text-[9px] inline-flex items-center justify-center">
+						<i class="fa-solid fa-flag" aria-hidden="true"></i>
+					</span>
+					Public Holiday
+				</span>
+				<span class="inline-flex items-center gap-1.5">
+					<span class="w-4 h-4 rounded bg-slate-200 text-slate-500 text-[9px] inline-flex items-center justify-center">•</span>
+					Weekend
+				</span>
+				<span class="inline-flex items-center gap-1.5">
+					<span class="w-4 h-4 rounded-full bg-rose-600 text-white text-[9px] font-bold inline-flex items-center justify-center">!</span>
+					2+ Dept Overlap
+				</span>
+			</div>
+			<span class="font-medium text-slate-600 tabular-nums">
+				Showing {data.totalStaff} team {data.totalStaff === 1 ? 'member' : 'members'} &bull; Monthly coverage matrix
+			</span>
+		</footer>
+	{/if}
+</section>

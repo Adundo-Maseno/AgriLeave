@@ -210,6 +210,35 @@ export interface SystemHealth {
 	error?: string;
 }
 
+export interface TeamAvailabilityDayCell {
+	day: number;
+	date: string;
+	status: 'weekend' | 'holiday' | 'leave' | 'pending' | 'handover' | 'working';
+	detail: string;
+	code?: string;
+	appId?: string;
+}
+
+export interface TeamAvailabilityStaffRow {
+	email: string;
+	name: string;
+	department: string;
+	role: string;
+	days: TeamAvailabilityDayCell[];
+}
+
+export interface TeamAvailabilityPayload {
+	year: number;
+	month: number;
+	daysInMonth: number;
+	scope: 'supervisor' | 'hr';
+	departments: string[];
+	holidays: { day: number; date: string; name: string }[];
+	matrix: TeamAvailabilityStaffRow[];
+	deptOverlaps: { day: number; date: string; conflicts: { department: string; count: number }[] }[];
+	totalStaff: number;
+}
+
 export interface BootstrapPayload {
 	user: SessionUser;
 	dashboard: DashboardPayload;
@@ -352,6 +381,20 @@ export const api = {
 
 	// Team & Handover
 	getPendingTeamApplications: () => apiFetch<LeaveApplication[]>('/api/team/pending'),
+	getTeamAvailability: (params?: {
+		year?: number;
+		month?: number;
+		department?: string;
+		scope?: 'supervisor' | 'hr';
+	}) => {
+		const qs = new URLSearchParams();
+		if (params?.year) qs.set('year', String(params.year));
+		if (params?.month) qs.set('month', String(params.month));
+		if (params?.department) qs.set('department', params.department);
+		if (params?.scope) qs.set('scope', params.scope);
+		const query = qs.toString();
+		return apiFetch<TeamAvailabilityPayload>(`/api/team/availability${query ? `?${query}` : ''}`);
+	},
 	checkTeamClashes: (department: string, startDate: string, endDate: string, excludeAppId?: string) =>
 		apiFetch<{ clashes: LeaveApplication[]; clashCount: number }>('/api/team/clash-check', {
 			method: 'POST',
