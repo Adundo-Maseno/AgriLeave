@@ -1,7 +1,12 @@
 import 'dotenv/config';
 import mysql, { type Pool, type PoolConnection, type RowDataPacket, type ResultSetHeader } from 'mysql2/promise';
+import { drizzle, type MySql2Database } from 'drizzle-orm/mysql2';
+import * as schema from './schema';
 
 export type { Pool, PoolConnection, RowDataPacket, ResultSetHeader };
+export type DbSchema = typeof schema;
+export type DrizzleDb = MySql2Database<DbSchema>;
+export type DbTransaction = Parameters<Parameters<DrizzleDb['transaction']>[0]>[0];
 
 function getDbConfig() {
 	const host = process.env.DB_HOST || '127.0.0.1';
@@ -28,6 +33,11 @@ function getDbConfig() {
 }
 
 export const pool: Pool = mysql.createPool(getDbConfig());
+export const db: DrizzleDb = drizzle(pool, { schema, mode: 'default' });
+
+export async function withDbTransaction<T>(fn: (tx: DbTransaction) => Promise<T>): Promise<T> {
+	return db.transaction(fn);
+}
 
 /**
  * Execute a parameterized SQL query against the shared connection pool.

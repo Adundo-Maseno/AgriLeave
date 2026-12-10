@@ -1,6 +1,22 @@
 import crypto from 'node:crypto';
-import type { PoolConnection, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
-import { query, queryOne, withTransaction } from '$lib/server/db';
+import { and, asc, desc, eq, gte, inArray, lte, ne, or, sql } from 'drizzle-orm';
+import { db, withDbTransaction, type DbTransaction } from '$lib/server/db';
+import {
+	annualResetLogs,
+	auditLogs,
+	blackoutPeriods,
+	compensationAwards,
+	compensationClaims,
+	gazettedHolidays,
+	leaveApplications,
+	staff as staffTable,
+	systemConfig,
+	type BlackoutPeriodSelect,
+	type CompensationClaimSelect,
+	type GazettedHolidaySelect,
+	type LeaveApplicationSelect,
+	type StaffSelect
+} from '$lib/server/schema';
 import { hashPassword, isAdminOrHR, isSupervisorOrAbove, normalizeRole, type SessionUser } from '$lib/server/auth';
 import {
 	configureVacationResponder,
@@ -56,153 +72,13 @@ export interface EngineResult<T = unknown> {
 	message?: string;
 }
 
-export interface StaffRow extends RowDataPacket {
-	id: number;
-	email: string;
-	name: string;
-	role: string;
-	department: string;
-	supervisor_email: string | null;
-	supervisor_name: string | null;
-	working_hours_per_day: number;
-	join_date: string | null;
-	eligible_for_leave: number;
-	active: number;
-	must_change_password: number;
-	monthly_accrual_rate: number;
-	accrued_year_to_date: number;
-	used_year_to_date: number;
-	available_balance: number;
-	total_accrued_since_join: number;
-	last_accrual_date: string | null;
-	next_accrual_date: string | null;
-	annual_deficit_amount: number;
-	annual_deficit_initial_carried: number;
-	annual_deficit_from_year: number | null;
-	annual_deficit_recovery_json: string | unknown[] | null;
-	bfw_days: number;
-	bfw_original_grant: number | null;
-	bfw_expiry_date: string | null;
-	bfw_year_earned: number | null;
-	bfw_year_expires: number | null;
-	bfw_is_expired: number;
-	bfw_note: string | null;
-	comp_balance: number;
-	comp_used: number;
-	comp_earned_ytd: number;
-	comp_last_credited: Date | string | null;
-	sick_used: number;
-	sick_reset_date: string | null;
-	acting_supervisor_active: number;
-	acting_supervisor_email: string | null;
-	acting_supervisor_name: string | null;
-	acting_supervisor_start_date: string | null;
-	acting_supervisor_end_date: string | null;
-	acting_supervisor_notes: string | null;
-	leave_history_json: string | Record<string, unknown> | null;
-	metadata_json: string | Record<string, unknown> | null;
-}
+export type StaffRow = StaffSelect;
+export type LeaveApplicationRow = LeaveApplicationSelect;
+export type HolidayRow = GazettedHolidaySelect;
+export type BlackoutRow = BlackoutPeriodSelect;
+export type CompensationClaimRow = CompensationClaimSelect;
 
-export interface LeaveApplicationRow extends RowDataPacket {
-	id: number;
-	app_id: string;
-	staff_id: number | null;
-	email: string;
-	name: string;
-	department: string;
-	role: string;
-	leave_type: string;
-	leave_mode: string;
-	start_date: string;
-	end_date: string;
-	hours: number | null;
-	duration: number;
-	calendar_days: number;
-	reason: string;
-	status: string;
-	approval_stage: string | null;
-	requires_dual_approval: number;
-	date_applied: string | null;
-	processed_date: Date | string | null;
-	processed_by: string | null;
-	comment: string | null;
-	supervisor_name: string | null;
-	supervisor_email: string | null;
-	supervisor_approval_json: string | Record<string, unknown> | null;
-	hr_approval_json: string | Record<string, unknown> | null;
-	working_hours_per_day: number;
-	deduct_from_annual: number;
-	deduct_from_brought_forward: number;
-	deduct_from_sick: number;
-	deduct_from_compensation: number;
-	original_bfw_grant: number | null;
-	bfw_expiry_date: string | null;
-	bfw_year_earned: number | null;
-	bfw_year_expires: number | null;
-	cancelled_date: Date | string | null;
-	cancelled_by: string | null;
-	cancel_reason: string | null;
-	attachment: string | null;
-	attachment_url: string | null;
-	attachment_file_id: string | null;
-	attachment_file_name: string | null;
-	attachment_name: string | null;
-	handover_email: string | null;
-	handover_name: string | null;
-	handover_colleague_email: string | null;
-	handover_colleague_name: string | null;
-	handover_notes: string | null;
-	handover_status: string | null;
-	handover_tasks_json: string | unknown[] | null;
-	vacation_responder_configured: number;
-	calendar_event_id: string | null;
-	metadata_json: string | Record<string, unknown> | null;
-	created_at: Date | string;
-}
-
-export interface HolidayRow extends RowDataPacket {
-	id: number;
-	holiday_id: string;
-	name: string;
-	holiday_date: string;
-	description: string | null;
-	is_recurring: number;
-	added_by: string | null;
-	added_at: Date | string;
-}
-
-export interface BlackoutRow extends RowDataPacket {
-	id: number;
-	period_id: string;
-	name: string;
-	department: string;
-	start_date: string;
-	end_date: string;
-	severity: string;
-	reason: string | null;
-	minimum_staffing: number;
-	updated_by: string | null;
-}
-
-export interface CompensationClaimRow extends RowDataPacket {
-	id: number;
-	claim_id: string;
-	staff_id: number | null;
-	email: string;
-	name: string;
-	department: string;
-	date_worked: string;
-	hours_worked: number;
-	days_earned: number;
-	reason: string;
-	location: string | null;
-	supervisor_email: string | null;
-	status: string;
-	date_submitted: Date | string;
-	processed_date: Date | string | null;
-	processed_by: string | null;
-	comment: string | null;
-}
+type DbExecutor = typeof db | DbTransaction;
 
 // =============================================
 // DATE, HOLIDAY & JSON HELPERS
@@ -331,13 +207,13 @@ function getKenyaFixedHolidayDetails(
 	return null;
 }
 
-async function loadCustomHolidayMap(conn?: PoolConnection): Promise<Map<string, string>> {
-	const rows = conn
-		? ((await conn.execute<HolidayRow[]>('SELECT holiday_date, name FROM gazetted_holidays'))[0] as HolidayRow[])
-		: await query<HolidayRow>('SELECT holiday_date, name FROM gazetted_holidays');
+async function loadCustomHolidayMap(executor: DbExecutor = db): Promise<Map<string, string>> {
+	const rows = await executor
+		.select({ holidayDate: gazettedHolidays.holidayDate, name: gazettedHolidays.name })
+		.from(gazettedHolidays);
 	const map = new Map<string, string>();
 	for (const r of rows) {
-		map.set(formatLocalDate(r.holiday_date), r.name);
+		map.set(formatLocalDate(r.holidayDate), r.name);
 	}
 	return map;
 }
@@ -375,31 +251,31 @@ export function computeBusinessDays(
 }
 
 function getEasterExpiryDateForStaff(staff: StaffRow): Date {
-	if (staff.bfw_year_earned) {
-		return calculateEasterDate(Number(staff.bfw_year_earned) + 1);
+	if (staff.bfwYearEarned) {
+		return calculateEasterDate(Number(staff.bfwYearEarned) + 1);
 	}
-	if (staff.bfw_year_expires) {
-		return calculateEasterDate(Number(staff.bfw_year_expires));
+	if (staff.bfwYearExpires) {
+		return calculateEasterDate(Number(staff.bfwYearExpires));
 	}
-	if (staff.bfw_expiry_date) {
-		const parsed = parseLocalDate(staff.bfw_expiry_date);
+	if (staff.bfwExpiryDate) {
+		const parsed = parseLocalDate(staff.bfwExpiryDate);
 		if (parsed) return parsed;
 	}
 	return calculateEasterDate(new Date().getFullYear());
 }
 
 function calculateNetAnnualPosition(staff: StaffRow): number {
-	const accrued = Number(staff.accrued_year_to_date || 0);
-	const used = Number(staff.used_year_to_date || 0);
+	const accrued = Number(staff.accruedYearToDate || 0);
+	const used = Number(staff.usedYearToDate || 0);
 	const priorDeficit =
-		staff.annual_deficit_from_year != null
-			? Number(staff.annual_deficit_initial_carried || staff.annual_deficit_amount || 0)
+		staff.annualDeficitFromYear != null
+			? Number(staff.annualDeficitInitialCarried || staff.annualDeficitAmount || 0)
 			: 0;
 	return round3(accrued - used + priorDeficit);
 }
 
 function calculateAvailableAnnual(staff: StaffRow): number {
-	if (!staff.eligible_for_leave) return 0;
+	if (!staff.eligibleForLeave) return 0;
 	return Math.max(0, calculateNetAnnualPosition(staff));
 }
 
@@ -410,8 +286,8 @@ function calculateAvailableBroughtForward(staff: StaffRow): {
 } {
 	const easter = getEasterExpiryDateForStaff(staff);
 	const today = parseLocalDate(new Date())!;
-	const isExpired = Boolean(staff.bfw_is_expired) || today > easter;
-	const available = isExpired ? 0 : Math.max(0, Number(staff.bfw_days || 0));
+	const isExpired = Boolean(staff.bfwIsExpired) || today > easter;
+	const available = isExpired ? 0 : Math.max(0, Number(staff.bfwDays || 0));
 	return {
 		available: round3(available),
 		isExpired,
@@ -419,10 +295,10 @@ function calculateAvailableBroughtForward(staff: StaffRow): {
 	};
 }
 
-async function getConfigMap(conn?: PoolConnection): Promise<Record<string, string>> {
-	const rows = conn
-		? ((await conn.execute<RowDataPacket[]>('SELECT config_key, config_value FROM system_config'))[0] as RowDataPacket[])
-		: await query<RowDataPacket>('SELECT config_key, config_value FROM system_config');
+async function getConfigMap(executor: DbExecutor = db): Promise<Record<string, string>> {
+	const rows = await executor
+		.select({ configKey: systemConfig.configKey, configValue: systemConfig.configValue })
+		.from(systemConfig);
 
 	const defaults: Record<string, string> = {
 		annual_allocation: '21',
@@ -440,7 +316,7 @@ async function getConfigMap(conn?: PoolConnection): Promise<Record<string, strin
 	};
 
 	for (const r of rows) {
-		defaults[String(r.config_key)] = String(r.config_value);
+		defaults[String(r.configKey)] = String(r.configValue);
 	}
 	return defaults;
 }
@@ -455,50 +331,45 @@ async function insertAuditLog(
 	action: string,
 	performedBy: string,
 	details: Record<string, unknown>,
-	conn?: PoolConnection
+	executor: DbExecutor = db
 ): Promise<void> {
-	const sql = `INSERT INTO audit_logs (action, performed_by, details_json) VALUES (?, ?, ?)`;
-	const params = [action, performedBy, JSON.stringify(details)];
-	if (conn) {
-		await conn.execute(sql, params);
-	} else {
-		await query(sql, params);
-	}
+	await executor.insert(auditLogs).values({
+		action,
+		performedBy,
+		detailsJson: details
+	});
 }
 
-async function getHREmails(conn?: PoolConnection): Promise<string[]> {
-	const rows = conn
-		? ((await conn.execute<RowDataPacket[]>(
-				`SELECT email FROM staff WHERE active = 1 AND role IN ('admin', 'hr')`
-			))[0] as RowDataPacket[])
-		: await query<RowDataPacket>(
-				`SELECT email FROM staff WHERE active = 1 AND role IN ('admin', 'hr')`
-			);
+async function getHREmails(executor: DbExecutor = db): Promise<string[]> {
+	const rows = await executor
+		.select({ email: staffTable.email })
+		.from(staffTable)
+		.where(and(eq(staffTable.active, true), inArray(staffTable.role, ['admin', 'hr'])));
 	return rows.map((r) => String(r.email));
 }
 
 function toNotificationApp(row: LeaveApplicationRow): LeaveNotificationApplication {
 	return {
-		id: row.app_id,
+		id: row.appId,
 		email: row.email,
 		name: row.name,
 		department: row.department,
-		leaveType: row.leave_type,
-		leaveMode: row.leave_mode,
-		startDate: formatLocalDate(row.start_date),
-		endDate: formatLocalDate(row.end_date),
+		leaveType: row.leaveType,
+		leaveMode: row.leaveMode,
+		startDate: formatLocalDate(row.startDate),
+		endDate: formatLocalDate(row.endDate),
 		hours: row.hours != null ? Number(row.hours) : null,
 		duration: Number(row.duration),
 		reason: row.reason,
-		supervisorEmail: row.supervisor_email,
-		supervisorName: row.supervisor_name,
-		handoverEmail: row.handover_email,
-		handoverName: row.handover_name,
-		handoverNotes: row.handover_notes,
-		handoverStatus: row.handover_status,
+		supervisorEmail: row.supervisorEmail,
+		supervisorName: row.supervisorName,
+		handoverEmail: row.handoverEmail,
+		handoverName: row.handoverName,
+		handoverNotes: row.handoverNotes,
+		handoverStatus: row.handoverStatus,
 		comment: row.comment,
-		processedBy: row.processed_by,
-		calendarEventId: row.calendar_event_id
+		processedBy: row.processedBy,
+		calendarEventId: row.calendarEventId
 	};
 }
 
@@ -507,31 +378,31 @@ function formatStaffBalances(staff: StaffRow, sickAllocation: number = LEAVE_POL
 	const availableAnnual = Math.max(0, netAnnual);
 	const deficit = netAnnual < 0 ? round3(Math.abs(netAnnual)) : 0;
 	const bfw = calculateAvailableBroughtForward(staff);
-	const compBalance = round3(Math.max(0, Number(staff.comp_balance || 0)));
-	const sickUsed = round3(Number(staff.sick_used || 0));
+	const compBalance = round3(Math.max(0, Number(staff.compBalance || 0)));
+	const sickUsed = round3(Number(staff.sickUsed || 0));
 	const sickAvailable = round3(Math.max(0, sickAllocation - sickUsed));
 
 	return {
 		annual: {
-			entitlement: round3(Number(staff.monthly_accrual_rate || 1.75) * 12),
-			accrued: round3(Number(staff.accrued_year_to_date || 0)),
-			used: round3(Number(staff.used_year_to_date || 0)),
+			entitlement: round3(Number(staff.monthlyAccrualRate || 1.75) * 12),
+			accrued: round3(Number(staff.accruedYearToDate || 0)),
+			used: round3(Number(staff.usedYearToDate || 0)),
 			available: round3(availableAnnual),
 			netPosition: round3(netAnnual),
 			deficit,
-			monthlyRate: Number(staff.monthly_accrual_rate || 1.75),
-			nextAccrualDate: staff.next_accrual_date
+			monthlyRate: Number(staff.monthlyAccrualRate || 1.75),
+			nextAccrualDate: staff.nextAccrualDate
 		},
 		broughtForward: {
 			available: bfw.available,
-			originalGrant: Number(staff.bfw_original_grant ?? staff.bfw_days ?? 0),
+			originalGrant: Number(staff.bfwOriginalGrant ?? staff.bfwDays ?? 0),
 			expiryDate: bfw.expiryDate,
 			isExpired: bfw.isExpired
 		},
 		compensation: {
 			balance: compBalance,
-			used: round3(Number(staff.comp_used || 0)),
-			earnedYtd: round3(Number(staff.comp_earned_ytd || 0))
+			used: round3(Number(staff.compUsed || 0)),
+			earnedYtd: round3(Number(staff.compEarnedYtd || 0))
 		},
 		sick: {
 			allocation: sickAllocation,
@@ -544,44 +415,44 @@ function formatStaffBalances(staff: StaffRow, sickAllocation: number = LEAVE_POL
 
 function mapApplicationDto(row: LeaveApplicationRow) {
 	return {
-		id: row.app_id,
+		id: row.appId,
 		email: row.email,
 		name: row.name,
 		department: row.department,
 		role: row.role,
-		leaveType: row.leave_type,
-		leaveMode: row.leave_mode,
-		startDate: formatLocalDate(row.start_date),
-		endDate: formatLocalDate(row.end_date),
+		leaveType: row.leaveType,
+		leaveMode: row.leaveMode,
+		startDate: formatLocalDate(row.startDate),
+		endDate: formatLocalDate(row.endDate),
 		hours: row.hours != null ? Number(row.hours) : null,
 		duration: Number(row.duration),
-		calendarDays: Number(row.calendar_days),
+		calendarDays: Number(row.calendarDays),
 		reason: row.reason,
 		status: row.status,
-		approvalStage: row.approval_stage,
-		requiresDualApproval: Boolean(row.requires_dual_approval),
-		dateApplied: row.date_applied ? formatLocalDate(row.date_applied) : null,
-		processedDate: row.processed_date ? new Date(row.processed_date).toISOString() : null,
-		processedBy: row.processed_by,
+		approvalStage: row.approvalStage,
+		requiresDualApproval: Boolean(row.requiresDualApproval),
+		dateApplied: row.dateApplied ? formatLocalDate(row.dateApplied) : null,
+		processedDate: row.processedDate ? new Date(row.processedDate).toISOString() : null,
+		processedBy: row.processedBy,
 		comment: row.comment,
-		supervisorName: row.supervisor_name,
-		supervisorEmail: row.supervisor_email,
-		supervisorApproval: parseJson(row.supervisor_approval_json, null),
-		hrApproval: parseJson(row.hr_approval_json, null),
+		supervisorName: row.supervisorName,
+		supervisorEmail: row.supervisorEmail,
+		supervisorApproval: parseJson(row.supervisorApprovalJson, null),
+		hrApproval: parseJson(row.hrApprovalJson, null),
 		deductions: {
-			annual: Number(row.deduct_from_annual || 0),
-			broughtForward: Number(row.deduct_from_brought_forward || 0),
-			sick: Number(row.deduct_from_sick || 0),
-			compensation: Number(row.deduct_from_compensation || 0)
+			annual: Number(row.deductFromAnnual || 0),
+			broughtForward: Number(row.deductFromBroughtForward || 0),
+			sick: Number(row.deductFromSick || 0),
+			compensation: Number(row.deductFromCompensation || 0)
 		},
-		handoverEmail: row.handover_email,
-		handoverName: row.handover_name,
-		handoverNotes: row.handover_notes,
-		handoverStatus: row.handover_status || 'None',
-		handoverTasks: parseJson<unknown[]>(row.handover_tasks_json, []),
-		attachmentUrl: row.attachment_url || row.attachment,
-		metadata: parseJson<Record<string, unknown>>(row.metadata_json, {}),
-		createdAt: new Date(row.created_at).toISOString()
+		handoverEmail: row.handoverEmail,
+		handoverName: row.handoverName,
+		handoverNotes: row.handoverNotes,
+		handoverStatus: row.handoverStatus || 'None',
+		handoverTasks: parseJson<unknown[]>(row.handoverTasksJson, []),
+		attachmentUrl: row.attachmentUrl || row.attachment,
+		metadata: parseJson<Record<string, unknown>>(row.metadataJson, {}),
+		createdAt: new Date(row.createdAt).toISOString()
 	};
 }
 
@@ -594,9 +465,16 @@ export async function getBootstrapData(user: SessionUser) {
 		getDashboardData(user),
 		getGazettedHolidays(),
 		getBlackoutPeriods(),
-		query<RowDataPacket>(
-			`SELECT email, name, role, department FROM staff WHERE active = 1 ORDER BY name ASC`
-		)
+		db
+			.select({
+				email: staffTable.email,
+				name: staffTable.name,
+				role: staffTable.role,
+				department: staffTable.department
+			})
+			.from(staffTable)
+			.where(eq(staffTable.active, true))
+			.orderBy(asc(staffTable.name))
 	]);
 
 	return {
@@ -614,20 +492,24 @@ export async function getBootstrapData(user: SessionUser) {
 }
 
 export async function getDashboardData(user: SessionUser): Promise<EngineResult> {
-	const staff = await queryOne<StaffRow>(
-		`SELECT * FROM staff WHERE id = ? AND active = 1 LIMIT 1`,
-		[user.id]
-	);
+	const staffRows = await db
+		.select()
+		.from(staffTable)
+		.where(and(eq(staffTable.id, user.id), eq(staffTable.active, true)))
+		.limit(1);
+	const staff = staffRows[0];
 	if (!staff) return { success: false, error: 'Staff record not found' };
 
 	const cfg = await getConfigMap();
 	const sickAllocation = Number(cfg.sick_leave_allocation || LEAVE_POLICY.SICK_LEAVE);
 	const balances = formatStaffBalances(staff, sickAllocation);
 
-	const recentApps = await query<LeaveApplicationRow>(
-		`SELECT * FROM leave_applications WHERE LOWER(email) = LOWER(?) ORDER BY created_at DESC LIMIT 10`,
-		[user.email]
-	);
+	const recentApps = await db
+		.select()
+		.from(leaveApplications)
+		.where(sql`LOWER(${leaveApplications.email}) = LOWER(${user.email})`)
+		.orderBy(desc(leaveApplications.createdAt))
+		.limit(10);
 
 	const upcomingHolidaysRes = await getGazettedHolidays();
 
@@ -667,18 +549,20 @@ export async function checkLeaveBalance(
 	duration: number,
 	isHourly = false
 ): Promise<EngineResult> {
-	const staff = await queryOne<StaffRow>(
-		`SELECT * FROM staff WHERE LOWER(email) = LOWER(?) AND active = 1 LIMIT 1`,
-		[email]
-	);
+	const staffRows = await db
+		.select()
+		.from(staffTable)
+		.where(and(sql`LOWER(${staffTable.email}) = LOWER(${email})`, eq(staffTable.active, true)))
+		.limit(1);
+	const staff = staffRows[0];
 	if (!staff) return { success: false, error: 'User not found' };
-	if (!staff.eligible_for_leave) return { success: false, error: 'Staff is not eligible for leave' };
+	if (!staff.eligibleForLeave) return { success: false, error: 'Staff is not eligible for leave' };
 
 	const cfg = await getConfigMap();
 	const sickAllocation = Number(cfg.sick_leave_allocation || LEAVE_POLICY.SICK_LEAVE);
 
 	const effectiveDays = isHourly
-		? round3(duration / Number(staff.working_hours_per_day || LEAVE_POLICY.WORKING_HOURS_PER_DAY))
+		? round3(duration / Number(staff.workingHoursPerDay || LEAVE_POLICY.WORKING_HOURS_PER_DAY))
 		: round3(duration);
 
 	if (effectiveDays <= 0) {
@@ -688,8 +572,8 @@ export async function checkLeaveBalance(
 	const deductions = { annual: 0, broughtForward: 0, sick: 0, compensation: 0 };
 	const availableAnnual = calculateAvailableAnnual(staff);
 	const bfw = calculateAvailableBroughtForward(staff);
-	const availableCompensation = round3(Math.max(0, Number(staff.comp_balance || 0)));
-	const sickAvailable = round3(Math.max(0, sickAllocation - Number(staff.sick_used || 0)));
+	const availableCompensation = round3(Math.max(0, Number(staff.compBalance || 0)));
+	const sickAvailable = round3(Math.max(0, sickAllocation - Number(staff.sickUsed || 0)));
 
 	if (leaveType === LEAVE_TYPES.SICK) {
 		if (sickAvailable < effectiveDays) {
@@ -748,7 +632,7 @@ export async function checkLeaveBalance(
 
 		if (remaining > 0) {
 			const currentNet = calculateNetAnnualPosition(staff);
-			const monthlyRate = Number(staff.monthly_accrual_rate || LEAVE_POLICY.MONTHLY_ACCRUAL_RATE);
+			const monthlyRate = Number(staff.monthlyAccrualRate || LEAVE_POLICY.MONTHLY_ACCRUAL_RATE);
 			const maxBorrow = round3(monthlyRate * 6);
 			const projectedNet = round3(currentNet - deductions.annual - remaining);
 
@@ -833,16 +717,17 @@ export async function submitLeaveApplication(
 	const startStr = formatLocalDate(start);
 	const endStr = formatLocalDate(end);
 
-	const txResult = await withTransaction<EngineResult & { _notifyApp?: LeaveNotificationApplication }>(async (conn) => {
-		const [staffRows] = await conn.execute<StaffRow[]>(
-			`SELECT * FROM staff WHERE id = ? AND active = 1 FOR UPDATE`,
-			[user.id]
-		);
+	const txResult = await withDbTransaction<EngineResult & { _notifyApp?: LeaveNotificationApplication }>(async (tx) => {
+		const staffRows = await tx
+			.select()
+			.from(staffTable)
+			.where(and(eq(staffTable.id, user.id), eq(staffTable.active, true)))
+			.for('update');
 		const staff = staffRows[0];
 		if (!staff) return { success: false, error: 'User not found in system' };
-		if (!staff.eligible_for_leave) return { success: false, error: 'You are not eligible for leave' };
+		if (!staff.eligibleForLeave) return { success: false, error: 'You are not eligible for leave' };
 
-		const cfg = await getConfigMap(conn);
+		const cfg = await getConfigMap(tx);
 		if (payload.leaveType === LEAVE_TYPES.COMPENSATION && !isFeatureEnabled(cfg, 'feature_compensation_leave')) {
 			return { success: false, error: 'Compensation leave requests are currently disabled by policy' };
 		}
@@ -850,7 +735,7 @@ export async function submitLeaveApplication(
 			return { success: false, error: 'Hourly / partial-day leave requests are currently disabled by policy' };
 		}
 
-		const customHolidays = await loadCustomHolidayMap(conn);
+		const customHolidays = await loadCustomHolidayMap(tx);
 		let duration = 0;
 		let calendarDays = 0;
 		let hours: number | null = null;
@@ -865,7 +750,7 @@ export async function submitLeaveApplication(
 				};
 			}
 			hours = hrs;
-			const whpd = Number(staff.working_hours_per_day || LEAVE_POLICY.WORKING_HOURS_PER_DAY);
+			const whpd = Number(staff.workingHoursPerDay || LEAVE_POLICY.WORKING_HOURS_PER_DAY);
 			duration = round3(hrs / whpd);
 		} else {
 			const calc = computeBusinessDays(start, end, customHolidays);
@@ -881,31 +766,45 @@ export async function submitLeaveApplication(
 		}
 
 		// Overlap check
-		const [overlaps] = await conn.execute<LeaveApplicationRow[]>(
-			`SELECT app_id, status, start_date, end_date
-			 FROM leave_applications
-			 WHERE LOWER(email) = LOWER(?)
-			   AND status IN ('Pending', 'Approved')
-			   AND start_date <= ?
-			   AND end_date >= ?
-			 FOR UPDATE`,
-			[staff.email, endStr, startStr]
-		);
+		const overlaps = await tx
+			.select({
+				appId: leaveApplications.appId,
+				status: leaveApplications.status,
+				startDate: leaveApplications.startDate,
+				endDate: leaveApplications.endDate
+			})
+			.from(leaveApplications)
+			.where(
+				and(
+					sql`LOWER(${leaveApplications.email}) = LOWER(${staff.email})`,
+					inArray(leaveApplications.status, ['Pending', 'Approved']),
+					lte(leaveApplications.startDate, endStr),
+					gte(leaveApplications.endDate, startStr)
+				)
+			)
+			.for('update');
 		if (overlaps.length > 0) {
 			const ex = overlaps[0];
 			return {
 				success: false,
-				error: `You already have an active (${ex.status}) leave application (${ex.app_id}) from ${formatLocalDate(ex.start_date)} to ${formatLocalDate(ex.end_date)} that overlaps with these dates.`
+				error: `You already have an active (${ex.status}) leave application (${ex.appId}) from ${formatLocalDate(ex.startDate)} to ${formatLocalDate(ex.endDate)} that overlaps with these dates.`
 			};
 		}
 
 		// Blackout period check
-		const [blackouts] = await conn.execute<BlackoutRow[]>(
-			`SELECT * FROM blackout_periods
-			 WHERE start_date <= ? AND end_date >= ?
-			   AND (LOWER(department) = 'all' OR LOWER(department) = LOWER(?))`,
-			[endStr, startStr, staff.department]
-		);
+		const blackouts = await tx
+			.select()
+			.from(blackoutPeriods)
+			.where(
+				and(
+					lte(blackoutPeriods.startDate, endStr),
+					gte(blackoutPeriods.endDate, startStr),
+					or(
+						sql`LOWER(${blackoutPeriods.department}) = 'all'`,
+						sql`LOWER(${blackoutPeriods.department}) = LOWER(${staff.department})`
+					)
+				)
+			);
 		if (
 			blackouts.length > 0 &&
 			isFeatureEnabled(cfg, 'feature_blackout_periods') &&
@@ -923,23 +822,26 @@ export async function submitLeaveApplication(
 		// Minimum staffing check
 		let minimumStaffingNotice = false;
 		if (isFeatureEnabled(cfg, 'feature_minimum_staffing') && staff.department && staff.department !== 'General') {
-			const [deptStaff] = await conn.execute<RowDataPacket[]>(
-				`SELECT COUNT(*) AS cnt FROM staff WHERE active = 1 AND LOWER(department) = LOWER(?)`,
-				[staff.department]
-			);
+			const deptStaff = await tx
+				.select({ cnt: sql<number>`COUNT(*)` })
+				.from(staffTable)
+				.where(and(eq(staffTable.active, true), sql`LOWER(${staffTable.department}) = LOWER(${staff.department})`));
 			const totalDeptStaff = Number(deptStaff[0]?.cnt || 0);
 			if (totalDeptStaff > 1) {
-				const [awayRows] = await conn.execute<RowDataPacket[]>(
-					`SELECT COUNT(DISTINCT LOWER(email)) AS cnt
-					 FROM leave_applications
-					 WHERE status = 'Approved'
-					   AND LOWER(department) = LOWER(?)
-					   AND LOWER(email) <> LOWER(?)
-					   AND start_date <= ? AND end_date >= ?`,
-					[staff.department, staff.email, endStr, startStr]
-				);
+				const awayRows = await tx
+					.select({ cnt: sql<number>`COUNT(DISTINCT LOWER(${leaveApplications.email}))` })
+					.from(leaveApplications)
+					.where(
+						and(
+							eq(leaveApplications.status, 'Approved'),
+							sql`LOWER(${leaveApplications.department}) = LOWER(${staff.department})`,
+							sql`LOWER(${leaveApplications.email}) <> LOWER(${staff.email})`,
+							lte(leaveApplications.startDate, endStr),
+							gte(leaveApplications.endDate, startStr)
+						)
+					);
 				const awayCount = Number(awayRows[0]?.cnt || 0);
-				const minReq = blackouts.find((b) => b.minimum_staffing)?.minimum_staffing ?? 2;
+				const minReq = blackouts.find((b) => b.minimumStaffing)?.minimumStaffing ?? 2;
 				if (totalDeptStaff - (awayCount + 1) < minReq) {
 					minimumStaffingNotice = true;
 				}
@@ -963,18 +865,19 @@ export async function submitLeaveApplication(
 		};
 
 		// Supervisor routing & self-supervision guard
-		let supervisorEmail = staff.supervisor_email || '';
-		let supervisorName = staff.supervisor_name || '';
+		let supervisorEmail = staff.supervisorEmail || '';
+		let supervisorName = staff.supervisorName || '';
 		if (supervisorEmail) {
 			const sLower = supervisorEmail.toLowerCase().trim();
 			if (sLower === staff.email.toLowerCase().trim() || sLower === staff.name.toLowerCase().trim()) {
 				supervisorEmail = 'jayne@agri-experience.com';
 				supervisorName = 'Jayne Ngugi';
 			} else if (!supervisorName) {
-				const [supRows] = await conn.execute<RowDataPacket[]>(
-					`SELECT name FROM staff WHERE LOWER(email) = LOWER(?) LIMIT 1`,
-					[supervisorEmail]
-				);
+				const supRows = await tx
+					.select({ name: staffTable.name })
+					.from(staffTable)
+					.where(sql`LOWER(${staffTable.email}) = LOWER(${supervisorEmail})`)
+					.limit(1);
 				supervisorName = supRows[0]?.name ? String(supRows[0].name) : '';
 			}
 		}
@@ -985,10 +888,11 @@ export async function submitLeaveApplication(
 		let handoverName = handoverEnabled ? (payload.handoverName || '').trim() : '';
 		const handoverNotes = handoverEnabled ? (payload.handoverNotes || '').trim() : '';
 		if (handoverEmail && !handoverName) {
-			const [hoRows] = await conn.execute<RowDataPacket[]>(
-				`SELECT name FROM staff WHERE LOWER(email) = LOWER(?) LIMIT 1`,
-				[handoverEmail]
-			);
+			const hoRows = await tx
+				.select({ name: staffTable.name })
+				.from(staffTable)
+				.where(sql`LOWER(${staffTable.email}) = LOWER(${handoverEmail})`)
+				.limit(1);
 			handoverName = hoRows[0]?.name ? String(hoRows[0].name) : handoverEmail;
 		}
 
@@ -1029,53 +933,43 @@ export async function submitLeaveApplication(
 			minimumStaffingNotice
 		};
 
-		await conn.execute<ResultSetHeader>(
-			`INSERT INTO leave_applications (
-				app_id, staff_id, email, name, department, role, leave_type, leave_mode,
-				start_date, end_date, hours, duration, calendar_days, reason, status,
-				approval_stage, requires_dual_approval, date_applied, supervisor_name, supervisor_email,
-				working_hours_per_day, deduct_from_annual, deduct_from_brought_forward,
-				deduct_from_sick, deduct_from_compensation, attachment_url, attachment_name,
-				handover_email, handover_name, handover_colleague_email, handover_colleague_name,
-				handover_notes, handover_status, handover_tasks_json, metadata_json
-			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			[
-				appId,
-				staff.id,
-				staff.email,
-				staff.name,
-				staff.department,
-				staff.role,
-				payload.leaveType,
-				isHourly ? 'Hourly' : 'Daily',
-				startStr,
-				endStr,
-				hours,
-				duration,
-				calendarDays,
-				payload.reason.trim(),
-				approvalStage,
-				requiresDualApproval ? 1 : 0,
-				dateApplied,
-				supervisorName || null,
-				supervisorEmail || null,
-				staff.working_hours_per_day,
-				balData.deductions.annual,
-				balData.deductions.broughtForward,
-				balData.deductions.sick,
-				balData.deductions.compensation,
-				payload.attachmentUrl || null,
-				payload.attachmentName || null,
-				handoverEmail || null,
-				handoverName || null,
-				handoverEmail || null,
-				handoverName || null,
-				handoverNotes || null,
-				handoverEmail ? 'Pending' : 'None',
-				JSON.stringify(handoverTasks),
-				JSON.stringify(metadata)
-			]
-		);
+		await tx.insert(leaveApplications).values({
+			appId,
+			staffId: staff.id,
+			email: staff.email,
+			name: staff.name,
+			department: staff.department,
+			role: staff.role,
+			leaveType: payload.leaveType,
+			leaveMode: isHourly ? 'Hourly' : 'Daily',
+			startDate: startStr,
+			endDate: endStr,
+			hours: hours != null ? hours.toFixed(3) : null,
+			duration: duration.toFixed(3),
+			calendarDays: calendarDays.toFixed(3),
+			reason: payload.reason.trim(),
+			status: LEAVE_STATUS.PENDING,
+			approvalStage,
+			requiresDualApproval,
+			dateApplied,
+			supervisorName: supervisorName || null,
+			supervisorEmail: supervisorEmail || null,
+			workingHoursPerDay: String(staff.workingHoursPerDay || '8.000'),
+			deductFromAnnual: balData.deductions.annual.toFixed(3),
+			deductFromBroughtForward: balData.deductions.broughtForward.toFixed(3),
+			deductFromSick: balData.deductions.sick.toFixed(3),
+			deductFromCompensation: balData.deductions.compensation.toFixed(3),
+			attachmentUrl: payload.attachmentUrl || null,
+			attachmentName: payload.attachmentName || null,
+			handoverEmail: handoverEmail || null,
+			handoverName: handoverName || null,
+			handoverColleagueEmail: handoverEmail || null,
+			handoverColleagueName: handoverName || null,
+			handoverNotes: handoverNotes || null,
+			handoverStatus: handoverEmail ? 'Pending' : 'None',
+			handoverTasksJson: handoverTasks,
+			metadataJson: metadata
+		});
 
 		await insertAuditLog(
 			'SUBMIT_LEAVE_APPLICATION',
@@ -1087,7 +981,7 @@ export async function submitLeaveApplication(
 				deductions: balData.deductions,
 				willCreateDeficit: balData.willBorrow > 0
 			},
-			conn
+			tx
 		);
 
 		const notifyApp: LeaveNotificationApplication = {
@@ -1149,61 +1043,66 @@ export async function submitLeaveApplication(
 // =============================================
 
 async function isActiveActingSupervisorFor(
-	conn: PoolConnection,
+	tx: DbTransaction,
 	primarySupervisorEmail: string | null,
 	candidateEmail: string
 ): Promise<boolean> {
 	if (!primarySupervisorEmail) return false;
-	const [rows] = await conn.execute<StaffRow[]>(
-		`SELECT acting_supervisor_active, acting_supervisor_email,
-		        acting_supervisor_start_date, acting_supervisor_end_date
-		 FROM staff WHERE LOWER(email) = LOWER(?) AND active = 1 LIMIT 1`,
-		[primarySupervisorEmail]
-	);
+	const rows = await tx
+		.select({
+			actingSupervisorActive: staffTable.actingSupervisorActive,
+			actingSupervisorEmail: staffTable.actingSupervisorEmail,
+			actingSupervisorStartDate: staffTable.actingSupervisorStartDate,
+			actingSupervisorEndDate: staffTable.actingSupervisorEndDate
+		})
+		.from(staffTable)
+		.where(and(sql`LOWER(${staffTable.email}) = LOWER(${primarySupervisorEmail})`, eq(staffTable.active, true)))
+		.limit(1);
 	const sup = rows[0];
-	if (!sup || !sup.acting_supervisor_active || !sup.acting_supervisor_email) return false;
-	if (sup.acting_supervisor_email.toLowerCase().trim() !== candidateEmail.toLowerCase().trim()) {
+	if (!sup || !sup.actingSupervisorActive || !sup.actingSupervisorEmail) return false;
+	if (sup.actingSupervisorEmail.toLowerCase().trim() !== candidateEmail.toLowerCase().trim()) {
 		return false;
 	}
 	const today = parseLocalDate(new Date())!;
-	const s = parseLocalDate(sup.acting_supervisor_start_date);
-	const e = parseLocalDate(sup.acting_supervisor_end_date);
+	const s = parseLocalDate(sup.actingSupervisorStartDate);
+	const e = parseLocalDate(sup.actingSupervisorEndDate);
 	return Boolean(s && e && today >= s && today <= e);
 }
 
 async function applyStaffLeaveDeductions(
-	conn: PoolConnection,
+	tx: DbTransaction,
 	app: LeaveApplicationRow
 ): Promise<void> {
-	const [staffRows] = await conn.execute<StaffRow[]>(
-		`SELECT * FROM staff WHERE LOWER(email) = LOWER(?) FOR UPDATE`,
-		[app.email]
-	);
+	const staffRows = await tx
+		.select()
+		.from(staffTable)
+		.where(sql`LOWER(${staffTable.email}) = LOWER(${app.email})`)
+		.for('update');
 	const staff = staffRows[0];
-	if (!staff || !staff.eligible_for_leave) return;
+	if (!staff || !staff.eligibleForLeave) return;
 
-	const dAnnual = Number(app.deduct_from_annual || 0);
-	const dBfw = Number(app.deduct_from_brought_forward || 0);
-	const dSick = Number(app.deduct_from_sick || 0);
-	const dComp = Number(app.deduct_from_compensation || 0);
+	const dAnnual = Number(app.deductFromAnnual || 0);
+	const dBfw = Number(app.deductFromBroughtForward || 0);
+	const dSick = Number(app.deductFromSick || 0);
+	const dComp = Number(app.deductFromCompensation || 0);
 
-	const newUsedYtd = round3(Number(staff.used_year_to_date || 0) + dAnnual);
-	const newBfw = round3(Math.max(0, Number(staff.bfw_days || 0) - dBfw));
-	const newSickUsed = round3(Number(staff.sick_used || 0) + dSick);
-	const newCompBal = round3(Math.max(0, Number(staff.comp_balance || 0) - dComp));
-	const newCompUsed = round3(Number(staff.comp_used || 0) + dComp);
+	const newUsedYtd = round3(Number(staff.usedYearToDate || 0) + dAnnual);
+	const newBfw = round3(Math.max(0, Number(staff.bfwDays || 0) - dBfw));
+	const newSickUsed = round3(Number(staff.sickUsed || 0) + dSick);
+	const newCompBal = round3(Math.max(0, Number(staff.compBalance || 0) - dComp));
+	const newCompUsed = round3(Number(staff.compUsed || 0) + dComp);
 
-	const accrued = Number(staff.accrued_year_to_date || 0);
+	const accrued = Number(staff.accruedYearToDate || 0);
 	const priorDeficit =
-		staff.annual_deficit_from_year != null
-			? Number(staff.annual_deficit_initial_carried || staff.annual_deficit_amount || 0)
+		staff.annualDeficitFromYear != null
+			? Number(staff.annualDeficitInitialCarried || staff.annualDeficitAmount || 0)
 			: 0;
 	const netAfter = round3(accrued - newUsedYtd + priorDeficit);
 	const availableAfter = Math.max(0, netAfter);
 	const deficitAfter = Math.min(0, netAfter);
 
 	const yearKey = String(new Date().getFullYear());
-	const history = parseJson<Record<string, Record<string, number>>>(staff.leave_history_json, {});
+	const history = parseJson<Record<string, Record<string, number>>>(staff.leaveHistoryJson, {});
 	const cur = history[yearKey] || {
 		annualUsed: 0,
 		sickUsed: 0,
@@ -1218,96 +1117,81 @@ async function applyStaffLeaveDeductions(
 	cur.totalUsed = round3(cur.annualUsed + cur.sickUsed + cur.broughtForwardUsed + cur.compensationUsed);
 	history[yearKey] = cur;
 
-	await conn.execute<ResultSetHeader>(
-		`UPDATE staff
-		 SET used_year_to_date = ?,
-		     available_balance = ?,
-		     annual_deficit_amount = ?,
-		     bfw_days = ?,
-		     sick_used = ?,
-		     comp_balance = ?,
-		     comp_used = ?,
-		     leave_history_json = ?
-		 WHERE id = ?`,
-		[
-			newUsedYtd,
-			availableAfter,
-			deficitAfter,
-			newBfw,
-			newSickUsed,
-			newCompBal,
-			newCompUsed,
-			JSON.stringify(history),
-			staff.id
-		]
-	);
+	await tx
+		.update(staffTable)
+		.set({
+			usedYearToDate: newUsedYtd.toFixed(3),
+			availableBalance: availableAfter.toFixed(3),
+			annualDeficitAmount: deficitAfter.toFixed(3),
+			bfwDays: newBfw.toFixed(3),
+			sickUsed: newSickUsed.toFixed(3),
+			compBalance: newCompBal.toFixed(3),
+			compUsed: newCompUsed.toFixed(3),
+			leaveHistoryJson: history
+		})
+		.where(eq(staffTable.id, staff.id));
 }
 
 async function rollbackStaffLeaveDeductions(
-	conn: PoolConnection,
+	tx: DbTransaction,
 	app: LeaveApplicationRow,
 	refundLimit?: number
 ): Promise<void> {
-	const [staffRows] = await conn.execute<StaffRow[]>(
-		`SELECT * FROM staff WHERE LOWER(email) = LOWER(?) FOR UPDATE`,
-		[app.email]
-	);
+	const staffRows = await tx
+		.select()
+		.from(staffTable)
+		.where(sql`LOWER(${staffTable.email}) = LOWER(${app.email})`)
+		.for('update');
 	const staff = staffRows[0];
-	if (!staff || !staff.eligible_for_leave) return;
+	if (!staff || !staff.eligibleForLeave) return;
 
 	let rem = refundLimit !== undefined ? refundLimit : Number(app.duration || 0);
-	const dAnnual = Math.min(rem, Number(app.deduct_from_annual || 0));
+	const dAnnual = Math.min(rem, Number(app.deductFromAnnual || 0));
 	rem = round3(rem - dAnnual);
-	const dBfw = Math.min(rem, Number(app.deduct_from_brought_forward || 0));
+	const dBfw = Math.min(rem, Number(app.deductFromBroughtForward || 0));
 	rem = round3(rem - dBfw);
-	const dComp = Math.min(rem, Number(app.deduct_from_compensation || 0));
+	const dComp = Math.min(rem, Number(app.deductFromCompensation || 0));
 	rem = round3(rem - dComp);
-	const dSick = Math.min(rem, Number(app.deduct_from_sick || 0));
+	const dSick = Math.min(rem, Number(app.deductFromSick || 0));
 
-	const newUsedYtd = round3(Math.max(0, Number(staff.used_year_to_date || 0) - dAnnual));
-	const newBfw = round3(Number(staff.bfw_days || 0) + dBfw);
-	const newSickUsed = round3(Math.max(0, Number(staff.sick_used || 0) - dSick));
-	const newCompBal = round3(Number(staff.comp_balance || 0) + dComp);
-	const newCompUsed = round3(Math.max(0, Number(staff.comp_used || 0) - dComp));
+	const newUsedYtd = round3(Math.max(0, Number(staff.usedYearToDate || 0) - dAnnual));
+	const newBfw = round3(Number(staff.bfwDays || 0) + dBfw);
+	const newSickUsed = round3(Math.max(0, Number(staff.sickUsed || 0) - dSick));
+	const newCompBal = round3(Number(staff.compBalance || 0) + dComp);
+	const newCompUsed = round3(Math.max(0, Number(staff.compUsed || 0) - dComp));
 
-	const accrued = Number(staff.accrued_year_to_date || 0);
+	const accrued = Number(staff.accruedYearToDate || 0);
 	const priorDeficit =
-		staff.annual_deficit_from_year != null
-			? Number(staff.annual_deficit_initial_carried || staff.annual_deficit_amount || 0)
+		staff.annualDeficitFromYear != null
+			? Number(staff.annualDeficitInitialCarried || staff.annualDeficitAmount || 0)
 			: 0;
 	const netAfter = round3(accrued - newUsedYtd + priorDeficit);
 	const availableAfter = Math.max(0, netAfter);
 	const deficitAfter = Math.min(0, netAfter);
 
-	await conn.execute<ResultSetHeader>(
-		`UPDATE staff
-		 SET used_year_to_date = ?,
-		     available_balance = ?,
-		     annual_deficit_amount = ?,
-		     bfw_days = ?,
-		     sick_used = ?,
-		     comp_balance = ?,
-		     comp_used = ?
-		 WHERE id = ?`,
-		[newUsedYtd, availableAfter, deficitAfter, newBfw, newSickUsed, newCompBal, newCompUsed, staff.id]
-	);
+	await tx
+		.update(staffTable)
+		.set({
+			usedYearToDate: newUsedYtd.toFixed(3),
+			availableBalance: availableAfter.toFixed(3),
+			annualDeficitAmount: deficitAfter.toFixed(3),
+			bfwDays: newBfw.toFixed(3),
+			sickUsed: newSickUsed.toFixed(3),
+			compBalance: newCompBal.toFixed(3),
+			compUsed: newCompUsed.toFixed(3)
+		})
+		.where(eq(staffTable.id, staff.id));
 
 	if (refundLimit !== undefined) {
-		await conn.execute<ResultSetHeader>(
-			`UPDATE leave_applications
-			 SET deduct_from_annual = ?,
-			     deduct_from_brought_forward = ?,
-			     deduct_from_compensation = ?,
-			     deduct_from_sick = ?
-			 WHERE id = ?`,
-			[
-				round3(Number(app.deduct_from_annual || 0) - dAnnual),
-				round3(Number(app.deduct_from_brought_forward || 0) - dBfw),
-				round3(Number(app.deduct_from_compensation || 0) - dComp),
-				round3(Number(app.deduct_from_sick || 0) - dSick),
-				app.id
-			]
-		);
+		await tx
+			.update(leaveApplications)
+			.set({
+				deductFromAnnual: round3(Number(app.deductFromAnnual || 0) - dAnnual).toFixed(3),
+				deductFromBroughtForward: round3(Number(app.deductFromBroughtForward || 0) - dBfw).toFixed(3),
+				deductFromCompensation: round3(Number(app.deductFromCompensation || 0) - dComp).toFixed(3),
+				deductFromSick: round3(Number(app.deductFromSick || 0) - dSick).toFixed(3)
+			})
+			.where(eq(leaveApplications.id, app.id));
 	}
 }
 
@@ -1328,11 +1212,12 @@ export async function processApplicationDecision(
 		hrEmails: string[];
 	}
 
-	const txResult = await withTransaction<EngineResult & { _hook?: PostCommitHook }>(async (conn) => {
-		const [rows] = await conn.execute<LeaveApplicationRow[]>(
-			`SELECT * FROM leave_applications WHERE app_id = ? FOR UPDATE`,
-			[appId]
-		);
+	const txResult = await withDbTransaction<EngineResult & { _hook?: PostCommitHook }>(async (tx) => {
+		const rows = await tx
+			.select()
+			.from(leaveApplications)
+			.where(eq(leaveApplications.appId, appId))
+			.for('update');
 		const app = rows[0];
 		if (!app) return { success: false, error: 'Application not found' };
 		if (app.status !== LEAVE_STATUS.PENDING) {
@@ -1340,27 +1225,27 @@ export async function processApplicationDecision(
 		}
 
 		const isPrimarySup =
-			Boolean(app.supervisor_email) &&
-			app.supervisor_email!.toLowerCase().trim() === user.email.toLowerCase().trim();
+			Boolean(app.supervisorEmail) &&
+			app.supervisorEmail!.toLowerCase().trim() === user.email.toLowerCase().trim();
 		const isAdmin = user.role === 'admin';
 		const isHR = user.role === 'hr';
-		const isActing = await isActiveActingSupervisorFor(conn, app.supervisor_email, user.email);
+		const isActing = await isActiveActingSupervisorFor(tx, app.supervisorEmail, user.email);
 
 		if (!isPrimarySup && !isAdmin && !isHR && !isActing) {
 			return { success: false, error: 'You are not authorized to process this application' };
 		}
 
-		const cfg = await getConfigMap(conn);
+		const cfg = await getConfigMap(tx);
 		const isSpecialized = (
 			[LEAVE_TYPES.STUDY, LEAVE_TYPES.MATERNITY, LEAVE_TYPES.PATERNITY] as string[]
-		).includes(app.leave_type);
+		).includes(app.leaveType);
 		const requiresDual =
 			isFeatureEnabled(cfg, 'feature_multi_tier_approval') &&
-			(Boolean(app.requires_dual_approval) || Number(app.duration) > 5 || isSpecialized);
+			(Boolean(app.requiresDualApproval) || Number(app.duration) > 5 || isSpecialized);
 
 		const isSupOnly = (isPrimarySup || isActing) && !isAdmin && !isHR;
-		const isStage1 = !app.approval_stage || app.approval_stage === 'pending_supervisor';
-		const hrEmails = await getHREmails(conn);
+		const isStage1 = !app.approvalStage || app.approvalStage === 'pending_supervisor';
+		const hrEmails = await getHREmails(tx);
 
 		if (decision === 'approve' && requiresDual && isSupOnly && isStage1) {
 			const supApproval = {
@@ -1375,20 +1260,20 @@ export async function processApplicationDecision(
 				.filter(Boolean)
 				.join(' | ');
 
-			await conn.execute<ResultSetHeader>(
-				`UPDATE leave_applications
-				 SET approval_stage = 'pending_hr',
-				     supervisor_approval_json = ?,
-				     comment = ?
-				 WHERE id = ?`,
-				[JSON.stringify(supApproval), combinedComment, app.id]
-			);
+			await tx
+				.update(leaveApplications)
+				.set({
+					approvalStage: 'pending_hr',
+					supervisorApprovalJson: supApproval,
+					comment: combinedComment
+				})
+				.where(eq(leaveApplications.id, app.id));
 
 			await insertAuditLog(
 				'SUPERVISOR_ENDORSE_LEAVE',
 				user.email,
 				{ applicationId: appId, nextStage: 'pending_hr' },
-				conn
+				tx
 			);
 
 			return {
@@ -1414,29 +1299,27 @@ export async function processApplicationDecision(
 		const processedBy = user.email + (isActing ? ' (Acting Supervisor)' : '');
 		const hrApproval =
 			newStatus === LEAVE_STATUS.APPROVED && (isAdmin || isHR)
-				? JSON.stringify({
+				? {
 						approvedBy: user.email,
 						approvedAt: new Date().toISOString(),
 						comment: comment || ''
-					})
-				: app.hr_approval_json
-					? JSON.stringify(parseJson(app.hr_approval_json, null))
-					: null;
+					}
+				: parseJson<Record<string, unknown> | null>(app.hrApprovalJson, null);
 
-		await conn.execute<ResultSetHeader>(
-			`UPDATE leave_applications
-			 SET status = ?,
-			     approval_stage = ?,
-			     processed_date = NOW(),
-			     processed_by = ?,
-			     comment = ?,
-			     hr_approval_json = ?
-			 WHERE id = ?`,
-			[newStatus, newStage, processedBy, comment || '', hrApproval, app.id]
-		);
+		await tx
+			.update(leaveApplications)
+			.set({
+				status: newStatus,
+				approvalStage: newStage,
+				processedDate: new Date(),
+				processedBy,
+				comment: comment || '',
+				hrApprovalJson: hrApproval
+			})
+			.where(eq(leaveApplications.id, app.id));
 
 		if (newStatus === LEAVE_STATUS.APPROVED) {
-			await applyStaffLeaveDeductions(conn, app);
+			await applyStaffLeaveDeductions(tx, app);
 		}
 
 		await insertAuditLog(
@@ -1448,7 +1331,7 @@ export async function processApplicationDecision(
 				newStatus,
 				applicant: app.email
 			},
-			conn
+			tx
 		);
 
 		const notifyApp = toNotificationApp(app);
@@ -1484,10 +1367,10 @@ export async function processApplicationDecision(
 				syncLeaveToCalendar(hook.app)
 					.then((eventId) => {
 						if (eventId) {
-							query(
-								`UPDATE leave_applications SET calendar_event_id = ? WHERE app_id = ?`,
-								[eventId, hook.app.id]
-							).catch(() => {});
+							db.update(leaveApplications)
+								.set({ calendarEventId: eventId })
+								.where(eq(leaveApplications.appId, hook.app.id))
+								.catch(() => {});
 						}
 					})
 					.catch(() => {});
@@ -1495,10 +1378,10 @@ export async function processApplicationDecision(
 				configureVacationResponder(hook.app)
 					.then((res) => {
 						if (res.success) {
-							query(
-								`UPDATE leave_applications SET vacation_responder_configured = 1 WHERE app_id = ?`,
-								[hook.app.id]
-							).catch(() => {});
+							db.update(leaveApplications)
+								.set({ vacationResponderConfigured: true })
+								.where(eq(leaveApplications.appId, hook.app.id))
+								.catch(() => {});
 						}
 					})
 					.catch(() => {});
@@ -1546,13 +1429,14 @@ export async function cancelApplication(
 	appId: string,
 	reason = ''
 ): Promise<EngineResult> {
-	const txResult = await withTransaction<
+	const txResult = await withDbTransaction<
 		EngineResult & { _wasApproved?: boolean; _app?: LeaveNotificationApplication }
-	>(async (conn) => {
-		const [rows] = await conn.execute<LeaveApplicationRow[]>(
-			`SELECT * FROM leave_applications WHERE app_id = ? FOR UPDATE`,
-			[appId]
-		);
+	>(async (tx) => {
+		const rows = await tx
+			.select()
+			.from(leaveApplications)
+			.where(eq(leaveApplications.appId, appId))
+			.for('update');
 		const app = rows[0];
 		if (!app) return { success: false, error: 'Application not found' };
 
@@ -1570,7 +1454,7 @@ export async function cancelApplication(
 
 		const wasApproved = app.status === LEAVE_STATUS.APPROVED;
 		if (wasApproved) {
-			const leaveEnd = parseLocalDate(app.end_date || app.start_date);
+			const leaveEnd = parseLocalDate(app.endDate || app.startDate);
 			const today = parseLocalDate(new Date())!;
 			if (leaveEnd && today > leaveEnd) {
 				return {
@@ -1583,26 +1467,26 @@ export async function cancelApplication(
 		const cancelReason =
 			reason || (wasApproved ? 'Approved leave cancelled & balance restored' : 'Cancelled by applicant');
 
-		await conn.execute<ResultSetHeader>(
-			`UPDATE leave_applications
-			 SET status = 'Cancelled',
-			     cancelled_date = NOW(),
-			     cancelled_by = ?,
-			     cancel_reason = ?,
-			     comment = ?
-			 WHERE id = ?`,
-			[user.email, cancelReason, cancelReason, app.id]
-		);
+		await tx
+			.update(leaveApplications)
+			.set({
+				status: 'Cancelled',
+				cancelledDate: new Date(),
+				cancelledBy: user.email,
+				cancelReason,
+				comment: cancelReason
+			})
+			.where(eq(leaveApplications.id, app.id));
 
 		if (wasApproved) {
-			await rollbackStaffLeaveDeductions(conn, app);
+			await rollbackStaffLeaveDeductions(tx, app);
 		}
 
 		await insertAuditLog(
 			'CANCEL_APPLICATION',
 			user.email,
 			{ applicationId: appId, applicant: app.email, wasApproved, reason: cancelReason },
-			conn
+			tx
 		);
 
 		return {
@@ -1646,11 +1530,12 @@ export async function amendLeaveDates(
 	const startStr = formatLocalDate(start);
 	const endStr = formatLocalDate(end);
 
-	return withTransaction<EngineResult>(async (conn) => {
-		const [rows] = await conn.execute<LeaveApplicationRow[]>(
-			`SELECT * FROM leave_applications WHERE app_id = ? FOR UPDATE`,
-			[appId]
-		);
+	return withDbTransaction<EngineResult>(async (tx) => {
+		const rows = await tx
+			.select()
+			.from(leaveApplications)
+			.where(eq(leaveApplications.appId, appId))
+			.for('update');
 		const app = rows[0];
 		if (!app) return { success: false, error: 'Application not found' };
 		if (app.status !== LEAVE_STATUS.APPROVED) {
@@ -1659,30 +1544,38 @@ export async function amendLeaveDates(
 
 		const isOwner = app.email.toLowerCase() === user.email.toLowerCase();
 		const isSup =
-			Boolean(app.supervisor_email) &&
-			app.supervisor_email!.toLowerCase() === user.email.toLowerCase();
+			Boolean(app.supervisorEmail) &&
+			app.supervisorEmail!.toLowerCase() === user.email.toLowerCase();
 		if (!isOwner && !isSup && !isAdminOrHR(user)) {
 			return { success: false, error: 'You are not authorized to amend this application' };
 		}
 
-		const [overlaps] = await conn.execute<LeaveApplicationRow[]>(
-			`SELECT app_id, status, start_date, end_date
-			 FROM leave_applications
-			 WHERE app_id <> ?
-			   AND LOWER(email) = LOWER(?)
-			   AND status IN ('Pending', 'Approved')
-			   AND start_date <= ? AND end_date >= ?`,
-			[appId, app.email, endStr, startStr]
-		);
+		const overlaps = await tx
+			.select({
+				appId: leaveApplications.appId,
+				status: leaveApplications.status,
+				startDate: leaveApplications.startDate,
+				endDate: leaveApplications.endDate
+			})
+			.from(leaveApplications)
+			.where(
+				and(
+					ne(leaveApplications.appId, appId),
+					sql`LOWER(${leaveApplications.email}) = LOWER(${app.email})`,
+					inArray(leaveApplications.status, ['Pending', 'Approved']),
+					lte(leaveApplications.startDate, endStr),
+					gte(leaveApplications.endDate, startStr)
+				)
+			);
 		if (overlaps.length > 0) {
 			const ex = overlaps[0];
 			return {
 				success: false,
-				error: `Amended dates overlap with existing ${ex.status} application (${ex.app_id}) from ${formatLocalDate(ex.start_date)} to ${formatLocalDate(ex.end_date)}`
+				error: `Amended dates overlap with existing ${ex.status} application (${ex.appId}) from ${formatLocalDate(ex.startDate)} to ${formatLocalDate(ex.endDate)}`
 			};
 		}
 
-		const customHolidays = await loadCustomHolidayMap(conn);
+		const customHolidays = await loadCustomHolidayMap(tx);
 		const calc = computeBusinessDays(start, end, customHolidays);
 		const newDuration = calc.businessDays;
 		if (newDuration < LEAVE_POLICY.MIN_LEAVE_DURATION) {
@@ -1693,40 +1586,40 @@ export async function amendLeaveDates(
 		const diff = round3(newDuration - oldDuration);
 
 		if (diff > 0) {
-			const balCheck = await checkLeaveBalance(app.email, app.leave_type, diff, false);
+			const balCheck = await checkLeaveBalance(app.email, app.leaveType, diff, false);
 			if (!balCheck.success) return balCheck;
 			const extra = (balCheck.data as { deductions: { annual: number; broughtForward: number; sick: number; compensation: number } }).deductions;
 
 			const deltaApp = {
 				...app,
-				deduct_from_annual: extra.annual,
-				deduct_from_brought_forward: extra.broughtForward,
-				deduct_from_sick: extra.sick,
-				deduct_from_compensation: extra.compensation
+				deductFromAnnual: extra.annual.toFixed(3),
+				deductFromBroughtForward: extra.broughtForward.toFixed(3),
+				deductFromSick: extra.sick.toFixed(3),
+				deductFromCompensation: extra.compensation.toFixed(3)
 			} as LeaveApplicationRow;
 
-			await applyStaffLeaveDeductions(conn, deltaApp);
+			await applyStaffLeaveDeductions(tx, deltaApp);
 
-			await conn.execute<ResultSetHeader>(
-				`UPDATE leave_applications
-				 SET deduct_from_annual = deduct_from_annual + ?,
-				     deduct_from_brought_forward = deduct_from_brought_forward + ?,
-				     deduct_from_sick = deduct_from_sick + ?,
-				     deduct_from_compensation = deduct_from_compensation + ?
-				 WHERE id = ?`,
-				[extra.annual, extra.broughtForward, extra.sick, extra.compensation, app.id]
-			);
+			await tx
+				.update(leaveApplications)
+				.set({
+					deductFromAnnual: round3(Number(app.deductFromAnnual || 0) + extra.annual).toFixed(3),
+					deductFromBroughtForward: round3(Number(app.deductFromBroughtForward || 0) + extra.broughtForward).toFixed(3),
+					deductFromSick: round3(Number(app.deductFromSick || 0) + extra.sick).toFixed(3),
+					deductFromCompensation: round3(Number(app.deductFromCompensation || 0) + extra.compensation).toFixed(3)
+				})
+				.where(eq(leaveApplications.id, app.id));
 		} else if (diff < 0) {
-			await rollbackStaffLeaveDeductions(conn, app, Math.abs(diff));
+			await rollbackStaffLeaveDeductions(tx, app, Math.abs(diff));
 		}
 
-		const metadata = parseJson<Record<string, unknown>>(app.metadata_json, {});
+		const metadata = parseJson<Record<string, unknown>>(app.metadataJson, {});
 		const amendments = Array.isArray(metadata.amendments) ? metadata.amendments : [];
 		amendments.push({
 			amendedAt: new Date().toISOString(),
 			amendedBy: user.email,
-			oldStartDate: formatLocalDate(app.start_date),
-			oldEndDate: formatLocalDate(app.end_date),
+			oldStartDate: formatLocalDate(app.startDate),
+			oldEndDate: formatLocalDate(app.endDate),
 			oldDuration,
 			newStartDate: startStr,
 			newEndDate: endStr,
@@ -1736,18 +1629,22 @@ export async function amendLeaveDates(
 		});
 		metadata.amendments = amendments;
 
-		await conn.execute<ResultSetHeader>(
-			`UPDATE leave_applications
-			 SET start_date = ?, end_date = ?, duration = ?, calendar_days = ?, metadata_json = ?
-			 WHERE id = ?`,
-			[startStr, endStr, newDuration, calc.calendarDays, JSON.stringify(metadata), app.id]
-		);
+		await tx
+			.update(leaveApplications)
+			.set({
+				startDate: startStr,
+				endDate: endStr,
+				duration: newDuration.toFixed(3),
+				calendarDays: calc.calendarDays.toFixed(3),
+				metadataJson: metadata
+			})
+			.where(eq(leaveApplications.id, app.id));
 
 		await insertAuditLog(
 			'AMEND_LEAVE_DATES',
 			user.email,
 			{ applicationId: appId, oldDuration, newDuration, newStartDate: startStr, newEndDate: endStr },
-			conn
+			tx
 		);
 
 		return {
@@ -1774,80 +1671,75 @@ export async function getPendingApplications(user: SessionUser): Promise<EngineR
 	}
 
 	if (isAdminOrHR(user)) {
-		const rows = await query<LeaveApplicationRow>(
-			`SELECT * FROM leave_applications WHERE status = 'Pending' ORDER BY created_at ASC`
-		);
+		const rows = await db
+			.select()
+			.from(leaveApplications)
+			.where(eq(leaveApplications.status, 'Pending'))
+			.orderBy(asc(leaveApplications.createdAt));
 		return { success: true, data: rows.map(mapApplicationDto) };
 	}
 
 	// Supervisor: own direct reports OR active acting supervisor delegation
-	const rows = await query<LeaveApplicationRow>(
-		`SELECT la.*
-		 FROM leave_applications la
-		 LEFT JOIN staff sup ON LOWER(sup.email) = LOWER(la.supervisor_email)
-		 WHERE la.status = 'Pending'
-		   AND (la.approval_stage IS NULL OR la.approval_stage IN ('pending_single', 'pending_supervisor'))
-		   AND (
-		     LOWER(la.supervisor_email) = LOWER(?)
-		     OR (
-		       sup.acting_supervisor_active = 1
-		       AND LOWER(sup.acting_supervisor_email) = LOWER(?)
-		       AND CURDATE() BETWEEN sup.acting_supervisor_start_date AND sup.acting_supervisor_end_date
-		     )
-		   )
-		 ORDER BY la.created_at ASC`,
-		[user.email, user.email]
-	);
-	return { success: true, data: rows.map(mapApplicationDto) };
+	const rows = await db
+		.select({ la: leaveApplications })
+		.from(leaveApplications)
+		.leftJoin(staffTable, sql`LOWER(${staffTable.email}) = LOWER(${leaveApplications.supervisorEmail})`)
+		.where(
+			and(
+				eq(leaveApplications.status, 'Pending'),
+				or(
+					sql`${leaveApplications.approvalStage} IS NULL`,
+					inArray(leaveApplications.approvalStage, ['pending_single', 'pending_supervisor'])
+				),
+				or(
+					sql`LOWER(${leaveApplications.supervisorEmail}) = LOWER(${user.email})`,
+					and(
+						eq(staffTable.actingSupervisorActive, true),
+						sql`LOWER(${staffTable.actingSupervisorEmail}) = LOWER(${user.email})`,
+						sql`CURDATE() BETWEEN ${staffTable.actingSupervisorStartDate} AND ${staffTable.actingSupervisorEndDate}`
+					)
+				)
+			)
+		)
+		.orderBy(asc(leaveApplications.createdAt));
+	return { success: true, data: rows.map((r) => mapApplicationDto(r.la)) };
 }
 
 export async function getMyApplications(
 	user: SessionUser,
 	filters: { status?: string; leaveType?: string } = {}
 ): Promise<EngineResult> {
-	const clauses = [`LOWER(email) = LOWER(?)`];
-	const params: unknown[] = [user.email];
+	const conditions = [sql`LOWER(${leaveApplications.email}) = LOWER(${user.email})`];
+	if (filters.status) conditions.push(eq(leaveApplications.status, filters.status));
+	if (filters.leaveType) conditions.push(eq(leaveApplications.leaveType, filters.leaveType));
 
-	if (filters.status) {
-		clauses.push(`status = ?`);
-		params.push(filters.status);
-	}
-	if (filters.leaveType) {
-		clauses.push(`leave_type = ?`);
-		params.push(filters.leaveType);
-	}
-
-	const rows = await query<LeaveApplicationRow>(
-		`SELECT * FROM leave_applications WHERE ${clauses.join(' AND ')} ORDER BY created_at DESC`,
-		params
-	);
+	const rows = await db
+		.select()
+		.from(leaveApplications)
+		.where(and(...conditions))
+		.orderBy(desc(leaveApplications.createdAt));
 	return { success: true, data: rows.map(mapApplicationDto) };
 }
 
 export async function getAllApplications(
 	filters: { status?: string; department?: string; email?: string; limit?: number } = {}
 ): Promise<EngineResult> {
-	const clauses: string[] = ['1=1'];
-	const params: unknown[] = [];
-
-	if (filters.status) {
-		clauses.push(`status = ?`);
-		params.push(filters.status);
-	}
+	const conditions = [];
+	if (filters.status) conditions.push(eq(leaveApplications.status, filters.status));
 	if (filters.department) {
-		clauses.push(`LOWER(department) = LOWER(?)`);
-		params.push(filters.department);
+		conditions.push(sql`LOWER(${leaveApplications.department}) = LOWER(${filters.department})`);
 	}
 	if (filters.email) {
-		clauses.push(`LOWER(email) = LOWER(?)`);
-		params.push(filters.email);
+		conditions.push(sql`LOWER(${leaveApplications.email}) = LOWER(${filters.email})`);
 	}
 
 	const limit = Math.min(Math.max(Number(filters.limit || 200), 1), 1000);
-	const rows = await query<LeaveApplicationRow>(
-		`SELECT * FROM leave_applications WHERE ${clauses.join(' AND ')} ORDER BY created_at DESC LIMIT ${limit}`,
-		params
-	);
+	const rows = await db
+		.select()
+		.from(leaveApplications)
+		.where(conditions.length > 0 ? and(...conditions) : undefined)
+		.orderBy(desc(leaveApplications.createdAt))
+		.limit(limit);
 	return { success: true, data: rows.map(mapApplicationDto) };
 }
 
@@ -1859,34 +1751,32 @@ export async function checkTeamLeaveClashes(
 ): Promise<EngineResult> {
 	if (!startDate || !endDate) return { success: true, data: [] };
 
-	const params: unknown[] = [department, endDate, startDate];
-	let excludeClause = '';
+	const conditions = [
+		sql`LOWER(${leaveApplications.department}) = LOWER(${department})`,
+		inArray(leaveApplications.status, ['Pending', 'Approved']),
+		lte(leaveApplications.startDate, endDate),
+		gte(leaveApplications.endDate, startDate)
+	];
 	if (excludeAppId) {
-		excludeClause = `AND app_id <> ?`;
-		params.push(excludeAppId);
+		conditions.push(ne(leaveApplications.appId, excludeAppId));
 	}
 
-	const rows = await query<LeaveApplicationRow>(
-		`SELECT * FROM leave_applications
-		 WHERE LOWER(department) = LOWER(?)
-		   AND status IN ('Pending', 'Approved')
-		   AND start_date <= ?
-		   AND end_date >= ?
-		   ${excludeClause}
-		 ORDER BY start_date ASC`,
-		params
-	);
+	const rows = await db
+		.select()
+		.from(leaveApplications)
+		.where(and(...conditions))
+		.orderBy(asc(leaveApplications.startDate));
 
 	return {
 		success: true,
 		data: rows.map((r) => ({
-			id: r.app_id,
+			id: r.appId,
 			name: r.name,
 			email: r.email,
 			department: r.department,
-			leaveType: r.leave_type,
-			startDate: formatLocalDate(r.start_date),
-			endDate: formatLocalDate(r.end_date),
+			leaveType: r.leaveType,
+			startDate: formatLocalDate(r.startDate),
+			endDate: formatLocalDate(r.endDate),
 			duration: Number(r.duration),
 			status: r.status
 		}))
@@ -1898,30 +1788,33 @@ export async function checkTeamLeaveClashes(
 // =============================================
 
 export async function getMyHandoverRequests(user: SessionUser): Promise<EngineResult> {
-	const rows = await query<LeaveApplicationRow>(
-		`SELECT * FROM leave_applications
-		 WHERE LOWER(handover_email) = LOWER(?)
-		   AND status IN ('Pending', 'Approved')
-		 ORDER BY start_date ASC`,
-		[user.email]
-	);
+	const rows = await db
+		.select()
+		.from(leaveApplications)
+		.where(
+			and(
+				sql`LOWER(${leaveApplications.handoverEmail}) = LOWER(${user.email})`,
+				inArray(leaveApplications.status, ['Pending', 'Approved'])
+			)
+		)
+		.orderBy(asc(leaveApplications.startDate));
 
 	return {
 		success: true,
 		data: rows.map((r) => ({
-			id: r.app_id,
-			applicationId: r.app_id,
+			id: r.appId,
+			applicationId: r.appId,
 			applicantName: r.name,
 			applicantEmail: r.email,
 			department: r.department,
-			leaveType: r.leave_type,
-			startDate: formatLocalDate(r.start_date),
-			endDate: formatLocalDate(r.end_date),
+			leaveType: r.leaveType,
+			startDate: formatLocalDate(r.startDate),
+			endDate: formatLocalDate(r.endDate),
 			duration: Number(r.duration),
 			status: r.status,
-			handoverStatus: r.handover_status || 'Pending',
-			handoverNotes: r.handover_notes || '',
-			handoverTasks: parseJson<unknown[]>(r.handover_tasks_json, [])
+			handoverStatus: r.handoverStatus || 'Pending',
+			handoverNotes: r.handoverNotes || '',
+			handoverTasks: parseJson<unknown[]>(r.handoverTasksJson, [])
 		}))
 	};
 }
@@ -1935,22 +1828,23 @@ export async function respondToHandover(
 	const accepted = decision === 'accept';
 	const newHandoverStatus = accepted ? 'Accepted' : 'Declined';
 
-	const txResult = await withTransaction<EngineResult & { _app?: LeaveNotificationApplication }>(async (conn) => {
-		const [rows] = await conn.execute<LeaveApplicationRow[]>(
-			`SELECT * FROM leave_applications WHERE app_id = ? FOR UPDATE`,
-			[appId]
-		);
+	const txResult = await withDbTransaction<EngineResult & { _app?: LeaveNotificationApplication }>(async (tx) => {
+		const rows = await tx
+			.select()
+			.from(leaveApplications)
+			.where(eq(leaveApplications.appId, appId))
+			.for('update');
 		const app = rows[0];
 		if (!app) return { success: false, error: 'Application not found' };
 
 		const isDesignated =
-			Boolean(app.handover_email) &&
-			app.handover_email!.toLowerCase().trim() === user.email.toLowerCase().trim();
+			Boolean(app.handoverEmail) &&
+			app.handoverEmail!.toLowerCase().trim() === user.email.toLowerCase().trim();
 		if (!isDesignated && !isAdminOrHR(user)) {
 			return { success: false, error: 'You are not the designated handover colleague for this application' };
 		}
 
-		const metadata = parseJson<Record<string, unknown>>(app.metadata_json, {});
+		const metadata = parseJson<Record<string, unknown>>(app.metadataJson, {});
 		metadata.handoverResponse = {
 			decision: newHandoverStatus,
 			respondedBy: user.email,
@@ -1958,16 +1852,16 @@ export async function respondToHandover(
 			notes: notes.trim()
 		};
 
-		await conn.execute<ResultSetHeader>(
-			`UPDATE leave_applications SET handover_status = ?, metadata_json = ? WHERE id = ?`,
-			[newHandoverStatus, JSON.stringify(metadata), app.id]
-		);
+		await tx
+			.update(leaveApplications)
+			.set({ handoverStatus: newHandoverStatus, metadataJson: metadata })
+			.where(eq(leaveApplications.id, app.id));
 
 		await insertAuditLog(
 			'HANDOVER_RESPONSE',
 			user.email,
 			{ applicationId: appId, decision: newHandoverStatus, notes: notes.trim() },
-			conn
+			tx
 		);
 
 		return {
@@ -1992,24 +1886,25 @@ export async function toggleHandoverTask(
 	taskId: string,
 	completed: boolean
 ): Promise<EngineResult> {
-	return withTransaction<EngineResult>(async (conn) => {
-		const [rows] = await conn.execute<LeaveApplicationRow[]>(
-			`SELECT * FROM leave_applications WHERE app_id = ? FOR UPDATE`,
-			[appId]
-		);
+	return withDbTransaction<EngineResult>(async (tx) => {
+		const rows = await tx
+			.select()
+			.from(leaveApplications)
+			.where(eq(leaveApplications.appId, appId))
+			.for('update');
 		const app = rows[0];
 		if (!app) return { success: false, error: 'Application not found' };
 
 		const isApplicant = app.email.toLowerCase() === user.email.toLowerCase();
 		const isHandover =
-			Boolean(app.handover_email) && app.handover_email!.toLowerCase() === user.email.toLowerCase();
+			Boolean(app.handoverEmail) && app.handoverEmail!.toLowerCase() === user.email.toLowerCase();
 		if (!isApplicant && !isHandover && !isAdminOrHR(user)) {
 			return { success: false, error: 'Not authorized to update tasks for this application' };
 		}
 
 		const tasks = parseJson<
 			Array<{ id: string; task: string; title?: string; completed: boolean; completedAt?: string | null; completedBy?: string | null }>
-		>(app.handover_tasks_json, []);
+		>(app.handoverTasksJson, []);
 		const target = tasks.find((t) => t.id === taskId);
 		if (!target) return { success: false, error: 'Task not found' };
 
@@ -2017,10 +1912,10 @@ export async function toggleHandoverTask(
 		target.completedAt = target.completed ? new Date().toISOString() : null;
 		target.completedBy = target.completed ? user.email : null;
 
-		await conn.execute<ResultSetHeader>(
-			`UPDATE leave_applications SET handover_tasks_json = ? WHERE id = ?`,
-			[JSON.stringify(tasks), app.id]
-		);
+		await tx
+			.update(leaveApplications)
+			.set({ handoverTasksJson: tasks })
+			.where(eq(leaveApplications.id, app.id));
 
 		return { success: true, data: { taskId, completed: target.completed, tasks }, message: 'Task status updated' };
 	});
@@ -2061,25 +1956,20 @@ export async function submitCompensationClaim(
 	}
 
 	const claimId = `TOIL-${Date.now()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
-	await query<ResultSetHeader>(
-		`INSERT INTO compensation_claims (
-			claim_id, staff_id, email, name, department, date_worked,
-			hours_worked, days_earned, reason, location, supervisor_email, status
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending')`,
-		[
-			claimId,
-			user.id,
-			user.email,
-			user.name,
-			user.department,
-			formatLocalDate(worked),
-			hours,
-			daysEarned,
-			payload.reason.trim(),
-			payload.location?.trim() || null,
-			supervisorEmail || null
-		]
-	);
+	await db.insert(compensationClaims).values({
+		claimId,
+		staffId: user.id,
+		email: user.email,
+		name: user.name,
+		department: user.department,
+		dateWorked: formatLocalDate(worked),
+		hoursWorked: hours.toFixed(3),
+		daysEarned: daysEarned.toFixed(3),
+		reason: payload.reason.trim(),
+		location: payload.location?.trim() || null,
+		supervisorEmail: supervisorEmail || null,
+		status: 'Pending'
+	});
 
 	await insertAuditLog('SUBMIT_COMPENSATION_CLAIM', user.email, {
 		claimId,
@@ -2099,60 +1989,69 @@ export async function getCompensationClaims(
 	user: SessionUser,
 	scope: 'mine' | 'pending' | 'all' = 'mine'
 ): Promise<EngineResult> {
-	let sql = `SELECT * FROM compensation_claims`;
-	const params: unknown[] = [];
-
+	let rows: CompensationClaimRow[];
 	if (scope === 'all' && isAdminOrHR(user)) {
-		sql += ` ORDER BY date_submitted DESC`;
+		rows = await db
+			.select()
+			.from(compensationClaims)
+			.orderBy(desc(compensationClaims.dateSubmitted));
 	} else if (scope === 'pending' && isSupervisorOrAbove(user)) {
-		if (isAdminOrHR(user)) {
-			sql += ` WHERE status = 'Pending' ORDER BY date_submitted ASC`;
-		} else {
-			sql += ` WHERE status = 'Pending' AND LOWER(supervisor_email) = LOWER(?) ORDER BY date_submitted ASC`;
-			params.push(user.email);
-		}
+		rows = await db
+			.select()
+			.from(compensationClaims)
+			.where(
+				isAdminOrHR(user)
+					? eq(compensationClaims.status, 'Pending')
+					: and(
+							eq(compensationClaims.status, 'Pending'),
+							sql`LOWER(${compensationClaims.supervisorEmail}) = LOWER(${user.email})`
+						)
+			)
+			.orderBy(asc(compensationClaims.dateSubmitted));
 	} else {
-		sql += ` WHERE LOWER(email) = LOWER(?) ORDER BY date_submitted DESC`;
-		params.push(user.email);
+		rows = await db
+			.select()
+			.from(compensationClaims)
+			.where(sql`LOWER(${compensationClaims.email}) = LOWER(${user.email})`)
+			.orderBy(desc(compensationClaims.dateSubmitted));
 	}
 
-	const rows = await query<CompensationClaimRow>(sql, params);
 	return {
 		success: true,
 		data: rows.map((r) => ({
-			id: r.claim_id,
-			claimId: r.claim_id,
+			id: r.claimId,
+			claimId: r.claimId,
 			email: r.email,
 			name: r.name,
 			department: r.department,
-			dateWorked: formatLocalDate(r.date_worked),
-			hoursWorked: Number(r.hours_worked),
-			daysEarned: Number(r.days_earned),
+			dateWorked: formatLocalDate(r.dateWorked),
+			hoursWorked: Number(r.hoursWorked),
+			daysEarned: Number(r.daysEarned),
 			reason: r.reason,
 			location: r.location,
-			supervisorEmail: r.supervisor_email,
+			supervisorEmail: r.supervisorEmail,
 			status: r.status,
-			dateSubmitted: new Date(r.date_submitted).toISOString(),
-			processedDate: r.processed_date ? new Date(r.processed_date).toISOString() : null,
-			processedBy: r.processed_by,
+			dateSubmitted: new Date(r.dateSubmitted).toISOString(),
+			processedDate: r.processedDate ? new Date(r.processedDate).toISOString() : null,
+			processedBy: r.processedBy,
 			comment: r.comment
 		}))
 	};
 }
 
 async function applyCompensationDeficitOffset(
-	conn: PoolConnection,
+	tx: DbTransaction,
 	staff: StaffRow,
 	daysToAdd: number,
 	note: string
 ): Promise<{ offset: number; newCompBalance: number }> {
-	let compBal = round3(Number(staff.comp_balance || 0) + daysToAdd);
-	let compUsed = round3(Number(staff.comp_used || 0));
-	let usedYtd = round3(Number(staff.used_year_to_date || 0));
-	let priorCarried = Number(staff.annual_deficit_initial_carried || 0);
-	let fromYear = staff.annual_deficit_from_year;
+	let compBal = round3(Number(staff.compBalance || 0) + daysToAdd);
+	let compUsed = round3(Number(staff.compUsed || 0));
+	let usedYtd = round3(Number(staff.usedYearToDate || 0));
+	let priorCarried = Number(staff.annualDeficitInitialCarried || 0);
+	let fromYear = staff.annualDeficitFromYear;
 
-	const netBefore = round3(Number(staff.accrued_year_to_date || 0) - usedYtd + (fromYear ? priorCarried : 0));
+	const netBefore = round3(Number(staff.accruedYearToDate || 0) - usedYtd + (fromYear ? priorCarried : 0));
 	let offset = 0;
 
 	if (netBefore < 0 && compBal > 0) {
@@ -2174,8 +2073,8 @@ async function applyCompensationDeficitOffset(
 			usedYtd = round3(Math.max(0, usedYtd - rem));
 		}
 
-		const netAfter = round3(Number(staff.accrued_year_to_date || 0) - usedYtd + (fromYear ? priorCarried : 0));
-		const history = parseJson<unknown[]>(staff.annual_deficit_recovery_json, []);
+		const netAfter = round3(Number(staff.accruedYearToDate || 0) - usedYtd + (fromYear ? priorCarried : 0));
+		const history = parseJson<unknown[]>(staff.annualDeficitRecoveryJson, []);
 		history.push({
 			date: formatLocalDate(new Date()),
 			amount: offset,
@@ -2184,34 +2083,30 @@ async function applyCompensationDeficitOffset(
 			note
 		});
 
-		await conn.execute<ResultSetHeader>(
-			`UPDATE staff
-			 SET comp_balance = ?, comp_used = ?, comp_earned_ytd = comp_earned_ytd + ?,
-			     comp_last_credited = NOW(), used_year_to_date = ?,
-			     available_balance = ?, annual_deficit_amount = ?,
-			     annual_deficit_initial_carried = ?, annual_deficit_from_year = ?,
-			     annual_deficit_recovery_json = ?
-			 WHERE id = ?`,
-			[
-				compBal,
-				compUsed,
-				daysToAdd,
-				usedYtd,
-				Math.max(0, netAfter),
-				Math.min(0, netAfter),
-				priorCarried,
-				fromYear,
-				JSON.stringify(history),
-				staff.id
-			]
-		);
+		await tx
+			.update(staffTable)
+			.set({
+				compBalance: compBal.toFixed(3),
+				compUsed: compUsed.toFixed(3),
+				compEarnedYtd: round3(Number(staff.compEarnedYtd || 0) + daysToAdd).toFixed(3),
+				compLastCredited: new Date(),
+				usedYearToDate: usedYtd.toFixed(3),
+				availableBalance: Math.max(0, netAfter).toFixed(3),
+				annualDeficitAmount: Math.min(0, netAfter).toFixed(3),
+				annualDeficitInitialCarried: priorCarried.toFixed(3),
+				annualDeficitFromYear: fromYear,
+				annualDeficitRecoveryJson: history
+			})
+			.where(eq(staffTable.id, staff.id));
 	} else {
-		await conn.execute<ResultSetHeader>(
-			`UPDATE staff
-			 SET comp_balance = ?, comp_earned_ytd = comp_earned_ytd + ?, comp_last_credited = NOW()
-			 WHERE id = ?`,
-			[compBal, daysToAdd, staff.id]
-		);
+		await tx
+			.update(staffTable)
+			.set({
+				compBalance: compBal.toFixed(3),
+				compEarnedYtd: round3(Number(staff.compEarnedYtd || 0) + daysToAdd).toFixed(3),
+				compLastCredited: new Date()
+			})
+			.where(eq(staffTable.id, staff.id));
 	}
 
 	return { offset, newCompBalance: compBal };
@@ -2223,11 +2118,12 @@ export async function processCompensationClaim(
 	decision: 'approve' | 'decline',
 	comment = ''
 ): Promise<EngineResult> {
-	return withTransaction<EngineResult>(async (conn) => {
-		const [rows] = await conn.execute<CompensationClaimRow[]>(
-			`SELECT * FROM compensation_claims WHERE claim_id = ? FOR UPDATE`,
-			[claimId]
-		);
+	return withDbTransaction<EngineResult>(async (tx) => {
+		const rows = await tx
+			.select()
+			.from(compensationClaims)
+			.where(eq(compensationClaims.claimId, claimId))
+			.for('update');
 		const claim = rows[0];
 		if (!claim) return { success: false, error: 'Compensation claim not found' };
 		if (claim.status !== LEAVE_STATUS.PENDING) {
@@ -2235,8 +2131,8 @@ export async function processCompensationClaim(
 		}
 
 		const isSup =
-			Boolean(claim.supervisor_email) &&
-			claim.supervisor_email!.toLowerCase() === user.email.toLowerCase();
+			Boolean(claim.supervisorEmail) &&
+			claim.supervisorEmail!.toLowerCase() === user.email.toLowerCase();
 		if (!isSup && !isAdminOrHR(user)) {
 			return { success: false, error: 'You are not authorized to process this claim' };
 		}
@@ -2244,61 +2140,59 @@ export async function processCompensationClaim(
 		const approved = decision === 'approve';
 		const newStatus = approved ? LEAVE_STATUS.APPROVED : LEAVE_STATUS.DECLINED;
 
-		await conn.execute<ResultSetHeader>(
-			`UPDATE compensation_claims
-			 SET status = ?, processed_date = NOW(), processed_by = ?, comment = ?
-			 WHERE id = ?`,
-			[newStatus, user.email, comment || '', claim.id]
-		);
+		await tx
+			.update(compensationClaims)
+			.set({
+				status: newStatus,
+				processedDate: new Date(),
+				processedBy: user.email,
+				comment: comment || ''
+			})
+			.where(eq(compensationClaims.id, claim.id));
 
 		let deficitOffset = 0;
 		if (approved) {
-			const [staffRows] = await conn.execute<StaffRow[]>(
-				`SELECT * FROM staff WHERE LOWER(email) = LOWER(?) FOR UPDATE`,
-				[claim.email]
-			);
+			const staffRows = await tx
+				.select()
+				.from(staffTable)
+				.where(sql`LOWER(${staffTable.email}) = LOWER(${claim.email})`)
+				.for('update');
 			const staff = staffRows[0];
 			if (staff) {
 				const offsetRes = await applyCompensationDeficitOffset(
-					conn,
+					tx,
 					staff,
-					Number(claim.days_earned),
-					`TOIL claim ${claim.claim_id} applied to annual deficit`
+					Number(claim.daysEarned),
+					`TOIL claim ${claim.claimId} applied to annual deficit`
 				);
 				deficitOffset = offsetRes.offset;
 
-				await conn.execute<ResultSetHeader>(
-					`INSERT INTO compensation_awards (
-						award_id, staff_id, email, claim_id, award_date, work_date,
-						hours_worked, days, reason, location, awarded_by
-					) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-					[
-						`AWD-${Date.now()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`,
-						staff.id,
-						staff.email,
-						claim.claim_id,
-						formatLocalDate(new Date()),
-						formatLocalDate(claim.date_worked),
-						claim.hours_worked,
-						claim.days_earned,
-						claim.reason,
-						claim.location,
-						user.email
-					]
-				);
+				await tx.insert(compensationAwards).values({
+					awardId: `AWD-${Date.now()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`,
+					staffId: staff.id,
+					email: staff.email,
+					claimId: claim.claimId,
+					awardDate: formatLocalDate(new Date()),
+					workDate: formatLocalDate(claim.dateWorked),
+					hoursWorked: String(claim.hoursWorked),
+					days: String(claim.daysEarned),
+					reason: claim.reason,
+					location: claim.location,
+					awardedBy: user.email
+				});
 			}
 		}
 
 		await insertAuditLog(
 			'PROCESS_COMPENSATION_CLAIM',
 			user.email,
-			{ claimId, decision, applicant: claim.email, daysEarned: claim.days_earned, deficitOffset },
-			conn
+			{ claimId, decision, applicant: claim.email, daysEarned: claim.daysEarned, deficitOffset },
+			tx
 		);
 
 		return {
 			success: true,
-			data: { claimId, status: newStatus, daysEarned: Number(claim.days_earned), deficitOffset },
+			data: { claimId, status: newStatus, daysEarned: Number(claim.daysEarned), deficitOffset },
 			message: `Claim ${decision}d successfully`
 		};
 	});
@@ -2314,46 +2208,41 @@ export async function awardCompensationLeave(
 	const days = round3(Number(payload.days));
 	if (isNaN(days) || days <= 0) return { success: false, error: 'Days must be greater than 0' };
 
-	return withTransaction<EngineResult>(async (conn) => {
-		const [staffRows] = await conn.execute<StaffRow[]>(
-			`SELECT * FROM staff WHERE LOWER(email) = LOWER(?) AND active = 1 FOR UPDATE`,
-			[payload.email]
-		);
+	return withDbTransaction<EngineResult>(async (tx) => {
+		const staffRows = await tx
+			.select()
+			.from(staffTable)
+			.where(and(sql`LOWER(${staffTable.email}) = LOWER(${payload.email})`, eq(staffTable.active, true)))
+			.for('update');
 		const staff = staffRows[0];
 		if (!staff) return { success: false, error: 'Staff member not found' };
 
 		const awardId = `AWD-${Date.now()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
 		const res = await applyCompensationDeficitOffset(
-			conn,
+			tx,
 			staff,
 			days,
 			`Compensation award ${awardId}: ${payload.reason}`
 		);
 
-		await conn.execute<ResultSetHeader>(
-			`INSERT INTO compensation_awards (
-				award_id, staff_id, email, award_date, work_date, hours_worked,
-				days, reason, location, awarded_by
-			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			[
-				awardId,
-				staff.id,
-				staff.email,
-				formatLocalDate(new Date()),
-				payload.workDate ? formatLocalDate(payload.workDate) : null,
-				payload.hoursWorked ?? null,
-				days,
-				payload.reason,
-				payload.location || null,
-				user.email
-			]
-		);
+		await tx.insert(compensationAwards).values({
+			awardId,
+			staffId: staff.id,
+			email: staff.email,
+			awardDate: formatLocalDate(new Date()),
+			workDate: payload.workDate ? formatLocalDate(payload.workDate) : null,
+			hoursWorked: payload.hoursWorked != null ? Number(payload.hoursWorked).toFixed(3) : null,
+			days: days.toFixed(3),
+			reason: payload.reason,
+			location: payload.location || null,
+			awardedBy: user.email
+		});
 
 		await insertAuditLog(
 			'AWARD_COMPENSATION_LEAVE',
 			user.email,
 			{ awardId, recipient: staff.email, days, deficitOffset: res.offset },
-			conn
+			tx
 		);
 
 		return {
@@ -2376,23 +2265,24 @@ export async function adjustCompensationLeave(
 		return { success: false, error: 'Balance cannot be negative' };
 	}
 
-	return withTransaction<EngineResult>(async (conn) => {
-		const [staffRows] = await conn.execute<StaffRow[]>(
-			`SELECT * FROM staff WHERE LOWER(email) = LOWER(?) FOR UPDATE`,
-			[payload.email]
-		);
+	return withDbTransaction<EngineResult>(async (tx) => {
+		const staffRows = await tx
+			.select()
+			.from(staffTable)
+			.where(sql`LOWER(${staffTable.email}) = LOWER(${payload.email})`)
+			.for('update');
 		const staff = staffRows[0];
 		if (!staff) return { success: false, error: 'Staff member not found' };
 
-		await conn.execute<ResultSetHeader>(
-			`UPDATE staff SET comp_balance = ? WHERE id = ?`,
-			[targetBal, staff.id]
-		);
+		await tx
+			.update(staffTable)
+			.set({ compBalance: targetBal.toFixed(3) })
+			.where(eq(staffTable.id, staff.id));
 		await insertAuditLog(
 			'ADJUST_COMPENSATION_LEAVE',
 			user.email,
-			{ target: staff.email, oldBalance: staff.comp_balance, newBalance: targetBal, reason: payload.reason },
-			conn
+			{ target: staff.email, oldBalance: staff.compBalance, newBalance: targetBal, reason: payload.reason },
+			tx
 		);
 
 		return {
@@ -2408,10 +2298,11 @@ export async function adjustCompensationLeave(
 // =============================================
 
 export async function getAllStaff(includeInactive = false): Promise<EngineResult> {
-	const sql = includeInactive
-		? `SELECT * FROM staff ORDER BY name ASC`
-		: `SELECT * FROM staff WHERE active = 1 ORDER BY name ASC`;
-	const rows = await query<StaffRow>(sql);
+	const rows = await db
+		.select()
+		.from(staffTable)
+		.where(includeInactive ? undefined : eq(staffTable.active, true))
+		.orderBy(asc(staffTable.name));
 	const cfg = await getConfigMap();
 	const sickAllocation = Number(cfg.sick_leave_allocation || LEAVE_POLICY.SICK_LEAVE);
 
@@ -2423,11 +2314,11 @@ export async function getAllStaff(includeInactive = false): Promise<EngineResult
 			name: s.name,
 			role: normalizeRole(s.role),
 			department: s.department,
-			supervisorEmail: s.supervisor_email,
-			supervisorName: s.supervisor_name,
-			workingHoursPerDay: Number(s.working_hours_per_day),
-			joinDate: s.join_date ? formatLocalDate(s.join_date) : null,
-			eligibleForLeave: Boolean(s.eligible_for_leave),
+			supervisorEmail: s.supervisorEmail,
+			supervisorName: s.supervisorName,
+			workingHoursPerDay: Number(s.workingHoursPerDay),
+			joinDate: s.joinDate ? formatLocalDate(s.joinDate) : null,
+			eligibleForLeave: Boolean(s.eligibleForLeave),
 			active: Boolean(s.active),
 			balances: formatStaffBalances(s, sickAllocation)
 		}))
@@ -2454,8 +2345,12 @@ export async function createStaff(
 	const name = (payload.name || '').trim();
 	if (!email || !name) return { success: false, error: 'Email and name are required' };
 
-	const existing = await queryOne<RowDataPacket>(`SELECT id FROM staff WHERE LOWER(email) = ?`, [email]);
-	if (existing) return { success: false, error: 'A staff member with this email already exists' };
+	const existing = await db
+		.select({ id: staffTable.id })
+		.from(staffTable)
+		.where(sql`LOWER(${staffTable.email}) = ${email}`)
+		.limit(1);
+	if (existing.length > 0) return { success: false, error: 'A staff member with this email already exists' };
 
 	const defaultPw =
 		payload.initialPassword || process.env.DEFAULT_IMPORTED_USER_PASSWORD || 'AgriLeave@2026!ChangeMe';
@@ -2464,28 +2359,23 @@ export async function createStaff(
 	const nextAccrual = formatLocalDate(new Date(today.getFullYear(), today.getMonth() + 1, 1));
 	const sickReset = `${today.getFullYear() + 1}-01-01`;
 
-	const [res] = await query<ResultSetHeader>(
-		`INSERT INTO staff (
-			email, name, role, department, supervisor_email, supervisor_name,
-			working_hours_per_day, join_date, eligible_for_leave, active,
-			password_hash, must_change_password, monthly_accrual_rate,
-			next_accrual_date, sick_reset_date
-		) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 1, ?, 1, ?, ?, ?)`,
-		[
-			email,
-			name,
-			normalizeRole(payload.role),
-			payload.department || 'General',
-			payload.supervisorEmail || null,
-			payload.supervisorName || null,
-			Number(payload.workingHoursPerDay || 8),
-			payload.joinDate ? formatLocalDate(payload.joinDate) : formatLocalDate(today),
-			pwHash,
-			Number(payload.monthlyAccrualRate || 1.75),
-			nextAccrual,
-			sickReset
-		]
-	) as unknown as [ResultSetHeader];
+	const [res] = await db.insert(staffTable).values({
+		email,
+		name,
+		role: normalizeRole(payload.role),
+		department: payload.department || 'General',
+		supervisorEmail: payload.supervisorEmail || null,
+		supervisorName: payload.supervisorName || null,
+		workingHoursPerDay: Number(payload.workingHoursPerDay || 8).toFixed(3),
+		joinDate: payload.joinDate ? formatLocalDate(payload.joinDate) : formatLocalDate(today),
+		eligibleForLeave: true,
+		active: true,
+		passwordHash: pwHash,
+		mustChangePassword: true,
+		monthlyAccrualRate: Number(payload.monthlyAccrualRate || 1.75).toFixed(3),
+		nextAccrualDate: nextAccrual,
+		sickResetDate: sickReset
+	});
 
 	await insertAuditLog('CREATE_STAFF', actor.email, { email, name, role: normalizeRole(payload.role) });
 	return { success: true, data: { id: res?.insertId, email, name }, message: 'Staff member created' };
@@ -2508,29 +2398,35 @@ export async function updateStaff(
 ): Promise<EngineResult> {
 	if (!isAdminOrHR(actor)) return { success: false, error: 'Admin or HR access required' };
 
-	const staff = await queryOne<StaffRow>(`SELECT * FROM staff WHERE LOWER(email) = LOWER(?) LIMIT 1`, [
-		targetEmail
-	]);
+	const rows = await db
+		.select()
+		.from(staffTable)
+		.where(sql`LOWER(${staffTable.email}) = LOWER(${targetEmail})`)
+		.limit(1);
+	const staff = rows[0];
 	if (!staff) return { success: false, error: 'Staff member not found' };
 
-	await query<ResultSetHeader>(
-		`UPDATE staff
-		 SET name = ?, role = ?, department = ?, supervisor_email = ?, supervisor_name = ?,
-		     working_hours_per_day = ?, eligible_for_leave = ?, active = ?, monthly_accrual_rate = ?
-		 WHERE id = ?`,
-		[
-			payload.name?.trim() || staff.name,
-			payload.role ? normalizeRole(payload.role) : staff.role,
-			payload.department ?? staff.department,
-			payload.supervisorEmail !== undefined ? payload.supervisorEmail : staff.supervisor_email,
-			payload.supervisorName !== undefined ? payload.supervisorName : staff.supervisor_name,
-			payload.workingHoursPerDay ?? staff.working_hours_per_day,
-			payload.eligibleForLeave !== undefined ? (payload.eligibleForLeave ? 1 : 0) : staff.eligible_for_leave,
-			payload.active !== undefined ? (payload.active ? 1 : 0) : staff.active,
-			payload.monthlyAccrualRate ?? staff.monthly_accrual_rate,
-			staff.id
-		]
-	);
+	await db
+		.update(staffTable)
+		.set({
+			name: payload.name?.trim() || staff.name,
+			role: payload.role ? normalizeRole(payload.role) : staff.role,
+			department: payload.department ?? staff.department,
+			supervisorEmail: payload.supervisorEmail !== undefined ? payload.supervisorEmail : staff.supervisorEmail,
+			supervisorName: payload.supervisorName !== undefined ? payload.supervisorName : staff.supervisorName,
+			workingHoursPerDay:
+				payload.workingHoursPerDay !== undefined
+					? Number(payload.workingHoursPerDay).toFixed(3)
+					: staff.workingHoursPerDay,
+			eligibleForLeave:
+				payload.eligibleForLeave !== undefined ? payload.eligibleForLeave : staff.eligibleForLeave,
+			active: payload.active !== undefined ? payload.active : staff.active,
+			monthlyAccrualRate:
+				payload.monthlyAccrualRate !== undefined
+					? Number(payload.monthlyAccrualRate).toFixed(3)
+					: staff.monthlyAccrualRate
+		})
+		.where(eq(staffTable.id, staff.id));
 
 	await insertAuditLog('UPDATE_STAFF', actor.email, { targetEmail, updates: payload });
 	return { success: true, data: { email: staff.email }, message: 'Staff record updated' };
@@ -2542,11 +2438,11 @@ export async function deactivateStaff(actor: SessionUser, targetEmail: string): 
 		return { success: false, error: 'You cannot deactivate your own account' };
 	}
 
-	const res = await query<ResultSetHeader>(
-		`UPDATE staff SET active = 0, deactivated_at = NOW(), deactivated_by = ? WHERE LOWER(email) = LOWER(?)`,
-		[actor.email, targetEmail]
-	);
-	if ((res as unknown as ResultSetHeader).affectedRows === 0) {
+	const [res] = await db
+		.update(staffTable)
+		.set({ active: false, deactivatedAt: new Date(), deactivatedBy: actor.email })
+		.where(sql`LOWER(${staffTable.email}) = LOWER(${targetEmail})`);
+	if (res.affectedRows === 0) {
 		return { success: false, error: 'Staff member not found' };
 	}
 
@@ -2555,18 +2451,19 @@ export async function deactivateStaff(actor: SessionUser, targetEmail: string): 
 }
 
 export async function getActingSupervisorStatus(user: SessionUser): Promise<EngineResult> {
-	const staff = await queryOne<StaffRow>(`SELECT * FROM staff WHERE id = ? LIMIT 1`, [user.id]);
+	const rows = await db.select().from(staffTable).where(eq(staffTable.id, user.id)).limit(1);
+	const staff = rows[0];
 	if (!staff) return { success: false, error: 'Staff not found' };
 
 	return {
 		success: true,
 		data: {
-			active: Boolean(staff.acting_supervisor_active),
-			actingEmail: staff.acting_supervisor_email,
-			actingName: staff.acting_supervisor_name,
-			startDate: staff.acting_supervisor_start_date ? formatLocalDate(staff.acting_supervisor_start_date) : null,
-			endDate: staff.acting_supervisor_end_date ? formatLocalDate(staff.acting_supervisor_end_date) : null,
-			notes: staff.acting_supervisor_notes
+			active: Boolean(staff.actingSupervisorActive),
+			actingEmail: staff.actingSupervisorEmail,
+			actingName: staff.actingSupervisorName,
+			startDate: staff.actingSupervisorStartDate ? formatLocalDate(staff.actingSupervisorStartDate) : null,
+			endDate: staff.actingSupervisorEndDate ? formatLocalDate(staff.actingSupervisorEndDate) : null,
+			notes: staff.actingSupervisorNotes
 		}
 	};
 }
@@ -2580,13 +2477,17 @@ export async function setActingSupervisor(
 	}
 
 	if (!payload.active) {
-		await query<ResultSetHeader>(
-			`UPDATE staff
-			 SET acting_supervisor_active = 0, acting_supervisor_email = NULL, acting_supervisor_name = NULL,
-			     acting_supervisor_start_date = NULL, acting_supervisor_end_date = NULL, acting_supervisor_notes = NULL
-			 WHERE id = ?`,
-			[user.id]
-		);
+		await db
+			.update(staffTable)
+			.set({
+				actingSupervisorActive: false,
+				actingSupervisorEmail: null,
+				actingSupervisorName: null,
+				actingSupervisorStartDate: null,
+				actingSupervisorEndDate: null,
+				actingSupervisorNotes: null
+			})
+			.where(eq(staffTable.id, user.id));
 		await insertAuditLog('CLEAR_ACTING_SUPERVISOR', user.email, {});
 		return { success: true, data: { active: false }, message: 'Acting supervisor delegation cleared' };
 	}
@@ -2603,26 +2504,25 @@ export async function setActingSupervisor(
 		return { success: false, error: 'Valid startDate and endDate are required' };
 	}
 
-	const delegate = await queryOne<StaffRow>(
-		`SELECT name, email FROM staff WHERE LOWER(email) = LOWER(?) AND active = 1 LIMIT 1`,
-		[actingEmail]
-	);
+	const delegateRows = await db
+		.select({ name: staffTable.name, email: staffTable.email })
+		.from(staffTable)
+		.where(and(sql`LOWER(${staffTable.email}) = LOWER(${actingEmail})`, eq(staffTable.active, true)))
+		.limit(1);
+	const delegate = delegateRows[0];
 	if (!delegate) return { success: false, error: 'Selected acting supervisor not found or inactive' };
 
-	await query<ResultSetHeader>(
-		`UPDATE staff
-		 SET acting_supervisor_active = 1, acting_supervisor_email = ?, acting_supervisor_name = ?,
-		     acting_supervisor_start_date = ?, acting_supervisor_end_date = ?, acting_supervisor_notes = ?
-		 WHERE id = ?`,
-		[
-			delegate.email,
-			delegate.name,
-			formatLocalDate(s),
-			formatLocalDate(e),
-			payload.notes || null,
-			user.id
-		]
-	);
+	await db
+		.update(staffTable)
+		.set({
+			actingSupervisorActive: true,
+			actingSupervisorEmail: delegate.email,
+			actingSupervisorName: delegate.name,
+			actingSupervisorStartDate: formatLocalDate(s),
+			actingSupervisorEndDate: formatLocalDate(e),
+			actingSupervisorNotes: payload.notes || null
+		})
+		.where(eq(staffTable.id, user.id));
 
 	await insertAuditLog('SET_ACTING_SUPERVISOR', user.email, {
 		actingEmail: delegate.email,
@@ -2648,9 +2548,10 @@ export async function setActingSupervisor(
 // =============================================
 
 export async function getGazettedHolidays(): Promise<EngineResult> {
-	const customRows = await query<HolidayRow>(
-		`SELECT * FROM gazetted_holidays ORDER BY holiday_date ASC`
-	);
+	const customRows = await db
+		.select()
+		.from(gazettedHolidays)
+		.orderBy(asc(gazettedHolidays.holidayDate));
 	const year = new Date().getFullYear();
 	const easter = calculateEasterDate(year);
 	const goodFriday = new Date(year, easter.getMonth(), easter.getDate() - 2);
@@ -2670,12 +2571,12 @@ export async function getGazettedHolidays(): Promise<EngineResult> {
 	];
 
 	const custom = customRows.map((h) => ({
-		id: h.holiday_id,
+		id: h.holidayId,
 		name: h.name,
-		date: formatLocalDate(h.holiday_date),
+		date: formatLocalDate(h.holidayDate),
 		description: h.description,
 		isCustom: true,
-		addedBy: h.added_by
+		addedBy: h.addedBy
 	}));
 
 	const combined = [...statutory, ...custom].sort((a, b) => a.date.localeCompare(b.date));
@@ -2694,20 +2595,23 @@ export async function addGazettedHoliday(
 	if (!name) return { success: false, error: 'Holiday name is required' };
 	if (!date) return { success: false, error: 'Valid holiday date (YYYY-MM-DD) is required' };
 
-	const existing = await queryOne<HolidayRow>(
-		`SELECT name FROM gazetted_holidays WHERE holiday_date = ?`,
-		[date]
-	);
-	if (existing) {
-		return { success: false, error: `A public holiday is already registered for ${date}: "${existing.name}"` };
+	const existing = await db
+		.select({ name: gazettedHolidays.name })
+		.from(gazettedHolidays)
+		.where(eq(gazettedHolidays.holidayDate, date))
+		.limit(1);
+	if (existing.length > 0) {
+		return { success: false, error: `A public holiday is already registered for ${date}: "${existing[0].name}"` };
 	}
 
 	const holidayId = `HOL-${Date.now()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
-	await query<ResultSetHeader>(
-		`INSERT INTO gazetted_holidays (holiday_id, name, holiday_date, description, added_by)
-		 VALUES (?, ?, ?, ?, ?)`,
-		[holidayId, name, date, payload.description?.trim() || null, actor.email]
-	);
+	await db.insert(gazettedHolidays).values({
+		holidayId,
+		name,
+		holidayDate: date,
+		description: payload.description?.trim() || null,
+		addedBy: actor.email
+	});
 
 	await insertAuditLog('ADD_GAZETTED_HOLIDAY', actor.email, { holidayId, name, date });
 	return {
@@ -2721,11 +2625,10 @@ export async function deleteGazettedHoliday(actor: SessionUser, holidayId: strin
 	if (!isAdminOrHR(actor)) {
 		return { success: false, error: 'Only HR or System Administrators can delete public holidays' };
 	}
-	const res = await query<ResultSetHeader>(
-		`DELETE FROM gazetted_holidays WHERE holiday_id = ? OR holiday_date = ?`,
-		[holidayId, holidayId]
-	);
-	if ((res as unknown as ResultSetHeader).affectedRows === 0) {
+	const [res] = await db
+		.delete(gazettedHolidays)
+		.where(or(eq(gazettedHolidays.holidayId, holidayId), eq(gazettedHolidays.holidayDate, holidayId)));
+	if (res.affectedRows === 0) {
 		return { success: false, error: 'Holiday not found' };
 	}
 	await insertAuditLog('DELETE_GAZETTED_HOLIDAY', actor.email, { holidayId });
@@ -2740,23 +2643,27 @@ export async function recalibrateOverlappingLeaves(
 		return { success: false, error: 'Only HR or System Administrators can recalibrate leave applications' };
 	}
 
-	return withTransaction<EngineResult>(async (conn) => {
-		const customHolidays = await loadCustomHolidayMap(conn);
-		const [apps] = await conn.execute<LeaveApplicationRow[]>(
-			`SELECT * FROM leave_applications
-			 WHERE leave_mode <> 'Hourly'
-			   AND status IN ('Pending', 'Approved')
-			   AND leave_type NOT IN ('Maternity Leave', 'Paternity Leave', 'Compassionate Leave', 'Study Leave')
-			 FOR UPDATE`
-		);
+	return withDbTransaction<EngineResult>(async (tx) => {
+		const customHolidays = await loadCustomHolidayMap(tx);
+		const apps = await tx
+			.select()
+			.from(leaveApplications)
+			.where(
+				and(
+					ne(leaveApplications.leaveMode, 'Hourly'),
+					inArray(leaveApplications.status, ['Pending', 'Approved']),
+					sql`${leaveApplications.leaveType} NOT IN ('Maternity Leave', 'Paternity Leave', 'Compassionate Leave', 'Study Leave')`
+				)
+			)
+			.for('update');
 
 		const filterDate = holidayDate ? parseLocalDate(holidayDate) : null;
 		let totalDaysRefunded = 0;
 		const affected: Array<{ id: string; email: string; oldDuration: number; newDuration: number; refunded: number }> = [];
 
 		for (const app of apps) {
-			const s = parseLocalDate(app.start_date);
-			const e = parseLocalDate(app.end_date);
+			const s = parseLocalDate(app.startDate);
+			const e = parseLocalDate(app.endDate);
 			if (!s || !e) continue;
 			if (filterDate && (filterDate < s || filterDate > e)) continue;
 
@@ -2766,17 +2673,17 @@ export async function recalibrateOverlappingLeaves(
 				const diff = round3(oldDuration - calc.businessDays);
 				totalDaysRefunded = round3(totalDaysRefunded + diff);
 
-				await conn.execute<ResultSetHeader>(
-					`UPDATE leave_applications SET duration = ? WHERE id = ?`,
-					[calc.businessDays, app.id]
-				);
+				await tx
+					.update(leaveApplications)
+					.set({ duration: calc.businessDays.toFixed(3) })
+					.where(eq(leaveApplications.id, app.id));
 
 				if (app.status === LEAVE_STATUS.APPROVED) {
-					await rollbackStaffLeaveDeductions(conn, app, diff);
+					await rollbackStaffLeaveDeductions(tx, app, diff);
 				}
 
 				affected.push({
-					id: app.app_id,
+					id: app.appId,
 					email: app.email,
 					oldDuration,
 					newDuration: calc.businessDays,
@@ -2789,7 +2696,7 @@ export async function recalibrateOverlappingLeaves(
 			'RECALIBRATE_HOLIDAY_LEAVES',
 			actor.email,
 			{ holidayDate: holidayDate || 'ALL', affectedCount: affected.length, totalDaysRefunded },
-			conn
+			tx
 		);
 
 		return {
@@ -2801,18 +2708,18 @@ export async function recalibrateOverlappingLeaves(
 }
 
 export async function getBlackoutPeriods(): Promise<EngineResult> {
-	const rows = await query<BlackoutRow>(`SELECT * FROM blackout_periods ORDER BY start_date ASC`);
+	const rows = await db.select().from(blackoutPeriods).orderBy(asc(blackoutPeriods.startDate));
 	return {
 		success: true,
 		data: rows.map((b) => ({
-			id: b.period_id,
+			id: b.periodId,
 			name: b.name,
 			department: b.department,
-			startDate: formatLocalDate(b.start_date),
-			endDate: formatLocalDate(b.end_date),
+			startDate: formatLocalDate(b.startDate),
+			endDate: formatLocalDate(b.endDate),
 			severity: b.severity,
 			reason: b.reason,
-			minimumStaffing: Number(b.minimum_staffing || 2)
+			minimumStaffing: Number(b.minimumStaffing || 2)
 		}))
 	};
 }
@@ -2838,26 +2745,34 @@ export async function saveBlackoutPeriod(
 	const periodId = payload.id || `BLK-${Date.now()}`;
 	const severity = payload.severity === 'strict' ? 'strict' : 'warning';
 	const minStaff = Number(payload.minimumStaffing || 2);
+	const startStr = formatLocalDate(payload.startDate);
+	const endStr = formatLocalDate(payload.endDate);
 
-	await query<ResultSetHeader>(
-		`INSERT INTO blackout_periods (period_id, name, department, start_date, end_date, severity, reason, minimum_staffing, updated_by)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-		 ON DUPLICATE KEY UPDATE
-		   name = VALUES(name), department = VALUES(department), start_date = VALUES(start_date),
-		   end_date = VALUES(end_date), severity = VALUES(severity), reason = VALUES(reason),
-		   minimum_staffing = VALUES(minimum_staffing), updated_by = VALUES(updated_by)`,
-		[
+	await db
+		.insert(blackoutPeriods)
+		.values({
 			periodId,
-			payload.name.trim(),
-			payload.department || 'All',
-			formatLocalDate(payload.startDate),
-			formatLocalDate(payload.endDate),
+			name: payload.name.trim(),
+			department: payload.department || 'All',
+			startDate: startStr,
+			endDate: endStr,
 			severity,
-			payload.reason || null,
-			minStaff,
-			actor.email
-		]
-	);
+			reason: payload.reason || null,
+			minimumStaffing: minStaff,
+			updatedBy: actor.email
+		})
+		.onDuplicateKeyUpdate({
+			set: {
+				name: payload.name.trim(),
+				department: payload.department || 'All',
+				startDate: startStr,
+				endDate: endStr,
+				severity,
+				reason: payload.reason || null,
+				minimumStaffing: minStaff,
+				updatedBy: actor.email
+			}
+		});
 
 	await insertAuditLog('SAVE_BLACKOUT_PERIOD', actor.email, { periodId, name: payload.name });
 	return { success: true, data: { id: periodId }, message: 'Blackout period saved successfully' };
@@ -2865,7 +2780,7 @@ export async function saveBlackoutPeriod(
 
 export async function deleteBlackoutPeriod(actor: SessionUser, periodId: string): Promise<EngineResult> {
 	if (!isAdminOrHR(actor)) return { success: false, error: 'Admin or HR required' };
-	await query<ResultSetHeader>(`DELETE FROM blackout_periods WHERE period_id = ?`, [periodId]);
+	await db.delete(blackoutPeriods).where(eq(blackoutPeriods.periodId, periodId));
 	await insertAuditLog('DELETE_BLACKOUT_PERIOD', actor.email, { periodId });
 	return { success: true, data: { id: periodId }, message: 'Blackout period deleted successfully' };
 }
@@ -2875,39 +2790,41 @@ export async function deleteBlackoutPeriod(actor: SessionUser, periodId: string)
 // =============================================
 
 export async function processMonthlyAccrual(actorEmail: string): Promise<EngineResult> {
-	return withTransaction<EngineResult>(async (conn) => {
+	return withDbTransaction<EngineResult>(async (tx) => {
 		const now = new Date();
 		const firstOfCurrentMonth = new Date(now.getFullYear(), now.getMonth(), 1);
 		const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
 		const firstStr = formatLocalDate(firstOfCurrentMonth);
 		const nextStr = formatLocalDate(nextMonth);
 
-		const [staffList] = await conn.execute<StaffRow[]>(
-			`SELECT * FROM staff WHERE active = 1 AND eligible_for_leave = 1 FOR UPDATE`
-		);
+		const staffList = await tx
+			.select()
+			.from(staffTable)
+			.where(and(eq(staffTable.active, true), eq(staffTable.eligibleForLeave, true)))
+			.for('update');
 
 		let processedCount = 0;
 		let totalAccrued = 0;
 		let deficitRecovered = 0;
 
 		for (const staff of staffList) {
-			const nextAccrual = parseLocalDate(staff.next_accrual_date);
+			const nextAccrual = parseLocalDate(staff.nextAccrualDate);
 			if (nextAccrual && now < nextAccrual) continue;
 
-			const rate = Number(staff.monthly_accrual_rate || LEAVE_POLICY.MONTHLY_ACCRUAL_RATE);
+			const rate = Number(staff.monthlyAccrualRate || LEAVE_POLICY.MONTHLY_ACCRUAL_RATE);
 			const netBefore = calculateNetAnnualPosition(staff);
-			const newAccruedYtd = round3(Number(staff.accrued_year_to_date || 0) + rate);
-			const newTotalSinceJoin = round3(Number(staff.total_accrued_since_join || 0) + rate);
+			const newAccruedYtd = round3(Number(staff.accruedYearToDate || 0) + rate);
+			const newTotalSinceJoin = round3(Number(staff.totalAccruedSinceJoin || 0) + rate);
 
 			const priorDeficit =
-				staff.annual_deficit_from_year != null
-					? Number(staff.annual_deficit_initial_carried || staff.annual_deficit_amount || 0)
+				staff.annualDeficitFromYear != null
+					? Number(staff.annualDeficitInitialCarried || staff.annualDeficitAmount || 0)
 					: 0;
-			const netAfter = round3(newAccruedYtd - Number(staff.used_year_to_date || 0) + priorDeficit);
+			const netAfter = round3(newAccruedYtd - Number(staff.usedYearToDate || 0) + priorDeficit);
 			const availableAfter = Math.max(0, netAfter);
 			const deficitAfter = Math.min(0, netAfter);
 
-			const recoveryHistory = parseJson<unknown[]>(staff.annual_deficit_recovery_json, []);
+			const recoveryHistory = parseJson<unknown[]>(staff.annualDeficitRecoveryJson, []);
 			if (netBefore < 0) {
 				const rec = round3(Math.min(Math.abs(netBefore), rate));
 				deficitRecovered = round3(deficitRecovered + rec);
@@ -2919,27 +2836,18 @@ export async function processMonthlyAccrual(actorEmail: string): Promise<EngineR
 				});
 			}
 
-			await conn.execute<ResultSetHeader>(
-				`UPDATE staff
-				 SET accrued_year_to_date = ?,
-				     total_accrued_since_join = ?,
-				     available_balance = ?,
-				     annual_deficit_amount = ?,
-				     annual_deficit_recovery_json = ?,
-				     last_accrual_date = ?,
-				     next_accrual_date = ?
-				 WHERE id = ?`,
-				[
-					newAccruedYtd,
-					newTotalSinceJoin,
-					availableAfter,
-					deficitAfter,
-					JSON.stringify(recoveryHistory),
-					firstStr,
-					nextStr,
-					staff.id
-				]
-			);
+			await tx
+				.update(staffTable)
+				.set({
+					accruedYearToDate: newAccruedYtd.toFixed(3),
+					totalAccruedSinceJoin: newTotalSinceJoin.toFixed(3),
+					availableBalance: availableAfter.toFixed(3),
+					annualDeficitAmount: deficitAfter.toFixed(3),
+					annualDeficitRecoveryJson: recoveryHistory,
+					lastAccrualDate: firstStr,
+					nextAccrualDate: nextStr
+				})
+				.where(eq(staffTable.id, staff.id));
 
 			totalAccrued = round3(totalAccrued + rate);
 			processedCount++;
@@ -2949,7 +2857,7 @@ export async function processMonthlyAccrual(actorEmail: string): Promise<EngineR
 			'MONTHLY_ACCRUAL_PROCESSING',
 			actorEmail,
 			{ processedCount, totalAccrued, deficitRecovered },
-			conn
+			tx
 		);
 
 		return {
@@ -2968,21 +2876,24 @@ export async function processYearEndRollover(
 	const easter = calculateEasterDate(targetYear);
 	const easterStr = formatLocalDate(easter);
 
-	return withTransaction<EngineResult>(async (conn) => {
-		const [existing] = await conn.execute<RowDataPacket[]>(
-			`SELECT id FROM annual_reset_logs WHERE source_year = ?`,
-			[sourceYear]
-		);
+	return withDbTransaction<EngineResult>(async (tx) => {
+		const existing = await tx
+			.select({ id: annualResetLogs.id })
+			.from(annualResetLogs)
+			.where(eq(annualResetLogs.sourceYear, sourceYear))
+			.limit(1);
 		if (existing.length > 0) {
 			return { success: false, error: `Year-end rollover for ${sourceYear} has already been processed` };
 		}
 
-		const cfg = await getConfigMap(conn);
+		const cfg = await getConfigMap(tx);
 		const maxCarry = Number(cfg.max_carry_forward || LEAVE_POLICY.MAX_CARRY_FORWARD);
 
-		const [staffList] = await conn.execute<StaffRow[]>(
-			`SELECT * FROM staff WHERE active = 1 AND eligible_for_leave = 1 FOR UPDATE`
-		);
+		const staffList = await tx
+			.select()
+			.from(staffTable)
+			.where(and(eq(staffTable.active, true), eq(staffTable.eligibleForLeave, true)))
+			.for('update');
 
 		let processedCount = 0;
 		let totalCarriedForward = 0;
@@ -3008,69 +2919,50 @@ export async function processYearEndRollover(
 				deficitLog.push({ email: staff.email, name: staff.name, deficit: deficitCarried });
 			}
 
-			const compBal = round3(Number(staff.comp_balance || 0));
+			const compBal = round3(Number(staff.compBalance || 0));
 			totalCompCarried = round3(totalCompCarried + compBal);
 
-			await conn.execute<ResultSetHeader>(
-				`UPDATE staff
-				 SET accrued_year_to_date = 0,
-				     used_year_to_date = 0,
-				     available_balance = 0,
-				     annual_deficit_amount = ?,
-				     annual_deficit_initial_carried = ?,
-				     annual_deficit_from_year = ?,
-				     bfw_days = ?,
-				     bfw_original_grant = ?,
-				     bfw_expiry_date = ?,
-				     bfw_year_earned = ?,
-				     bfw_year_expires = ?,
-				     bfw_is_expired = 0,
-				     sick_used = 0,
-				     sick_reset_date = ?,
-				     next_accrual_date = ?
-				 WHERE id = ?`,
-				[
-					deficitCarried,
-					deficitCarried,
-					deficitFromYear,
-					bfwDays,
-					bfwDays,
-					easterStr,
-					sourceYear,
-					targetYear,
-					`${targetYear + 1}-01-01`,
-					`${targetYear}-01-01`,
-					staff.id
-				]
-			);
+			await tx
+				.update(staffTable)
+				.set({
+					accruedYearToDate: '0.000',
+					usedYearToDate: '0.000',
+					availableBalance: '0.000',
+					annualDeficitAmount: deficitCarried.toFixed(3),
+					annualDeficitInitialCarried: deficitCarried.toFixed(3),
+					annualDeficitFromYear: deficitFromYear,
+					bfwDays: bfwDays.toFixed(3),
+					bfwOriginalGrant: bfwDays.toFixed(3),
+					bfwExpiryDate: easterStr,
+					bfwYearEarned: sourceYear,
+					bfwYearExpires: targetYear,
+					bfwIsExpired: false,
+					sickUsed: '0.000',
+					sickResetDate: `${targetYear + 1}-01-01`,
+					nextAccrualDate: `${targetYear}-01-01`
+				})
+				.where(eq(staffTable.id, staff.id));
 			processedCount++;
 		}
 
-		await conn.execute<ResultSetHeader>(
-			`INSERT INTO annual_reset_logs (
-				source_year, target_year, easter_date, performed_by, processed_count,
-				total_carried_forward, total_compensation_carried, total_annual_deficit,
-				carry_forward_log_json, annual_deficit_log_json
-			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			[
-				sourceYear,
-				targetYear,
-				easterStr,
-				actorEmail,
-				processedCount,
-				totalCarriedForward,
-				totalCompCarried,
-				totalAnnualDeficit,
-				JSON.stringify(carryLog),
-				JSON.stringify(deficitLog)
-			]
-		);
+		await tx.insert(annualResetLogs).values({
+			sourceYear,
+			targetYear,
+			easterDate: easterStr,
+			performedBy: actorEmail,
+			processedCount,
+			totalCarriedForward: totalCarriedForward.toFixed(3),
+			totalCompensationCarried: totalCompCarried.toFixed(3),
+			totalAnnualDeficit: totalAnnualDeficit.toFixed(3),
+			carryForwardLogJson: carryLog,
+			annualDeficitLogJson: deficitLog
+		});
 
 		await insertAuditLog(
 			'YEAR_END_ROLLOVER',
 			actorEmail,
 			{ sourceYear, targetYear, processedCount, totalCarriedForward, totalAnnualDeficit },
-			conn
+			tx
 		);
 
 		return {
@@ -3091,18 +2983,21 @@ export async function processYearEndRollover(
 export async function getHRDashboard(user: SessionUser): Promise<EngineResult> {
 	if (!isAdminOrHR(user)) return { success: false, error: 'HR or Admin access required' };
 
-	const [tier2Pending, approvedUpcoming, activeStaffCountRow] = await Promise.all([
-		query<LeaveApplicationRow>(
-			`SELECT * FROM leave_applications
-			 WHERE status = 'Pending' AND approval_stage = 'pending_hr'
-			 ORDER BY created_at ASC`
-		),
-		query<LeaveApplicationRow>(
-			`SELECT * FROM leave_applications
-			 WHERE status = 'Approved' AND end_date >= CURDATE()
-			 ORDER BY start_date ASC`
-		),
-		queryOne<RowDataPacket>(`SELECT COUNT(*) AS cnt FROM staff WHERE active = 1`)
+	const [tier2Pending, approvedUpcoming, activeStaffCountRows] = await Promise.all([
+		db
+			.select()
+			.from(leaveApplications)
+			.where(and(eq(leaveApplications.status, 'Pending'), eq(leaveApplications.approvalStage, 'pending_hr')))
+			.orderBy(asc(leaveApplications.createdAt)),
+		db
+			.select()
+			.from(leaveApplications)
+			.where(and(eq(leaveApplications.status, 'Approved'), sql`${leaveApplications.endDate} >= CURDATE()`))
+			.orderBy(asc(leaveApplications.startDate)),
+		db
+			.select({ cnt: sql<number>`COUNT(*)` })
+			.from(staffTable)
+			.where(eq(staffTable.active, true))
 	]);
 
 	return {
@@ -3110,7 +3005,7 @@ export async function getHRDashboard(user: SessionUser): Promise<EngineResult> {
 		data: {
 			tier2Queue: tier2Pending.map(mapApplicationDto),
 			upcomingApproved: approvedUpcoming.map(mapApplicationDto),
-			activeStaffCount: Number(activeStaffCountRow?.cnt || 0)
+			activeStaffCount: Number(activeStaffCountRows[0]?.cnt || 0)
 		}
 	};
 }
@@ -3122,9 +3017,11 @@ export async function getLeaveLiabilityReport(
 ): Promise<EngineResult> {
 	if (!isAdminOrHR(user)) return { success: false, error: 'HR or Admin access required' };
 
-	const staffList = await query<StaffRow>(
-		`SELECT * FROM staff WHERE active = 1 AND eligible_for_leave = 1 ORDER BY department ASC, name ASC`
-	);
+	const staffList = await db
+		.select()
+		.from(staffTable)
+		.where(and(eq(staffTable.active, true), eq(staffTable.eligibleForLeave, true)))
+		.orderBy(asc(staffTable.department), asc(staffTable.name));
 
 	let totalLiabilityDays = 0;
 	let totalCarriedForwardDays = 0;
@@ -3136,17 +3033,17 @@ export async function getLeaveLiabilityReport(
 	> = {};
 
 	const staffRecords = staffList.map((s) => {
-		const meta = parseJson<Record<string, unknown>>(s.metadata_json, {});
+		const meta = parseJson<Record<string, unknown>>(s.metadataJson, {});
 		const annualAvail = calculateAvailableAnnual(s);
 		const bfw = calculateAvailableBroughtForward(s);
-		const comp = round3(Math.max(0, Number(s.comp_balance || 0)));
+		const comp = round3(Math.max(0, Number(s.compBalance || 0)));
 		const remaining = round2(annualAvail + bfw.available + comp);
 		const dailyRate = Number(meta.dailyRate ?? defaultDailySalary ?? 0);
 		const estValue = round2(remaining * dailyRate);
 
 		totalLiabilityDays = round2(totalLiabilityDays + remaining);
 		totalCarriedForwardDays = round2(totalCarriedForwardDays + bfw.available);
-		totalAccruedDays = round2(totalAccruedDays + Number(s.accrued_year_to_date || 0));
+		totalAccruedDays = round2(totalAccruedDays + Number(s.accruedYearToDate || 0));
 		totalEstimatedValue = round2(totalEstimatedValue + estValue);
 
 		const dept = s.department || 'General';
@@ -3168,11 +3065,11 @@ export async function getLeaveLiabilityReport(
 			email: s.email,
 			name: s.name,
 			department: dept,
-			entitlement: round2(Number(s.monthly_accrual_rate || 1.75) * 12),
-			accruedThisYear: round2(Number(s.accrued_year_to_date || 0)),
+			entitlement: round2(Number(s.monthlyAccrualRate || 1.75) * 12),
+			accruedThisYear: round2(Number(s.accruedYearToDate || 0)),
 			carriedForwardDays: round2(bfw.available),
 			compensationDays: round2(comp),
-			daysTaken: round2(Number(s.used_year_to_date || 0)),
+			daysTaken: round2(Number(s.usedYearToDate || 0)),
 			remainingLiabilityDays: remaining,
 			dailyRate,
 			estimatedLiabilityValue: estValue
@@ -3198,18 +3095,25 @@ export async function getLeaveLiabilityReport(
 
 export async function getAuditLogs(limit = 100): Promise<EngineResult> {
 	const safeLimit = Math.min(Math.max(Number(limit || 100), 1), 500);
-	const rows = await query<RowDataPacket>(
-		`SELECT id, action, performed_by, details_json, created_at
-		 FROM audit_logs ORDER BY created_at DESC LIMIT ${safeLimit}`
-	);
+	const rows = await db
+		.select({
+			id: auditLogs.id,
+			action: auditLogs.action,
+			performedBy: auditLogs.performedBy,
+			detailsJson: auditLogs.detailsJson,
+			createdAt: auditLogs.createdAt
+		})
+		.from(auditLogs)
+		.orderBy(desc(auditLogs.createdAt))
+		.limit(safeLimit);
 	return {
 		success: true,
 		data: rows.map((r) => ({
 			id: Number(r.id),
 			action: String(r.action),
-			performedBy: r.performed_by ? String(r.performed_by) : null,
-			details: parseJson(r.details_json, {}),
-			createdAt: new Date(r.created_at).toISOString()
+			performedBy: r.performedBy ? String(r.performedBy) : null,
+			details: parseJson(r.detailsJson, {}),
+			createdAt: new Date(r.createdAt).toISOString()
 		}))
 	};
 }
@@ -3225,16 +3129,23 @@ export async function saveSystemConfig(
 ): Promise<EngineResult> {
 	if (!isAdminOrHR(actor)) return { success: false, error: 'Admin or HR required' };
 
-	await withTransaction(async (conn) => {
+	await withDbTransaction(async (tx) => {
 		for (const [key, val] of Object.entries(updates)) {
-			await conn.execute<ResultSetHeader>(
-				`INSERT INTO system_config (config_key, config_value, updated_by)
-				 VALUES (?, ?, ?)
-				 ON DUPLICATE KEY UPDATE config_value = VALUES(config_value), updated_by = VALUES(updated_by)`,
-				[key, String(val), actor.email]
-			);
+			await tx
+				.insert(systemConfig)
+				.values({
+					configKey: key,
+					configValue: String(val),
+					updatedBy: actor.email
+				})
+				.onDuplicateKeyUpdate({
+					set: {
+						configValue: String(val),
+						updatedBy: actor.email
+					}
+				});
 		}
-		await insertAuditLog('UPDATE_SYSTEM_CONFIG', actor.email, { keys: Object.keys(updates) }, conn);
+		await insertAuditLog('UPDATE_SYSTEM_CONFIG', actor.email, { keys: Object.keys(updates) }, tx);
 	});
 
 	return { success: true, data: await getConfigMap(), message: 'System configuration saved' };
