@@ -529,6 +529,9 @@ const {
 } = await import('../src/lib/server/leave-engine.ts');
 
 const { normalizeRole, hashPassword, verifyPassword } = await import('../src/lib/server/auth.ts');
+const { askLeaveAssistant, resetGeminiModelCacheForTest, WORKING_MODEL_TTL_MS } = await import(
+	'../src/lib/server/ai-assistant.ts'
+);
 
 // ============================================================================
 // Seed Helpers
@@ -1504,5 +1507,74 @@ describe('Leave Engine: 4-tier waterfall, approvals, amend, cancel, accrual, rol
 		);
 		assert.equal(blockedAmend.success, false);
 		assert.match(blockedAmend.error, /HR\/Admin approval/);
+	});
+
+	test('Gemini assistant discovers available models, loops on failures, and caches working model for >= 6 hours', async () => {
+		resetGeminiModelCacheForTest();
+		const emp = seedStaff({ id: 210, email: 'aiuser@agri-experience.com', name: 'AI User' });
+		const calls = [];
+		let nowMs = 1_700_000_000_000;
+
+		const mockFetch = async (url, opts) => {
+			calls.push({ url: String(url), method: opts?.method || 'GET' });
+			if (String(url).includes('/v1beta/models?key=')) {
+				return new Response(
+					JSON.stringify({
+						models: [
+							{ name: 'models/gemini-2.5-flash-lite', supportedGenerationMethods: ['generateContent'] },
+							{ name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] },
+							{ name: 'models/embedding-001', supportedGenerationMethods: ['embedContent'] }
+						]
+					}),
+					{ status: 200, headers: { 'Content-Type': 'application/json' } }
+				);
+			}
+			if (String(url).includes('gemini-2.5-flash-lite:generateContent')) {
+				return new Response('Not Found', { status: 404 });
+			}
+			if (String(url).includes('gemini-2.5-flash:generateContent')) {
+				return new Response(
+					JSON.stringify({
+						candidates: [{ content: { parts: [{ text: 'You have 21 days available.' }] } }]
+					}),
+					{ status: 200, headers: { 'Content-Type': 'application/json' } }
+				);
+			}
+			return new Response('Unavailable', { status: 503 });
+		};
+
+		// 1st call: ListModels -> tries gemini-2.5-flash-lite (404) -> loops to gemini-2.5-flash (200) -> saves for 6h
+		const res1 = await askLeaveAssistant(toSessionUser(emp), 'What is my balance?', [], {
+			fetchImpl: mockFetch,
+			now: () => nowMs,
+			skipDashboard: true,
+			apiKeyOverride: 'test-key',
+			configOverride: {}
+		});
+		assert.equal(res1.success, true);
+		assert.equal(res1.data.model, 'gemini-2.5-flash');
+		assert.equal(res1.data.answer, 'You have 21 days available.');
+
+		// Verify persisted in system_config with >= 6h expiry
+		const cfgRows = store.systemConfig;
+		const savedModel = cfgRows.find((r) => r.configKey === 'gemini_working_model');
+		const savedExp = cfgRows.find((r) => r.configKey === 'gemini_working_model_expires_at');
+		assert.equal(savedModel?.configValue, 'gemini-2.5-flash');
+		assert.ok(Number(savedExp?.configValue) >= nowMs + WORKING_MODEL_TTL_MS);
+
+		// 2nd call at +5h 59m: uses saved working model immediately without re-hitting 404 model or ListModels
+		calls.length = 0;
+		nowMs += WORKING_MODEL_TTL_MS - 60_000;
+		const res2 = await askLeaveAssistant(toSessionUser(emp), 'Still working?', [], {
+			fetchImpl: mockFetch,
+			now: () => nowMs,
+			skipDashboard: true,
+			apiKeyOverride: 'test-key',
+			configOverride: {}
+		});
+		assert.equal(res2.success, true);
+		assert.equal(res2.data.model, 'gemini-2.5-flash');
+		assert.equal(calls.length, 1);
+		assert.ok(calls[0].url.includes('gemini-2.5-flash:generateContent'));
 	});
 });
