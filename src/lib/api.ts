@@ -181,6 +181,15 @@ export interface DashboardPayload {
 	upcomingHolidays: GazettedHoliday[];
 	pendingApprovalsCount: number;
 	pendingHandoversCount: number;
+	absenceDigest?: {
+		email: string;
+		name: string;
+		department: string;
+		leaveType: string;
+		startDate: string;
+		endDate: string;
+		handoverName: string | null;
+	}[];
 	config?: Record<string, string>;
 }
 
@@ -516,6 +525,11 @@ export const api = {
 	// System Admin
 	triggerMonthlyAccrual: () =>
 		apiFetch<{ processedCount?: number; message?: string }>('/api/admin/accrual', { method: 'POST' }),
+	triggerDailyHeartbeat: () =>
+		apiFetch<{ date: string; awayTodayCount: number; expiredBfwUpdated: number; message: string }>(
+			'/api/admin/heartbeat',
+			{ method: 'POST' }
+		),
 	triggerYearEndRollover: (targetYear: number) =>
 		apiFetch<{ processedCount?: number; message?: string }>('/api/admin/year-end', {
 			method: 'POST',

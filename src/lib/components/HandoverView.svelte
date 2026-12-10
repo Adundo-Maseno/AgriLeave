@@ -7,6 +7,7 @@
 
 	let handovers = $state<LeaveApplication[]>([]);
 	let claims = $state<CompensationClaim[]>([]);
+	let pendingTeamClaims = $state<CompensationClaim[]>([]);
 	let loading = $state(true);
 
 	let dateWorked = $state('');
@@ -25,9 +26,17 @@
 	async function loadData() {
 		loading = true;
 		try {
-			const [h, c] = await Promise.all([api.getHandovers(), api.getCompensationClaims()]);
+			const canReviewClaims = ['supervisor', 'hr', 'admin'].includes(
+				(appState.bootstrap?.user?.role || '').toLowerCase()
+			);
+			const [h, mine, pending] = await Promise.all([
+				api.getHandovers(),
+				api.getCompensationClaims('mine'),
+				canReviewClaims ? api.getCompensationClaims('pending') : Promise.resolve([])
+			]);
 			handovers = h;
-			claims = c;
+			claims = mine;
+			pendingTeamClaims = pending.filter((c) => c.email !== appState.bootstrap?.user?.email);
 		} catch {
 			// handled by apiFetch
 		} finally {
@@ -300,12 +309,74 @@
 				</form>
 			</section>
 
+			{#if isSupervisorOrAbove}
+				<section
+					aria-labelledby="team-toil-claims-heading"
+					class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden"
+				>
+					<div class="shade-card-blue px-6 py-4 border-b border-slate-200/70 flex items-center justify-between gap-3">
+						<div class="flex items-center gap-2.5">
+							<span class="text-[#0b5f9e] bg-transparent shrink-0" aria-hidden="true">
+								<i class="fa-solid fa-user-check text-sm"></i>
+							</span>
+							<h3 id="team-toil-claims-heading" class="text-sm font-bold text-slate-900 text-balance">
+								Team Pending TOIL Claims
+							</h3>
+						</div>
+						<span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200/80 text-[11px] font-bold text-slate-700 tabular-nums">
+							{pendingTeamClaims.length}
+						</span>
+					</div>
+					{#if pendingTeamClaims.length === 0}
+						<div class="p-8 text-center text-xs text-slate-600">No pending team TOIL claims awaiting review.</div>
+					{:else}
+						<div class="divide-y divide-slate-200/60 max-h-96 overflow-y-auto">
+							{#each pendingTeamClaims as c (c.claimId)}
+								<article class="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs hover:bg-slate-50/50 transition-[background-color] duration-150 ease-out">
+									<div class="space-y-1 min-w-0">
+										<p class="font-semibold text-slate-900 tabular-nums">
+											{c.name}
+											{#if c.department}
+												<span class="font-medium text-slate-600">({c.department})</span>
+											{/if}
+											<span class="text-slate-400 mx-1" aria-hidden="true">•</span>
+											{formatDate(c.dateWorked)}
+											<span class="text-[#0b5f9e] font-bold ml-1">({formatDays(c.daysEarned)}d)</span>
+										</p>
+										<p class="text-slate-600 text-pretty line-clamp-2">{c.reason}</p>
+									</div>
+									<div class="flex items-center gap-2 shrink-0">
+										<span class="px-2.5 py-0.5 rounded-full font-semibold border {statusBadgeClass(c.status)}">
+											{c.status}
+										</span>
+										<button
+											type="button"
+											onclick={() => decideClaim(c.claimId, 'Approved')}
+											class="min-h-[44px] px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+										>
+											Approve
+										</button>
+										<button
+											type="button"
+											onclick={() => decideClaim(c.claimId, 'Declined')}
+											class="min-h-[44px] px-3.5 py-2 rounded-lg bg-rose-700 hover:bg-rose-800 text-white font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
+										>
+											Decline
+										</button>
+									</div>
+								</article>
+							{/each}
+						</div>
+					{/if}
+				</section>
+			{/if}
+
 			<section
 				aria-labelledby="toil-claims-heading"
 				class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden"
 			>
 				<div class="shade-card-slate px-6 py-4 border-b border-slate-200/70 flex items-center justify-between">
-					<h3 id="toil-claims-heading" class="text-sm font-bold text-slate-900 text-balance">TOIL Claims</h3>
+					<h3 id="toil-claims-heading" class="text-sm font-bold text-slate-900 text-balance">My TOIL Claims</h3>
 					<span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200/80 text-[11px] font-bold text-slate-700 tabular-nums">
 						{claims.length}
 					</span>

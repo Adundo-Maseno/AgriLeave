@@ -275,6 +275,20 @@
 									<p class="text-xs text-slate-700 bg-slate-50/90 px-3.5 py-2.5 rounded-xl border border-slate-200/70 text-pretty">
 										"{app.reason}"
 									</p>
+									{#if app.attachmentUrl}
+										<div>
+											<a
+												href={app.attachmentUrl}
+												target="_blank"
+												rel="noopener noreferrer"
+												class="min-h-[44px] px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-emerald-800 hover:text-emerald-900 text-xs font-semibold inline-flex items-center gap-2 transition-[background-color,color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+											>
+												<i class="fa-solid fa-paperclip bg-transparent text-emerald-700 shrink-0" aria-hidden="true"></i>
+												<span>View Supporting Document</span>
+												<i class="fa-solid fa-arrow-up-right-from-square text-[10px] bg-transparent text-slate-500 shrink-0" aria-hidden="true"></i>
+											</a>
+										</div>
+									{/if}
 								</div>
 							</div>
 

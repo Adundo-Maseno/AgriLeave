@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { api, type GazettedHoliday, type LeaveApplication, type LeaveBalances } from '$lib/api';
+	import { api, type DashboardPayload, type GazettedHoliday, type LeaveApplication, type LeaveBalances } from '$lib/api';
 	import { appState, setActiveView } from '$lib/nav.svelte';
 	import { formatDate, formatDays, statusBadgeClass } from '$lib/format';
 
@@ -8,6 +8,7 @@
 	let balances = $state<LeaveBalances | null>(null);
 	let recentApplications = $state<LeaveApplication[]>([]);
 	let upcomingHolidays = $state<GazettedHoliday[]>([]);
+	let absenceDigest = $state<NonNullable<DashboardPayload['absenceDigest']>>([]);
 
 	const user = $derived(appState.bootstrap?.user);
 	const isSupervisorOrAbove = $derived(
@@ -49,12 +50,14 @@
 			balances = data.balances;
 			recentApplications = data.recentApplications ?? [];
 			upcomingHolidays = data.upcomingHolidays ?? [];
+			absenceDigest = data.absenceDigest ?? [];
 			if (appState.bootstrap) {
 				appState.bootstrap.dashboard = data;
 			}
 		} catch {
 			balances = appState.bootstrap?.dashboard?.balances ?? null;
 			upcomingHolidays = appState.bootstrap?.holidays ?? [];
+			absenceDigest = appState.bootstrap?.dashboard?.absenceDigest ?? [];
 		} finally {
 			loading = false;
 		}
@@ -65,6 +68,7 @@
 			balances = appState.bootstrap.dashboard.balances;
 			recentApplications = appState.bootstrap.dashboard.recentApplications ?? [];
 			upcomingHolidays = appState.bootstrap.dashboard.upcomingHolidays ?? [];
+			absenceDigest = appState.bootstrap.dashboard.absenceDigest ?? [];
 		}
 		loadDashboard();
 	});
@@ -152,6 +156,35 @@
 				<i class="fa-solid fa-user-check" aria-hidden="true"></i>
 				<span>Review Team Approvals</span>
 				<i class="fa-solid fa-arrow-right text-[11px]" aria-hidden="true"></i>
+			</button>
+		</aside>
+	{/if}
+
+	{#if (balances?.broughtForward?.available ?? 0) > 0 && !balances?.broughtForward?.isExpired && balances?.broughtForward?.expiryDate}
+		<aside
+			class="bg-white shade-card-amber border border-amber-200/80 rounded-2xl p-4 sm:px-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5"
+			role="status"
+		>
+			<div class="flex items-center gap-3.5">
+				<span class="w-9 h-9 rounded-full bg-transparent ring-1 ring-amber-300/80 text-amber-800 flex items-center justify-center shrink-0">
+					<i class="fa-solid fa-hourglass-half text-sm" aria-hidden="true"></i>
+				</span>
+				<div>
+					<p class="text-sm font-bold text-amber-950">
+						Easter Brought-Forward Expiry Notice
+					</p>
+					<p class="text-xs text-amber-900 tabular-nums">
+						<strong>{formatDays(balances.broughtForward.available)}</strong> brought-forward {balances.broughtForward.available === 1 ? 'day' : 'days'} at risk — expires on <strong>{formatDate(balances.broughtForward.expiryDate)}</strong>.
+					</p>
+				</div>
+			</div>
+			<button
+				type="button"
+				onclick={() => setActiveView('apply')}
+				class="min-h-[44px] px-4 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 active:scale-[0.98] text-white text-xs font-semibold shadow-xs transition-[background-color,transform] duration-150 ease-out inline-flex items-center gap-2 shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
+			>
+				<i class="fa-solid fa-calendar-plus" aria-hidden="true"></i>
+				<span>Use Brought-Forward Days</span>
 			</button>
 		</aside>
 	{/if}
@@ -384,7 +417,53 @@
 			{/if}
 		</section>
 
-		<aside aria-label="Kenya Gazetted Holidays" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden flex flex-col">
+		<div class="space-y-6">
+			<section aria-labelledby="absence-digest-heading" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden flex flex-col">
+				<header class="px-6 py-4 shade-card-blue border-b border-slate-200/70 flex items-center justify-between gap-3">
+					<div class="flex items-center gap-2.5 min-w-0">
+						<span class="text-[#0b5f9e] bg-transparent shrink-0" aria-hidden="true">
+							<i class="fa-solid fa-users-slash text-sm"></i>
+						</span>
+						<h2 id="absence-digest-heading" class="text-sm font-bold text-slate-900 truncate">
+							Who's Away Today
+						</h2>
+					</div>
+					<span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200/80 text-[11px] font-bold text-slate-700 tabular-nums shrink-0">
+						{absenceDigest.length}
+					</span>
+				</header>
+
+				<div class="divide-y divide-slate-100 max-h-72 overflow-y-auto">
+					{#if absenceDigest.length === 0}
+						<div class="p-6 text-center text-xs text-slate-600">
+							Everyone is in today — no approved staff absences.
+						</div>
+					{:else}
+						{#each absenceDigest as away (away.email)}
+							<article class="px-5 py-3.5 space-y-1 hover:bg-slate-50/60 transition-colors duration-150">
+								<div class="flex items-start justify-between gap-2">
+									<p class="text-sm font-semibold text-slate-900 truncate">
+										{away.name}
+										<span class="text-xs font-medium text-slate-600">({away.department})</span>
+									</p>
+									<span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-sky-50 text-[#0b5f9e] border border-sky-200/80 shrink-0">
+										{away.leaveType}
+									</span>
+								</div>
+								<p class="text-xs text-slate-600 tabular-nums">
+									Ends {formatDate(away.endDate)}
+									{#if away.handoverName}
+										<span class="text-slate-400 mx-1" aria-hidden="true">•</span>
+										Cover: <strong class="text-slate-800">{away.handoverName}</strong>
+									{/if}
+								</p>
+							</article>
+						{/each}
+					{/if}
+				</div>
+			</section>
+
+			<aside aria-label="Kenya Gazetted Holidays" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden flex flex-col">
 			<header class="px-6 py-4 border-b border-slate-200/70 flex items-center justify-between gap-3 bg-[#0d1914] text-white">
 				<div class="flex items-center gap-3 min-w-0">
 					<span class="w-8 h-8 rounded-full bg-transparent ring-1 ring-emerald-400/35 text-emerald-300 flex items-center justify-center shrink-0">
@@ -427,6 +506,7 @@
 					{/each}
 				{/if}
 			</div>
-		</aside>
+			</aside>
+		</div>
 	</div>
 </section>

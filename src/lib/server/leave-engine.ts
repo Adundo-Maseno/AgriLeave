@@ -491,6 +491,48 @@ export async function getBootstrapData(user: SessionUser) {
 	};
 }
 
+export interface AbsenceDigestEntry {
+	email: string;
+	name: string;
+	department: string;
+	leaveType: string;
+	startDate: string;
+	endDate: string;
+	handoverName: string | null;
+}
+
+async function getTodayAbsenceDigest(todayStr: string): Promise<AbsenceDigestEntry[]> {
+	const rows = await db
+		.select({
+			email: leaveApplications.email,
+			name: leaveApplications.name,
+			department: leaveApplications.department,
+			leaveType: leaveApplications.leaveType,
+			startDate: leaveApplications.startDate,
+			endDate: leaveApplications.endDate,
+			handoverName: leaveApplications.handoverName
+		})
+		.from(leaveApplications)
+		.where(
+			and(
+				eq(leaveApplications.status, 'Approved'),
+				lte(leaveApplications.startDate, todayStr),
+				gte(leaveApplications.endDate, todayStr)
+			)
+		)
+		.orderBy(asc(leaveApplications.name));
+
+	return rows.map((r) => ({
+		email: String(r.email),
+		name: String(r.name),
+		department: String(r.department),
+		leaveType: String(r.leaveType),
+		startDate: formatLocalDate(r.startDate),
+		endDate: formatLocalDate(r.endDate),
+		handoverName: r.handoverName ? String(r.handoverName) : null
+	}));
+}
+
 export async function getDashboardData(user: SessionUser): Promise<EngineResult> {
 	const staffRows = await db
 		.select()
@@ -519,7 +561,11 @@ export async function getDashboardData(user: SessionUser): Promise<EngineResult>
 		pendingApprovalsCount = Array.isArray(pendingList.data) ? pendingList.data.length : 0;
 	}
 
-	const handoverRequests = await getMyHandoverRequests(user);
+	const todayStr = formatLocalDate(new Date());
+	const [handoverRequests, absenceDigest] = await Promise.all([
+		getMyHandoverRequests(user),
+		getTodayAbsenceDigest(todayStr)
+	]);
 	const holidayItems = Array.isArray(upcomingHolidaysRes.data) ? upcomingHolidaysRes.data : [];
 	const handoverItems = Array.isArray(handoverRequests.data)
 		? (handoverRequests.data as Array<{ handoverStatus: string }>)
@@ -534,6 +580,7 @@ export async function getDashboardData(user: SessionUser): Promise<EngineResult>
 			upcomingHolidays: holidayItems.slice(0, 8),
 			pendingApprovalsCount,
 			pendingHandoversCount: handoverItems.filter((h) => h.handoverStatus === 'Pending').length,
+			absenceDigest,
 			config: cfg
 		}
 	};
@@ -2653,7 +2700,7 @@ export async function getGazettedHolidays(): Promise<EngineResult> {
 
 export async function addGazettedHoliday(
 	actor: SessionUser,
-	payload: { name: string; date: string; description?: string }
+	payload: { name: string; date: string; description?: string; isRecurring?: boolean }
 ): Promise<EngineResult> {
 	if (!isAdminOrHR(actor)) {
 		return { success: false, error: 'Only HR or System Administrators can gazette public holidays' };
@@ -2672,19 +2719,21 @@ export async function addGazettedHoliday(
 		return { success: false, error: `A public holiday is already registered for ${date}: "${existing[0].name}"` };
 	}
 
+	const isRecurring = Boolean(payload.isRecurring);
 	const holidayId = `HOL-${Date.now()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
 	await db.insert(gazettedHolidays).values({
 		holidayId,
 		name,
 		holidayDate: date,
 		description: payload.description?.trim() || null,
+		isRecurring,
 		addedBy: actor.email
 	});
 
-	await insertAuditLog('ADD_GAZETTED_HOLIDAY', actor.email, { holidayId, name, date });
+	await insertAuditLog('ADD_GAZETTED_HOLIDAY', actor.email, { holidayId, name, date, isRecurring });
 	return {
 		success: true,
-		data: { id: holidayId, name, date, description: payload.description || null, isCustom: true },
+		data: { id: holidayId, name, date, description: payload.description || null, isRecurring, isCustom: true },
 		message: 'Gazetted public holiday added successfully'
 	};
 }
@@ -3046,6 +3095,53 @@ export async function processYearEndRollover(
 			message: `Year-end rollover (${sourceYear} -> ${targetYear}) completed for ${processedCount} staff`
 		};
 	});
+}
+
+export async function triggerDailyHeartbeat(actorEmail = 'system'): Promise<EngineResult> {
+	const today = parseLocalDate(new Date())!;
+	const todayStr = formatLocalDate(today);
+
+	const expiredBfwUpdated = await withDbTransaction(async (tx) => {
+		const activeStaff = await tx
+			.select()
+			.from(staffTable)
+			.where(and(eq(staffTable.active, true), eq(staffTable.bfwIsExpired, false)))
+			.for('update');
+
+		let updatedCount = 0;
+		for (const staff of activeStaff) {
+			if (Number(staff.bfwDays || 0) <= 0) continue;
+			const easter = getEasterExpiryDateForStaff(staff);
+			if (today > easter) {
+				await tx
+					.update(staffTable)
+					.set({ bfwIsExpired: true })
+					.where(eq(staffTable.id, staff.id));
+				updatedCount++;
+			}
+		}
+		return updatedCount;
+	});
+
+	const absenceDigest = await getTodayAbsenceDigest(todayStr);
+	const message = `Daily heartbeat completed for ${todayStr}: ${absenceDigest.length} staff away today, ${expiredBfwUpdated} expired BFW balance(s) updated.`;
+
+	await insertAuditLog('DAILY_HEARTBEAT', actorEmail, {
+		date: todayStr,
+		awayTodayCount: absenceDigest.length,
+		expiredBfwUpdated
+	});
+
+	return {
+		success: true,
+		data: {
+			date: todayStr,
+			awayTodayCount: absenceDigest.length,
+			expiredBfwUpdated,
+			message
+		},
+		message
+	};
 }
 
 export async function getHRDashboard(user: SessionUser): Promise<EngineResult> {

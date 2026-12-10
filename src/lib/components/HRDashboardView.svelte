@@ -28,6 +28,95 @@
 	>([]);
 	let activeTab = $state<'queue' | 'wallchart' | 'liability'>('queue');
 
+	const DAY_MS = 86_400_000;
+
+	function parseUtcDayMs(dateStr: string): number {
+		const iso = (dateStr || '').slice(0, 10);
+		const ms = Date.parse(`${iso}T00:00:00Z`);
+		return Number.isNaN(ms) ? 0 : ms;
+	}
+
+	const wallchartData = $derived.by(() => {
+		if (upcomingApproved.length === 0) {
+			return {
+				windowStart: '',
+				midDate: '',
+				windowEnd: '',
+				groups: [] as {
+					department: string;
+					maxConcurrent: number;
+					items: {
+						app: LeaveApplication;
+						leftPct: number;
+						widthPct: number;
+					}[];
+				}[]
+			};
+		}
+
+		let minMs = Infinity;
+		let maxMs = -Infinity;
+		const parsed = upcomingApproved.map((app) => {
+			const s = parseUtcDayMs(app.startDate);
+			const e = Math.max(parseUtcDayMs(app.endDate), s);
+			if (s > 0 && s < minMs) minMs = s;
+			if (e > 0 && e > maxMs) maxMs = e;
+			return { app, s, e };
+		});
+
+		if (!Number.isFinite(minMs) || !Number.isFinite(maxMs)) {
+			minMs = Date.now();
+			maxMs = minMs;
+		}
+
+		const spanMs = Math.max(maxMs - minMs + DAY_MS, DAY_MS);
+		const windowStart = new Date(minMs).toISOString().slice(0, 10);
+		const windowEnd = new Date(maxMs).toISOString().slice(0, 10);
+		const midDate =
+			maxMs - minMs >= 2 * DAY_MS
+				? new Date(Math.round((minMs + maxMs) / 2)).toISOString().slice(0, 10)
+				: '';
+
+		const byDept = new Map<string, { app: LeaveApplication; s: number; e: number }[]>();
+		for (const entry of parsed) {
+			const dept = entry.app.department || 'Unassigned';
+			const list = byDept.get(dept);
+			if (list) list.push(entry);
+			else byDept.set(dept, [entry]);
+		}
+
+		const groups = Array.from(byDept.entries())
+			.sort(([a], [b]) => a.localeCompare(b))
+			.map(([department, entries]) => {
+				entries.sort((a, b) => a.s - b.s || a.e - b.e);
+
+				const events: { t: number; delta: number }[] = [];
+				for (const entry of entries) {
+					events.push({ t: entry.s, delta: 1 });
+					events.push({ t: entry.e + DAY_MS, delta: -1 });
+				}
+				events.sort((a, b) => a.t - b.t || a.delta - b.delta);
+
+				let active = 0;
+				let maxConcurrent = 0;
+				for (const ev of events) {
+					active += ev.delta;
+					if (active > maxConcurrent) maxConcurrent = active;
+				}
+
+				const items = entries.map(({ app, s, e }) => {
+					const leftPct = ((s - minMs) / spanMs) * 100;
+					const rawWidthPct = ((e - s + DAY_MS) / spanMs) * 100;
+					const widthPct = Math.max(Math.min(rawWidthPct, 100 - leftPct), 4);
+					return { app, leftPct, widthPct };
+				});
+
+				return { department, maxConcurrent, items };
+			});
+
+		return { windowStart, midDate, windowEnd, groups };
+	});
+
 	async function loadHR() {
 		loading = true;
 		try {
@@ -203,6 +292,20 @@
 									<span class="text-slate-600 font-medium">({formatDays(app.duration)} d)</span>
 								</p>
 								<p class="text-xs text-slate-600 text-pretty">{app.reason}</p>
+								{#if app.attachmentUrl}
+									<div class="pt-0.5">
+										<a
+											href={app.attachmentUrl}
+											target="_blank"
+											rel="noopener noreferrer"
+											class="min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-emerald-800 hover:text-emerald-900 text-xs font-semibold inline-flex items-center gap-2 transition-[background-color,color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+										>
+											<i class="fa-solid fa-paperclip bg-transparent text-emerald-700 shrink-0" aria-hidden="true"></i>
+											<span>View Supporting Document</span>
+											<i class="fa-solid fa-arrow-up-right-from-square text-[10px] bg-transparent text-slate-500 shrink-0" aria-hidden="true"></i>
+										</a>
+									</div>
+								{/if}
 							</div>
 							<div class="flex items-center gap-2 shrink-0">
 								<button
@@ -242,20 +345,97 @@
 					{#if upcomingApproved.length === 0}
 						<p class="text-xs text-slate-600 py-8 text-center">No upcoming approved leaves.</p>
 					{:else}
-						<div class="space-y-2.5">
-							{#each upcomingApproved as item (item.id)}
-								<article class="p-3.5 rounded-xl border border-slate-200/80 bg-slate-50/40 hover:bg-slate-50/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs transition-[background-color] duration-150 ease-out">
-									<div class="min-w-0">
-										<p class="font-bold text-slate-900">
-											{item.name} <span class="font-medium text-slate-600">({item.department})</span>
-										</p>
-										<p class="text-slate-600 mt-0.5 tabular-nums">{item.leaveType} • {formatDays(item.duration)} day(s)</p>
-									</div>
-									<span class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200/80 font-semibold tabular-nums w-fit shrink-0">
-										{formatDate(item.startDate)} → {formatDate(item.endDate)}
+						<div class="space-y-6">
+							<!-- Visual Team Leave Wallchart (Grouped by Department + Timeline Pill View) -->
+							<div class="space-y-4">
+								<div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+									<span>Department Timeline ({wallchartData.groups.length} {wallchartData.groups.length === 1 ? 'dept' : 'depts'})</span>
+									<span class="tabular-nums text-slate-700">
+										{formatDate(wallchartData.windowStart)}
+										{#if wallchartData.midDate}
+											<span class="text-slate-300 mx-1.5" aria-hidden="true">•</span>
+											{formatDate(wallchartData.midDate)}
+										{/if}
+										{#if wallchartData.windowEnd !== wallchartData.windowStart}
+											<span class="text-slate-300 mx-1.5" aria-hidden="true">•</span>
+											{formatDate(wallchartData.windowEnd)}
+										{/if}
 									</span>
-								</article>
-							{/each}
+								</div>
+
+								{#each wallchartData.groups as group (group.department)}
+									<div class="rounded-xl border border-slate-200/80 bg-slate-50/40 overflow-hidden">
+										<div class="px-4 py-2.5 bg-slate-100/70 border-b border-slate-200/70 flex flex-wrap items-center justify-between gap-2">
+											<div class="flex items-center gap-2">
+												<span class="text-xs font-bold text-slate-900">{group.department}</span>
+												<span class="px-2 py-0.5 rounded-full bg-white border border-slate-200/80 text-[11px] font-semibold text-slate-700 tabular-nums">
+													{group.items.length} {group.items.length === 1 ? 'leave' : 'leaves'}
+												</span>
+											</div>
+											{#if group.maxConcurrent > 1}
+												<span class="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-300/80 text-amber-900 text-[11px] font-semibold tabular-nums inline-flex items-center gap-1.5">
+													<i class="fa-solid fa-triangle-exclamation text-amber-700 bg-transparent text-[10px]" aria-hidden="true"></i>
+													<span>Up to {group.maxConcurrent} concurrent</span>
+												</span>
+											{:else}
+												<span class="text-[11px] font-medium text-emerald-800">No overlap</span>
+											{/if}
+										</div>
+
+										<div class="divide-y divide-slate-200/60">
+											{#each group.items as entry (entry.app.id)}
+												<div class="px-4 py-3 grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-4 items-center text-xs">
+													<div class="md:col-span-5 min-w-0">
+														<div class="font-semibold text-slate-900 truncate">{entry.app.name}</div>
+														<div class="text-[11px] text-slate-600 tabular-nums">
+															{entry.app.leaveType} • {formatDays(entry.app.duration)} d
+														</div>
+													</div>
+													<div class="md:col-span-7 space-y-1">
+														<div
+															class="relative h-6 rounded-lg bg-slate-200/60 border border-slate-200/80 overflow-hidden"
+															aria-label="{entry.app.name}: {formatDate(entry.app.startDate)} to {formatDate(entry.app.endDate)}"
+														>
+															<div
+																class="absolute top-0.5 bottom-0.5 rounded-md bg-emerald-700 text-white text-[10px] font-semibold px-2 flex items-center justify-center truncate tabular-nums shadow-2xs"
+																style="left: {entry.leftPct}%; width: {entry.widthPct}%;"
+																title="{entry.app.name}: {formatDate(entry.app.startDate)} → {formatDate(entry.app.endDate)} ({formatDays(entry.app.duration)} d)"
+															>
+																<span class="truncate">{formatDays(entry.app.duration)}d</span>
+															</div>
+														</div>
+														<div class="flex items-center justify-between text-[11px] text-slate-600 tabular-nums">
+															<span>{formatDate(entry.app.startDate)} → {formatDate(entry.app.endDate)}</span>
+														</div>
+													</div>
+												</div>
+											{/each}
+										</div>
+									</div>
+								{/each}
+							</div>
+
+							<!-- Compact Chronological List -->
+							<div class="pt-2 border-t border-slate-200/70">
+								<h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-2.5">
+									Chronological Schedule
+								</h3>
+								<div class="space-y-2">
+									{#each upcomingApproved as item (item.id)}
+										<article class="p-3.5 rounded-xl border border-slate-200/80 bg-slate-50/40 hover:bg-slate-50/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs transition-[background-color] duration-150 ease-out">
+											<div class="min-w-0">
+												<p class="font-bold text-slate-900">
+													{item.name} <span class="font-medium text-slate-600">({item.department})</span>
+												</p>
+												<p class="text-slate-600 mt-0.5 tabular-nums">{item.leaveType} • {formatDays(item.duration)} day(s)</p>
+											</div>
+											<span class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200/80 font-semibold tabular-nums w-fit shrink-0">
+												{formatDate(item.startDate)} → {formatDate(item.endDate)}
+											</span>
+										</article>
+									{/each}
+								</div>
+							</div>
 						</div>
 					{/if}
 				</div>

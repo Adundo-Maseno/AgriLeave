@@ -8,6 +8,13 @@
 	let loading = $state(true);
 
 	let runningAccrual = $state(false);
+	let runningHeartbeat = $state(false);
+	let heartbeatResult = $state<{
+		date: string;
+		awayTodayCount: number;
+		expiredBfwUpdated: number;
+		message: string;
+	} | null>(null);
 	let rolloverYear = $state(new Date().getFullYear() + 1);
 	let runningRollover = $state(false);
 	let staffJsonPayload = $state<unknown>(null);
@@ -36,7 +43,38 @@
 
 	let config = $state<Record<string, string>>({});
 	let savingConfig = $state(false);
+	let newConfigKey = $state('');
+	let newConfigValue = $state('');
 	let auditLogs = $state<{ id: number; action: string; performedBy: string | null; details: unknown; createdAt: string }[]>([]);
+
+	const FEATURE_TOGGLES = [
+		{ key: 'feature_ai_assistant', label: 'AI Leave Assistant' },
+		{ key: 'feature_calendar_sync', label: 'Google Calendar Sync' },
+		{ key: 'feature_vacation_responder', label: 'Vacation Responder' },
+		{ key: 'feature_multi_tier_approval', label: 'Multi-Tier Approval (Supervisor + HR)' },
+		{ key: 'feature_blackout_periods', label: 'Blackout Periods' },
+		{ key: 'feature_minimum_staffing', label: 'Minimum Staffing Checks' },
+		{ key: 'feature_hourly_leave', label: 'Hourly Leave Mode' },
+		{ key: 'feature_handover_tasks', label: 'Handover Task Checklists' },
+		{ key: 'feature_compensation_leave', label: 'Compensation (TOIL) Claims' }
+	] as const;
+
+	const ALERT_TOGGLES = [
+		{ key: 'alert_applicant_status', label: 'Applicant Status Updates' },
+		{ key: 'alert_supervisor_submission', label: 'Supervisor Submission Alerts' },
+		{ key: 'alert_hr_escalation', label: 'HR Escalation Alerts' },
+		{ key: 'alert_handover_assignment', label: 'Handover Assignment Alerts' },
+		{ key: 'alert_easter_forfeiture', label: 'Easter Forfeiture Warnings' }
+	] as const;
+
+	const GOVERNANCE_TOGGLE_KEYS = new Set<string>([
+		...FEATURE_TOGGLES.map((t) => t.key),
+		...ALERT_TOGGLES.map((t) => t.key)
+	]);
+
+	const generalConfigKeys = $derived(
+		Object.keys(config).filter((k) => !GOVERNANCE_TOGGLE_KEYS.has(k))
+	);
 	let health = $state<SystemHealth | null>(null);
 	let checkingHealth = $state(false);
 
@@ -85,6 +123,22 @@
 			notifyError(err instanceof ApiError ? err.message : 'Accrual failed.');
 		} finally {
 			runningAccrual = false;
+		}
+	}
+
+	async function runHeartbeat() {
+		runningHeartbeat = true;
+		try {
+			const res = await api.triggerDailyHeartbeat();
+			heartbeatResult = res;
+			notifySuccess(
+				res.message ||
+					`Daily heartbeat complete: ${res.awayTodayCount} away today, ${res.expiredBfwUpdated} expired BFW updated.`
+			);
+		} catch (err) {
+			notifyError(err instanceof ApiError ? err.message : 'Daily heartbeat failed.');
+		} finally {
+			runningHeartbeat = false;
 		}
 	}
 
@@ -239,6 +293,51 @@
 			savingConfig = false;
 		}
 	}
+
+	function toggleConfigFlag(key: string, checked: boolean) {
+		config = { ...config, [key]: checked ? 'true' : 'false' };
+	}
+
+	async function addConfigKey(e: SubmitEvent) {
+		e.preventDefault();
+		const key = newConfigKey.trim();
+		if (!key) {
+			notifyError('Config key name is required.');
+			return;
+		}
+		const updated = { ...config, [key]: newConfigValue };
+		config = updated;
+		savingConfig = true;
+		try {
+			await api.saveSystemConfig(updated);
+			notifySuccess(`Added configuration key "${key}".`);
+			newConfigKey = '';
+			newConfigValue = '';
+		} catch (err) {
+			notifyError(err instanceof ApiError ? err.message : 'Failed to add configuration key.');
+		} finally {
+			savingConfig = false;
+		}
+	}
+
+	function formatAuditDetails(details: unknown): string | null {
+		if (details === null || details === undefined || details === '') return null;
+		if (typeof details === 'string') {
+			const trimmed = details.trim();
+			if (!trimmed) return null;
+			try {
+				const parsed = JSON.parse(trimmed);
+				return JSON.stringify(parsed, null, 2);
+			} catch {
+				return trimmed;
+			}
+		}
+		try {
+			return JSON.stringify(details, null, 2);
+		} catch {
+			return String(details);
+		}
+	}
 </script>
 
 <div class="space-y-6 animate-fade-in">
@@ -358,6 +457,57 @@
 						{runningRollover ? 'Running Rollover...' : 'Run Year-End Rollover'}
 					</button>
 				</div>
+			</section>
+
+			<!-- Daily Heartbeat -->
+			<section
+				aria-labelledby="heartbeat-heading"
+				class="md:col-span-2 bg-white shade-card-slate rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4"
+			>
+				<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+					<div class="flex items-start gap-2.5">
+						<span class="mt-0.5 bg-transparent text-emerald-700 shrink-0" aria-hidden="true">
+							<i class="fa-solid fa-wave-square text-base"></i>
+						</span>
+						<div>
+							<h2 id="heartbeat-heading" class="text-base font-bold text-slate-900 text-balance">
+								Daily Heartbeat
+							</h2>
+							<p class="text-xs text-slate-600 mt-0.5 text-pretty">
+								Computes today's absence digest and expires past-due Easter brought-forward leave balances.
+							</p>
+						</div>
+					</div>
+					<button
+						type="button"
+						disabled={runningHeartbeat}
+						onclick={runHeartbeat}
+						class="min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-2 shrink-0 transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+					>
+						<i class="fa-solid {runningHeartbeat ? 'fa-circle-notch fa-spin' : 'fa-play'}" aria-hidden="true"></i>
+						<span>{runningHeartbeat ? 'Running Heartbeat...' : 'Run Daily Heartbeat'}</span>
+					</button>
+				</div>
+
+				{#if heartbeatResult}
+					<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+						<div class="p-3.5 rounded-xl border border-slate-200/80 bg-slate-50/70">
+							<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 block">Run Date</span>
+							<div class="mt-1 font-bold text-slate-900 tabular-nums">{heartbeatResult.date}</div>
+						</div>
+						<div class="p-3.5 rounded-xl border border-sky-200/80 bg-sky-50/50">
+							<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 block">Away Today</span>
+							<div class="mt-1 text-base font-extrabold text-[#0b5f9e] tabular-nums">{heartbeatResult.awayTodayCount}</div>
+						</div>
+						<div class="p-3.5 rounded-xl border border-amber-200/80 bg-amber-50/50">
+							<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 block">Expired BFW Updated</span>
+							<div class="mt-1 text-base font-extrabold text-amber-800 tabular-nums">{heartbeatResult.expiredBfwUpdated}</div>
+						</div>
+					</div>
+					{#if heartbeatResult.message}
+						<p class="text-xs text-slate-600 text-pretty">{heartbeatResult.message}</p>
+					{/if}
+				{/if}
 			</section>
 
 			<!-- System Diagnostics -->
@@ -716,35 +866,142 @@
 			</section>
 		</div>
 	{:else if activeTab === 'config'}
-		<section aria-labelledby="sys-config-heading" class="bg-white shade-card-slate rounded-2xl border border-slate-200/80 p-6 shadow-xs max-w-2xl">
-			<form onsubmit={saveConfig} class="space-y-4">
-				<h2 id="sys-config-heading" class="text-sm font-bold text-slate-900 text-balance">System Configuration</h2>
-				{#if Object.keys(config).length === 0}
-					<p class="text-xs text-slate-600">No configurable keys returned.</p>
-				{:else}
-					<div class="space-y-3.5">
-						{#each Object.keys(config) as key}
-							<div>
-								<label for={`cfg-${key}`} class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">{key}</label>
-								<input
-									id={`cfg-${key}`}
-									type="text"
-									bind:value={config[key]}
-									class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-sm text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
-								/>
+		<div class="space-y-6 max-w-4xl">
+			<form onsubmit={saveConfig} class="space-y-6">
+				<!-- Governance Feature & Email Alert Toggles -->
+				<section aria-labelledby="governance-toggles-heading" class="bg-white shade-card-emerald rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-5">
+					<div class="flex items-start gap-2.5">
+						<span class="mt-0.5 bg-transparent text-emerald-700 shrink-0" aria-hidden="true">
+							<i class="fa-solid fa-toggle-on text-base"></i>
+						</span>
+						<div>
+							<h2 id="governance-toggles-heading" class="text-sm font-bold text-slate-900 text-balance">
+								Governance Feature &amp; Email Alert Toggles
+							</h2>
+							<p class="text-xs text-slate-600 mt-0.5 text-pretty">
+								Enable or disable platform capabilities and automated email notifications.
+							</p>
+						</div>
+					</div>
+
+					<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+						<div class="space-y-2.5">
+							<h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Feature Flags</h3>
+							<div class="space-y-2">
+								{#each FEATURE_TOGGLES as toggle (toggle.key)}
+									<label class="flex items-center justify-between gap-3 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-slate-100/70 cursor-pointer transition-[background-color] duration-150 ease-out">
+										<span class="min-w-0">
+											<span class="block text-xs font-semibold text-slate-900">{toggle.label}</span>
+											<span class="block text-[11px] font-mono text-slate-600">{toggle.key}</span>
+										</span>
+										<input
+											type="checkbox"
+											checked={config[toggle.key] === 'true'}
+											onchange={(e) => toggleConfigFlag(toggle.key, e.currentTarget.checked)}
+											class="w-4 h-4 rounded border-slate-300 text-emerald-700 shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+										/>
+									</label>
+								{/each}
 							</div>
-						{/each}
+						</div>
+
+						<div class="space-y-2.5">
+							<h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Email Alert Toggles</h3>
+							<div class="space-y-2">
+								{#each ALERT_TOGGLES as toggle (toggle.key)}
+									<label class="flex items-center justify-between gap-3 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-slate-100/70 cursor-pointer transition-[background-color] duration-150 ease-out">
+										<span class="min-w-0">
+											<span class="block text-xs font-semibold text-slate-900">{toggle.label}</span>
+											<span class="block text-[11px] font-mono text-slate-600">{toggle.key}</span>
+										</span>
+										<input
+											type="checkbox"
+											checked={config[toggle.key] === 'true'}
+											onchange={(e) => toggleConfigFlag(toggle.key, e.currentTarget.checked)}
+											class="w-4 h-4 rounded border-slate-300 text-emerald-700 shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+										/>
+									</label>
+								{/each}
+							</div>
+						</div>
+					</div>
+
+					<div class="pt-1">
+						<button
+							type="submit"
+							disabled={savingConfig}
+							class="min-h-[44px] px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+						>
+							{savingConfig ? 'Saving...' : 'Save Configuration'}
+						</button>
+					</div>
+				</section>
+
+				<!-- General System Configuration -->
+				<section aria-labelledby="sys-config-heading" class="bg-white shade-card-slate rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
+					<h2 id="sys-config-heading" class="text-sm font-bold text-slate-900 text-balance">System Configuration Keys</h2>
+					{#if generalConfigKeys.length === 0}
+						<p class="text-xs text-slate-600">No additional configuration keys returned.</p>
+					{:else}
+						<div class="space-y-3.5">
+							{#each generalConfigKeys as key (key)}
+								<div>
+									<label for={`cfg-${key}`} class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">{key}</label>
+									<input
+										id={`cfg-${key}`}
+										type="text"
+										bind:value={config[key]}
+										class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-sm text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+									/>
+								</div>
+							{/each}
+						</div>
+						<button
+							type="submit"
+							disabled={savingConfig}
+							class="min-h-[44px] px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+						>
+							{savingConfig ? 'Saving...' : 'Save Configuration'}
+						</button>
+					{/if}
+				</section>
+			</form>
+
+			<!-- Add Config Key Inline Form -->
+			<section aria-labelledby="add-config-key-heading" class="bg-white shade-card-blue rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
+				<h2 id="add-config-key-heading" class="text-sm font-bold text-slate-900 text-balance">Add Config Key</h2>
+				<form onsubmit={addConfigKey} class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3 items-end">
+					<div>
+						<label for="new-cfg-key" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Key</label>
+						<input
+							id="new-cfg-key"
+							type="text"
+							bind:value={newConfigKey}
+							required
+							placeholder="e.g. default_monthly_accrual"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-sm text-slate-900 placeholder:text-slate-500 bg-white font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+						/>
+					</div>
+					<div>
+						<label for="new-cfg-val" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Value</label>
+						<input
+							id="new-cfg-val"
+							type="text"
+							bind:value={newConfigValue}
+							placeholder="e.g. 1.75"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+						/>
 					</div>
 					<button
 						type="submit"
-						disabled={savingConfig}
-						class="min-h-[44px] px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+						disabled={savingConfig || !newConfigKey.trim()}
+						class="min-h-[44px] px-5 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
 					>
-						{savingConfig ? 'Saving...' : 'Save Configuration'}
+						Add Config Key
 					</button>
-				{/if}
-			</form>
-		</section>
+				</form>
+			</section>
+		</div>
 	{:else}
 		<section aria-labelledby="audit-logs-heading" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
 			<div class="shade-card-slate px-6 py-4 border-b border-slate-200/70 flex items-center justify-between">
@@ -755,12 +1012,18 @@
 			</div>
 			<div class="divide-y divide-slate-200/60 max-h-[520px] overflow-y-auto text-xs">
 				{#each auditLogs as log (log.id)}
-					<article class="px-6 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 hover:bg-slate-50/50 transition-[background-color] duration-150 ease-out">
-						<div class="min-w-0">
-							<span class="font-bold text-slate-900">{log.action}</span>
-							<span class="text-slate-600 ml-2">by {log.performedBy || 'System'}</span>
+					{@const formattedDetails = formatAuditDetails(log.details)}
+					<article class="px-6 py-3.5 space-y-2 hover:bg-slate-50/50 transition-[background-color] duration-150 ease-out">
+						<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+							<div class="min-w-0">
+								<span class="font-bold text-slate-900">{log.action}</span>
+								<span class="text-slate-600 ml-2">by {log.performedBy || 'System'}</span>
+							</div>
+							<span class="text-slate-600 tabular-nums shrink-0">{log.createdAt}</span>
 						</div>
-						<span class="text-slate-600 tabular-nums shrink-0">{log.createdAt}</span>
+						{#if formattedDetails}
+							<pre class="bg-slate-50 border border-slate-200/80 rounded-lg px-3 py-2 text-[11px] font-mono text-slate-700 whitespace-pre-wrap break-words overflow-x-auto">{formattedDetails}</pre>
+						{/if}
 					</article>
 				{/each}
 			</div>

@@ -29,13 +29,15 @@ export const POST: RequestHandler = async (event) => {
 		date?: string;
 		holidayDate?: string;
 		description?: string;
+		isRecurring?: boolean;
 	}>(event.request);
 	if (!body) return fail('Invalid JSON body', 400);
 
 	const res = await addGazettedHoliday(auth.user, {
 		name: body.name || '',
 		date: body.date || body.holidayDate || '',
-		description: body.description
+		description: body.description,
+		isRecurring: Boolean(body.isRecurring)
 	});
 	return fromEngineResult(res, 201);
 };

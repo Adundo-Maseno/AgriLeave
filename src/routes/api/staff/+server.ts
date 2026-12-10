@@ -6,7 +6,8 @@ export const GET: RequestHandler = async (event) => {
 	const auth = requireAdminOrHR(event);
 	if (auth.response) return auth.response;
 
-	const includeInactive = event.url.searchParams.get('includeInactive') === 'true';
+	const includeInactiveParam = event.url.searchParams.get('includeInactive');
+	const includeInactive = includeInactiveParam === 'true' || includeInactiveParam === '1';
 	const res = await getAllStaff(includeInactive);
 	return fromEngineResult(res);
 };
