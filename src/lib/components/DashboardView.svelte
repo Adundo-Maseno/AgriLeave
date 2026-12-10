@@ -620,51 +620,6 @@
 					{/if}
 				</div>
 			</section>
-
-			<aside aria-label="Kenya Gazetted Holidays" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden flex flex-col">
-			<header class="px-6 py-4 border-b border-slate-200/70 flex items-center justify-between gap-3 bg-[#0d1914] text-white">
-				<div class="flex items-center gap-3 min-w-0">
-					<span class="w-8 h-8 rounded-full bg-transparent ring-1 ring-emerald-400/35 text-emerald-300 flex items-center justify-center shrink-0">
-						<i class="fa-solid fa-flag text-xs" aria-hidden="true"></i>
-					</span>
-					<div class="min-w-0">
-						<h2 class="text-sm font-bold truncate">Kenya Gazetted Holidays</h2>
-						<p class="text-[11px] text-emerald-200">Auto-excluded from leave days</p>
-					</div>
-				</div>
-				{#if isAdmin}
-					<button
-						type="button"
-						onclick={() => setActiveView('admin')}
-						class="min-h-[44px] px-2.5 -mr-2 rounded-lg text-xs font-semibold text-emerald-300 hover:text-white hover:bg-white/10 transition-colors duration-150 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
-					>
-						Manage
-					</button>
-				{/if}
-			</header>
-
-			<div class="divide-y divide-slate-100 flex-1 overflow-y-auto max-h-96">
-				{#if futureHolidays.length === 0}
-					<div class="p-6 text-center text-xs text-slate-600">
-						No upcoming gazetted holidays recorded.
-					</div>
-				{:else}
-					{#each futureHolidays.slice(0, 6) as holiday (holiday.id)}
-						<div class="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/60 transition-colors duration-150">
-							<div class="min-w-0">
-								<p class="text-sm font-semibold text-slate-800 truncate">{holiday.name}</p>
-								{#if holiday.description}
-									<p class="text-[11px] text-slate-600 truncate">{holiday.description}</p>
-								{/if}
-							</div>
-							<span class="text-xs font-semibold text-emerald-800 bg-emerald-50/80 border border-emerald-200/80 px-2.5 py-1 rounded-lg shrink-0 tabular-nums">
-								{formatDate(holiday.date)}
-							</span>
-						</div>
-					{/each}
-				{/if}
-			</div>
-			</aside>
 		</div>
 	</div>
 
@@ -675,27 +630,38 @@
 	>
 		<header class="px-6 py-4 border-b border-slate-200/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shade-card-emerald">
 			<div class="flex items-start gap-3">
-				<span class="mt-0.5 text-emerald-700 bg-transparent shrink-0" aria-hidden="true">
+				<span class="mt-0.5 text-[#2f7d32] bg-transparent shrink-0" aria-hidden="true">
 					<i class="fa-solid fa-calendar-week text-base"></i>
 				</span>
 				<div>
-					<h2 id="long-weekend-planner-heading" class="text-sm font-bold text-slate-900 text-balance">
+					<h2 id="long-weekend-planner-heading" class="text-sm font-bold text-[#0d1914] text-balance">
 						Upcoming Public Holidays &amp; Long Weekend Planner
 					</h2>
 					<p class="text-xs text-slate-600 text-pretty mt-0.5">
-						Spot 3-day weekends and 1-day bridge opportunities to stretch your annual leave further.
+						Kenya gazetted holidays are auto-excluded from leave days. Spot 3-day weekends and 1-day bridge opportunities.
 					</p>
 				</div>
 			</div>
 
-			<button
-				type="button"
-				onclick={() => navigateToApplyLeave(null)}
-				class="min-h-[44px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:scale-[0.98] text-white text-xs font-semibold shadow-xs transition-[background-color,transform] duration-150 ease-out inline-flex items-center gap-2 shrink-0 w-fit cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
-			>
-				<i class="fa-solid fa-calendar-plus" aria-hidden="true"></i>
-				<span>Plan Leave Ahead</span>
-			</button>
+			<div class="flex items-center gap-2 shrink-0">
+				{#if isAdmin}
+					<button
+						type="button"
+						onclick={() => setActiveView('admin')}
+						class="min-h-[44px] px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/80 text-xs font-semibold transition-ui pressable cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2f7d32]"
+					>
+						Manage Holidays
+					</button>
+				{/if}
+				<button
+					type="button"
+					onclick={() => navigateToApplyLeave(null)}
+					class="min-h-[44px] px-4 py-2 rounded-xl bg-[#2f7d32] hover:bg-[#256428] active:scale-[0.98] text-white text-xs font-semibold shadow-xs transition-[background-color,transform] duration-150 ease-out inline-flex items-center gap-2 shrink-0 w-fit cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2f7d32]"
+				>
+					<i class="fa-solid fa-calendar-plus" aria-hidden="true"></i>
+					<span>Plan Leave Ahead</span>
+				</button>
+			</div>
 		</header>
 
 		<div class="p-4 sm:p-5">
@@ -708,13 +674,13 @@
 					{#each plannedHolidays as h, idx (h.id)}
 						<article
 							class="rounded-xl border p-3 flex flex-col gap-2 card-lift stagger-{Math.min(5, idx + 1)} {h.bridgeKind !== 'standard'
-								? 'border-violet-200/90 border-l-[3px] border-l-violet-600 bg-gradient-to-b from-violet-50/60 to-white'
-								: 'border-slate-200/80 border-l-[3px] border-l-emerald-600 bg-white'}"
+								? 'border-[#0b5f9e]/25 border-l-[3px] border-l-[#0b5f9e] shade-card-blue bg-white'
+								: 'border-slate-200/80 border-l-[3px] border-l-[#2f7d32] bg-white'}"
 						>
 							<div class="flex items-center justify-between gap-1.5">
 								<span
 									class="px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums {h.daysAway <= 14
-										? 'bg-emerald-100 text-emerald-800 border border-emerald-200/80'
+										? 'bg-emerald-100 text-[#1b4d1e] border border-emerald-200/80'
 										: 'bg-slate-100 text-slate-700 border border-slate-200/80'}"
 								>
 									{h.countdown}
@@ -724,14 +690,14 @@
 								</span>
 							</div>
 
-							<h3 class="text-xs font-bold text-slate-900 leading-snug truncate" title={h.name}>
+							<h3 class="text-xs font-bold text-[#0d1914] leading-snug truncate" title={h.name}>
 								{h.name}
 							</h3>
 
 							<div class="space-y-1.5 pt-1.5 border-t border-slate-200/60">
 								{#if h.bridgeTip}
-									<p class="text-[11px] font-medium text-violet-900 bg-violet-100/60 border border-violet-200/70 rounded-lg px-2 py-1 flex items-center gap-1.5">
-										<i class="fa-solid fa-lightbulb text-violet-700 text-[10px] shrink-0" aria-hidden="true"></i>
+									<p class="text-[11px] font-medium text-[#0b5f9e] bg-[#0b5f9e]/[0.06] border border-[#0b5f9e]/20 rounded-lg px-2 py-1 flex items-center gap-1.5">
+										<i class="fa-solid fa-calendar-check text-[#0b5f9e] text-[10px] shrink-0" aria-hidden="true"></i>
 										<span class="truncate">{h.bridgeTip}</span>
 									</p>
 									{#if h.bridgeDate && h.bridgeLabel}
@@ -744,14 +710,14 @@
 													reason: `Long weekend bridge day for ${h.name}`,
 													leaveType: 'Annual Leave'
 												})}
-											class="w-full min-h-[36px] px-2.5 py-1.5 rounded-lg bg-violet-700 hover:bg-violet-800 active:scale-[0.98] text-white text-[11px] font-semibold transition-[background-color,transform] duration-150 ease-out cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700"
+											class="w-full min-h-[44px] px-2.5 py-1.5 rounded-lg bg-[#0b5f9e] hover:bg-[#094e82] active:scale-[0.98] text-white text-[11px] font-semibold transition-[background-color,transform] duration-150 ease-out cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b5f9e]"
 										>
 											{h.bridgeLabel}
 										</button>
 									{/if}
 								{:else}
-									<p class="text-[11px] text-emerald-800 flex items-center gap-1.5 font-medium py-0.5">
-										<i class="fa-solid fa-circle-check text-emerald-700 text-[10px]" aria-hidden="true"></i>
+									<p class="text-[11px] text-[#1b4d1e] flex items-center gap-1.5 font-medium py-0.5">
+										<i class="fa-solid fa-circle-check text-[#2f7d32] text-[10px]" aria-hidden="true"></i>
 										<span>Standard Holiday</span>
 									</p>
 								{/if}

@@ -10,12 +10,24 @@
 	let isOpen = $state(false);
 	let input = $state('');
 	let sending = $state(false);
+	let triggerBtn = $state<HTMLButtonElement | null>(null);
+	let inputEl = $state<HTMLInputElement | null>(null);
 	let messages = $state<ChatMessage[]>([
 		{
 			role: 'model',
-			text: 'Hello! I am the AgriLeave AI Assistant. Ask me about your leave balances, Kenya gazetted holidays, carryover rules, or how to apply for leave.'
+			text: 'Hello! I am the AgriLeave Policy Concierge. Ask me about your live leave balances, Kenya gazetted holidays, carryover rules, or how to plan your leave.'
 		}
 	]);
+
+	function openAssistant() {
+		isOpen = true;
+		queueMicrotask(() => inputEl?.focus());
+	}
+
+	function closeAssistant() {
+		isOpen = false;
+		queueMicrotask(() => triggerBtn?.focus());
+	}
 
 	const quickPrompts = [
 		'How many annual leave days do I have?',
@@ -47,7 +59,7 @@
 <svelte:window
 	onkeydown={(e) => {
 		if (e.key === 'Escape' && isOpen) {
-			isOpen = false;
+			closeAssistant();
 		}
 	}}
 />
@@ -57,38 +69,39 @@
 <div class="fixed bottom-20 lg:bottom-5 right-4 lg:right-5 z-40">
 	{#if !isOpen}
 		<button
+			bind:this={triggerBtn}
 			type="button"
-			onclick={() => (isOpen = true)}
+			onclick={openAssistant}
 			class="min-h-[44px] h-12 px-4 rounded-full bg-[#0d1914] hover:bg-[#13261e] text-white border border-emerald-500/30 shadow-xl shadow-slate-950/25 flex items-center gap-2.5 font-semibold text-sm transition-[background-color,transform,box-shadow] duration-150 ease-out active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 cursor-pointer"
-			aria-label="Open AgriLeave AI Assistant"
+			aria-label="Open AgriLeave Policy Concierge"
 		>
 			<span class="bg-transparent text-emerald-400 flex items-center justify-center text-sm" aria-hidden="true">
-				<i class="fa-solid fa-wand-magic-sparkles"></i>
+				<i class="fa-solid fa-seedling"></i>
 			</span>
-			<span class="hidden sm:inline">Leave AI</span>
+			<span class="hidden sm:inline">Leave Concierge</span>
 		</button>
 	{:else}
 		<div
 			role="dialog"
-			aria-label="AgriLeave AI Assistant"
+			aria-label="AgriLeave Policy Concierge"
 			class="w-[340px] max-w-[calc(100vw-2rem)] sm:w-[396px] h-[510px] max-h-[calc(100vh-6rem)] bg-white rounded-2xl shadow-2xl border border-slate-200/80 flex flex-col overflow-hidden animate-chat-pop"
 		>
 			<!-- Botanical-Slate Header -->
 			<header class="px-4 py-3 bg-[#0d1914] text-white flex items-center justify-between border-b border-emerald-950/60">
 				<div class="flex items-center gap-2.5">
 					<span class="bg-transparent text-emerald-400 flex items-center justify-center text-sm shrink-0" aria-hidden="true">
-						<i class="fa-solid fa-wand-magic-sparkles"></i>
+						<i class="fa-solid fa-seedling"></i>
 					</span>
 					<div>
-						<h3 class="text-sm font-bold leading-tight text-balance">AgriLeave AI Assistant</h3>
+						<h3 class="text-sm font-bold leading-tight text-balance">AgriLeave Policy Concierge</h3>
 						<p class="text-[11px] text-emerald-300/95 mt-0.5">Grounded in your live balances</p>
 					</div>
 				</div>
 				<button
 					type="button"
-					onclick={() => (isOpen = false)}
+					onclick={closeAssistant}
 					class="min-w-[44px] min-h-[44px] -mr-2 rounded-xl flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer transition-[background-color,color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
-					aria-label="Close AI Assistant"
+					aria-label="Close Policy Concierge"
 				>
 					<i class="fa-solid fa-xmark" aria-hidden="true"></i>
 				</button>
@@ -151,6 +164,7 @@
 			>
 				<label for="ai-chat-input" class="sr-only">Ask about leave policy or balances</label>
 				<input
+					bind:this={inputEl}
 					id="ai-chat-input"
 					type="text"
 					bind:value={input}

@@ -168,7 +168,7 @@
 			<button
 				type="button"
 				onclick={jumpToToday}
-				class="min-h-[44px] px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-ui active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+				class="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#2f7d32] hover:bg-[#256428] text-white text-xs font-semibold transition-ui active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
 			>
 				Today
 			</button>
@@ -212,7 +212,7 @@
 								class="px-1 py-2 text-center font-semibold min-w-[30px] border-r border-slate-100 tabular-nums {dh.isToday
 									? 'bg-emerald-50 text-emerald-800 ring-2 ring-inset ring-emerald-500'
 									: dh.isWeekend
-										? 'bg-slate-100/90 text-slate-500'
+										? 'bg-slate-100/90 text-slate-600'
 										: 'text-slate-700'}"
 							>
 								<span class="block text-[9px] uppercase leading-none opacity-80">{dh.weekday}</span>
@@ -237,29 +237,35 @@
 								<td
 									title="{row.name} • {cell.date} • {cell.status.toUpperCase()}{cell.detail ? `: ${cell.detail}` : ''}"
 									class="px-0.5 py-1.5 text-center border-r border-slate-100/80 tabular-nums select-none {cell.status === 'weekend'
-										? 'bg-slate-100/70 text-slate-400'
+										? 'bg-slate-100/70 text-slate-500'
 										: cell.status === 'holiday'
-											? 'bg-amber-100/70 text-amber-800'
+											? 'bg-amber-100/80 text-amber-900'
 											: cell.status === 'leave'
-												? 'bg-emerald-600 text-white font-bold'
+												? 'bg-[#2f7d32] text-white font-bold'
 												: cell.status === 'pending'
 													? 'bg-amber-400 text-amber-950 font-bold'
 													: cell.status === 'handover'
-														? 'bg-indigo-100 text-indigo-800 font-semibold'
-														: 'bg-white text-emerald-700/35'}"
+														? 'bg-[#0b5f9e]/12 text-[#0b5f9e] font-semibold'
+														: 'bg-white text-emerald-800/45'}"
 								>
 									{#if cell.status === 'weekend'}
-										•
+										<span aria-hidden="true">•</span>
+										<span class="sr-only">Weekend ({cell.date})</span>
 									{:else if cell.status === 'holiday'}
 										<i class="fa-solid fa-flag text-[10px]" aria-hidden="true"></i>
+										<span class="sr-only">Public Holiday: {cell.detail}</span>
 									{:else if cell.status === 'leave'}
-										{cell.code || 'AL'}
+										<span aria-hidden="true">{cell.code || 'AL'}</span>
+										<span class="sr-only">Approved {cell.detail}</span>
 									{:else if cell.status === 'pending'}
-										?
+										<span aria-hidden="true">?</span>
+										<span class="sr-only">Pending {cell.detail}</span>
 									{:else if cell.status === 'handover'}
 										<i class="fa-solid fa-handshake text-[10px]" aria-hidden="true"></i>
+										<span class="sr-only">{cell.detail}</span>
 									{:else}
-										✓
+										<span aria-hidden="true">✓</span>
+										<span class="sr-only">Available</span>
 									{/if}
 								</td>
 							{/each}
@@ -284,8 +290,11 @@
 									class="px-0.5 py-1.5 text-center border-r border-rose-100"
 								>
 									{#if conflicts}
-										<span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-rose-600 text-white font-bold text-[10px] animate-pulse">
+										<span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-rose-600 text-white font-bold text-[10px]" aria-hidden="true">
 											!
+										</span>
+										<span class="sr-only">
+											Conflict: {conflicts.map((c) => `${c.department} (${c.count} away)`).join(', ')}
 										</span>
 									{/if}
 								</td>
@@ -300,7 +309,7 @@
 		<footer class="px-5 py-3 bg-slate-50/90 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-3 text-[11px] text-slate-700">
 			<div class="flex flex-wrap items-center gap-3">
 				<span class="inline-flex items-center gap-1.5">
-					<span class="w-4 h-4 rounded bg-emerald-600 text-white text-[9px] font-bold inline-flex items-center justify-center">AN</span>
+					<span class="w-4 h-4 rounded bg-[#2f7d32] text-white text-[9px] font-bold inline-flex items-center justify-center">AN</span>
 					Approved Leave
 				</span>
 				<span class="inline-flex items-center gap-1.5">
@@ -308,19 +317,19 @@
 					Pending Review
 				</span>
 				<span class="inline-flex items-center gap-1.5">
-					<span class="w-4 h-4 rounded bg-indigo-100 text-indigo-800 text-[9px] inline-flex items-center justify-center">
+					<span class="w-4 h-4 rounded bg-[#0b5f9e]/12 text-[#0b5f9e] text-[9px] inline-flex items-center justify-center">
 						<i class="fa-solid fa-handshake" aria-hidden="true"></i>
 					</span>
 					Handover Cover
 				</span>
 				<span class="inline-flex items-center gap-1.5">
-					<span class="w-4 h-4 rounded bg-amber-100 text-amber-800 text-[9px] inline-flex items-center justify-center">
+					<span class="w-4 h-4 rounded bg-amber-100 text-amber-900 text-[9px] inline-flex items-center justify-center">
 						<i class="fa-solid fa-flag" aria-hidden="true"></i>
 					</span>
 					Public Holiday
 				</span>
 				<span class="inline-flex items-center gap-1.5">
-					<span class="w-4 h-4 rounded bg-slate-200 text-slate-500 text-[9px] inline-flex items-center justify-center">•</span>
+					<span class="w-4 h-4 rounded bg-slate-200 text-slate-700 text-[9px] inline-flex items-center justify-center">•</span>
 					Weekend
 				</span>
 				<span class="inline-flex items-center gap-1.5">

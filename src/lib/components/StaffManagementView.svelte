@@ -227,7 +227,7 @@
 				<i class="fa-solid fa-users-gear text-lg"></i>
 			</span>
 			<div>
-				<h1 id="staff-mgmt-heading" class="text-xl font-bold tracking-tight text-slate-900 text-balance">
+				<h1 id="staff-mgmt-heading" class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0d1914] text-balance">
 					Staff Management
 				</h1>
 				<p class="text-sm text-slate-600 text-pretty mt-0.5">
@@ -426,6 +426,9 @@
 		role="dialog"
 		aria-modal="true"
 		aria-labelledby="staff-modal-title"
+		tabindex="-1"
+		onclick={(e) => { if (e.target === e.currentTarget) showStaffModal = false; }}
+		onkeydown={(e) => { if (e.key === 'Escape') showStaffModal = false; }}
 		class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 animate-fade-in"
 	>
 		<div class="bg-white rounded-2xl shadow-2xl border border-slate-200/80 max-w-lg w-full max-h-[90vh] overflow-y-auto animate-modal-pop">
@@ -572,6 +575,9 @@
 		role="dialog"
 		aria-modal="true"
 		aria-labelledby="toil-modal-title"
+		tabindex="-1"
+		onclick={(e) => { if (e.target === e.currentTarget) awardTarget = null; }}
+		onkeydown={(e) => { if (e.key === 'Escape') awardTarget = null; }}
 		class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 animate-fade-in"
 	>
 		<div class="bg-white rounded-2xl shadow-2xl border border-slate-200/80 max-w-md w-full max-h-[90vh] overflow-y-auto animate-modal-pop">

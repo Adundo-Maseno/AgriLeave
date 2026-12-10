@@ -158,7 +158,7 @@
 				<i class="fa-solid fa-user-check text-lg"></i>
 			</span>
 			<div>
-				<h1 id="team-approvals-heading" class="text-xl font-bold tracking-tight text-slate-900 text-balance">
+				<h1 id="team-approvals-heading" class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0d1914] text-balance">
 					Team Leave Approvals
 				</h1>
 				<p class="text-sm text-slate-600 text-pretty mt-0.5">
@@ -298,7 +298,7 @@
 										<span class="text-slate-400 mx-1.5" aria-hidden="true">•</span>
 										<strong class="text-slate-900">{formatDays(app.duration)} day(s)</strong>
 									</p>
-									<p class="text-xs text-slate-700 bg-slate-50/90 px-3.5 py-2.5 rounded-xl border border-slate-200/70 text-pretty">
+									<p class="text-xs text-slate-700 border-l-2 border-[#0d1914]/15 pl-3 py-0.5 italic text-pretty">
 										"{app.reason}"
 									</p>
 									{#if app.attachmentUrl}

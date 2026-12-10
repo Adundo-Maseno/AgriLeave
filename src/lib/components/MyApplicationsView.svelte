@@ -383,6 +383,9 @@
 		role="dialog"
 		aria-modal="true"
 		aria-labelledby="details-modal-title"
+		tabindex="-1"
+		onclick={(e) => { if (e.target === e.currentTarget) selectedApp = null; }}
+		onkeydown={(e) => { if (e.key === 'Escape') selectedApp = null; }}
 	>
 		<div class="bg-white rounded-2xl shadow-2xl border border-slate-200/80 max-w-lg w-full max-h-[90vh] overflow-y-auto animate-modal-pop">
 			<header class="px-6 py-4 bg-[#0d1914] text-white flex items-center justify-between gap-3">
@@ -529,6 +532,9 @@
 		role="dialog"
 		aria-modal="true"
 		aria-labelledby="amend-modal-title"
+		tabindex="-1"
+		onclick={(e) => { if (e.target === e.currentTarget) amendApp = null; }}
+		onkeydown={(e) => { if (e.key === 'Escape') amendApp = null; }}
 	>
 		<div class="bg-white rounded-2xl shadow-2xl border border-slate-200/80 max-w-md w-full max-h-[90vh] overflow-y-auto animate-modal-pop">
 			<header class="px-6 py-4 shade-card-blue border-b border-slate-200/70 flex items-center justify-between gap-3">
@@ -584,6 +590,9 @@
 		role="dialog"
 		aria-modal="true"
 		aria-labelledby="cancel-modal-title"
+		tabindex="-1"
+		onclick={(e) => { if (e.target === e.currentTarget) cancelApp = null; }}
+		onkeydown={(e) => { if (e.key === 'Escape') cancelApp = null; }}
 	>
 		<div class="bg-white rounded-2xl shadow-2xl border border-slate-200/80 max-w-md w-full max-h-[90vh] overflow-y-auto animate-modal-pop">
 			<header class="px-6 py-4 shade-card-rose border-b border-slate-200/70 flex items-center justify-between gap-3">

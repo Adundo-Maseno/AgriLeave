@@ -140,7 +140,7 @@
 						class="min-w-[44px] min-h-[44px] -mr-2 -my-1.5 rounded-lg flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-black/5 transition-ui cursor-pointer"
 						aria-label="Dismiss"
 					>
-						<i class="fa-solid fa-xmark text-xs"></i>
+						<i class="fa-solid fa-xmark text-xs" aria-hidden="true"></i>
 					</button>
 				</div>
 			{/each}
@@ -155,7 +155,7 @@
 				alt="Agri Experience Limited"
 				class="logo-transparent h-12 w-auto object-contain mx-auto mb-4"
 			/>
-			<h1 class="text-xl font-bold text-[#0d1914] tracking-tight">Agri Experience Limited</h1>
+			<h1 class="font-display text-2xl font-bold text-[#0d1914] tracking-tight">Agri Experience Limited</h1>
 			<p class="text-xs font-medium italic text-[#2f7d32] mt-1 tracking-wide">
 				making every season count
 			</p>

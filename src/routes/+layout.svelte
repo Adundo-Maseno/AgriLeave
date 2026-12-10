@@ -201,12 +201,19 @@
 						class="min-w-[44px] min-h-[44px] -mr-2 -my-1.5 rounded-lg flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-black/5 transition-ui cursor-pointer"
 						aria-label="Dismiss"
 					>
-						<i class="fa-solid fa-xmark text-xs"></i>
+						<i class="fa-solid fa-xmark text-xs" aria-hidden="true"></i>
 					</button>
 				</div>
 			{/each}
 		</div>
 	{/if}
+
+	<a
+		href="#main-content"
+		class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-[#2f7d32] focus:text-white focus:text-xs focus:font-semibold focus:shadow-lg"
+	>
+		Skip to main content
+	</a>
 
 	<div class="min-h-screen flex bg-[#f8faf9] text-[#0d1914]">
 		<!-- Mobile Backdrop -->
@@ -312,23 +319,18 @@
 						<p class="text-[11px] text-slate-600 tabular-nums">
 							{annual.monthlyRate || 1.75} days/month &bull; {annual.accrued || 0}/{annual.entitlement || 21}d YTD
 						</p>
-						<div class="h-1.5 w-full rounded-full bg-emerald-950/10 overflow-hidden">
+						<div
+							class="h-1.5 w-full rounded-full bg-emerald-950/10 overflow-hidden"
+							role="progressbar"
+							aria-label="Annual leave accrual progress"
+							aria-valuenow={pct}
+							aria-valuemin={0}
+							aria-valuemax={100}
+						>
 							<div
 								class="h-full rounded-full bg-gradient-to-r from-[#2f7d32] to-[#3f9a44] transition-[width] duration-500 ease-out"
 								style="width: {pct}%"
 							></div>
-						</div>
-					</div>
-				{/if}
-
-				{#if user}
-					<div class="px-3 py-2 rounded-xl bg-white/75 border border-slate-200/80 flex items-center gap-2.5">
-						<div class="w-8 h-8 rounded-lg bg-[#2f7d32]/12 border border-[#2f7d32]/25 text-[#256428] font-semibold text-[11px] flex items-center justify-center shrink-0 tabular-nums">
-							{getInitials(user.name)}
-						</div>
-						<div class="min-w-0">
-							<p class="text-xs font-semibold text-[#0d1914] truncate">{user.name}</p>
-							<p class="text-[11px] text-[#0d1914]/65 truncate">{user.department}</p>
 						</div>
 					</div>
 				{/if}
@@ -355,7 +357,7 @@
 						class="lg:hidden min-w-[44px] min-h-[44px] w-11 h-11 rounded-xl border border-[#0d1914]/10 text-[#0d1914]/75 hover:bg-[#0d1914]/4 flex items-center justify-center transition-ui cursor-pointer"
 						aria-label="Open menu"
 					>
-						<i class="fa-solid fa-bars"></i>
+						<i class="fa-solid fa-bars" aria-hidden="true"></i>
 					</button>
 					<div class="min-w-0">
 						{#if activeNavItem}
@@ -363,9 +365,9 @@
 								{activeNavItem.section}
 							</p>
 						{/if}
-						<h1 class="text-sm sm:text-base font-bold text-[#0d1914] tracking-tight truncate leading-tight">
+						<p class="text-sm sm:text-base font-bold text-[#0d1914] tracking-tight truncate leading-tight">
 							{activeNavItem?.label || 'AgriLeave'}
-						</h1>
+						</p>
 					</div>
 				</div>
 
@@ -394,7 +396,7 @@
 				aria-hidden="true"
 			></div>
 
-			<main class="relative z-10 flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-8 max-w-7xl w-full mx-auto">
+			<main id="main-content" tabindex="-1" class="relative z-10 flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-8 max-w-7xl w-full mx-auto focus:outline-none">
 				{#if appState.loading && !appState.bootstrap}
 					<div role="status" aria-live="polite" class="py-20 flex flex-col items-center justify-center animate-fade-in">
 						<div class="relative flex flex-col items-center p-8 rounded-2xl bg-white border border-slate-200/80 shadow-sm max-w-xs w-full overflow-hidden">

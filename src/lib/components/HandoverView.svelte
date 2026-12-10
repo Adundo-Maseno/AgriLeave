@@ -135,7 +135,7 @@
 			<i class="fa-solid fa-handshake text-lg"></i>
 		</span>
 		<div>
-			<h1 id="handover-page-heading" class="text-xl font-bold tracking-tight text-slate-900 text-balance">
+			<h1 id="handover-page-heading" class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0d1914] text-balance">
 				{compensationEnabled ? 'Handover Requests & TOIL Claims' : 'Handover Requests'}
 			</h1>
 			<p class="text-sm text-slate-600 text-pretty mt-0.5">

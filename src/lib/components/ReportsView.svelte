@@ -345,7 +345,7 @@
 				<i class="fa-solid fa-chart-line text-lg"></i>
 			</span>
 			<div>
-				<h1 id="reports-heading" class="text-xl font-bold tracking-tight text-slate-900 text-balance">
+				<h1 id="reports-heading" class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0d1914] text-balance">
 					Reports &amp; Analytics
 				</h1>
 				<p class="text-sm text-slate-600 text-pretty mt-0.5">
@@ -466,7 +466,7 @@
 					<i class="fa-solid fa-users"></i>
 				</span>
 			</div>
-			<p class="text-3xl font-extrabold text-[#0b5f9e] mt-2.5 tabular-nums">{summaryKpis.activeStaff}</p>
+			<p class="text-3xl font-extrabold text-[#0d1914] mt-2.5 tabular-nums tracking-tight">{summaryKpis.activeStaff}</p>
 		</article>
 
 		<article class="bg-white shade-card-emerald rounded-2xl border border-slate-200/80 p-5 shadow-xs card-lift stagger-2">
@@ -478,7 +478,7 @@
 					<i class="fa-solid fa-calendar-check"></i>
 				</span>
 			</div>
-			<p class="text-3xl font-extrabold text-emerald-700 mt-2.5 tabular-nums">
+			<p class="text-3xl font-extrabold text-[#0d1914] mt-2.5 tabular-nums tracking-tight">
 				{formatDays(summaryKpis.approvedDays)} d
 			</p>
 			<p class="text-xs text-slate-500 mt-1 tabular-nums">{summaryKpis.approvedCount} approved applications</p>
@@ -491,7 +491,7 @@
 					<i class="fa-solid fa-hourglass-half"></i>
 				</span>
 			</div>
-			<p class="text-3xl font-extrabold text-amber-700 mt-2.5 tabular-nums">{summaryKpis.pendingCount}</p>
+			<p class="text-3xl font-extrabold text-[#0d1914] mt-2.5 tabular-nums tracking-tight">{summaryKpis.pendingCount}</p>
 		</article>
 
 		<article

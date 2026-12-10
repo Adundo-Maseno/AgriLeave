@@ -400,7 +400,7 @@
 			<i class="fa-solid fa-sliders text-lg"></i>
 		</span>
 		<div>
-			<h1 id="sys-admin-heading" class="text-xl font-bold tracking-tight text-slate-900 text-balance">
+			<h1 id="sys-admin-heading" class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0d1914] text-balance">
 				System Administration
 			</h1>
 			<p class="text-sm text-slate-600 text-pretty mt-0.5">

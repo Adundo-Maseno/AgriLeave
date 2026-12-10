@@ -178,7 +178,7 @@
 				<i class="fa-solid fa-chart-line text-lg"></i>
 			</span>
 			<div>
-				<h1 id="hr-exec-heading" class="text-xl font-bold tracking-tight text-slate-900 text-balance">
+				<h1 id="hr-exec-heading" class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0d1914] text-balance">
 					HR Executive Dashboard
 				</h1>
 				<p class="text-sm text-slate-600 text-pretty mt-0.5">
@@ -206,7 +206,7 @@
 					<i class="fa-solid fa-stamp"></i>
 				</span>
 			</div>
-			<p class="text-3xl font-extrabold text-amber-700 mt-2.5 tabular-nums">{tier2Queue.length}</p>
+			<p class="text-3xl font-extrabold text-[#0d1914] mt-2.5 tabular-nums tracking-tight">{tier2Queue.length}</p>
 		</article>
 
 		<article class="bg-white shade-card-emerald rounded-2xl border border-slate-200/80 p-5 shadow-xs card-lift stagger-2">
@@ -216,7 +216,7 @@
 					<i class="fa-solid fa-calendar-check"></i>
 				</span>
 			</div>
-			<p class="text-3xl font-extrabold text-emerald-700 mt-2.5 tabular-nums">{upcomingApproved.length}</p>
+			<p class="text-3xl font-extrabold text-[#0d1914] mt-2.5 tabular-nums tracking-tight">{upcomingApproved.length}</p>
 		</article>
 
 		<article class="bg-white shade-card-blue rounded-2xl border border-slate-200/80 p-5 shadow-xs card-lift stagger-3">
@@ -226,7 +226,7 @@
 					<i class="fa-solid fa-users"></i>
 				</span>
 			</div>
-			<p class="text-3xl font-extrabold text-[#0b5f9e] mt-2.5 tabular-nums">{activeStaffCount}</p>
+			<p class="text-3xl font-extrabold text-[#0d1914] mt-2.5 tabular-nums tracking-tight">{activeStaffCount}</p>
 		</article>
 
 		<article class="bg-white shade-card-slate rounded-2xl border border-slate-200/80 p-5 shadow-xs card-lift stagger-4">
@@ -236,7 +236,7 @@
 					<i class="fa-solid fa-scale-balanced"></i>
 				</span>
 			</div>
-			<p class="text-3xl font-extrabold text-slate-900 mt-2.5 tabular-nums">{formatDays(totalLiabilityDays)} d</p>
+			<p class="text-3xl font-extrabold text-[#0d1914] mt-2.5 tabular-nums tracking-tight">{formatDays(totalLiabilityDays)} d</p>
 		</article>
 	</section>
 
@@ -516,7 +516,14 @@
 						</tr>
 					</thead>
 					<tbody class="divide-y divide-slate-200/60">
-						{#each staffRecords as row (row.email)}
+						{#if staffRecords.length === 0}
+							<tr>
+								<td colspan="7" class="px-5 py-10 text-center text-xs text-slate-600">
+									No staff liability records available.
+								</td>
+							</tr>
+						{:else}
+							{#each staffRecords as row (row.email)}
 							<tr class="hover:bg-slate-50/70 transition-[background-color] duration-150 ease-out">
 								<td class="px-5 py-3.5 font-semibold text-slate-900 whitespace-nowrap">{row.name}</td>
 								<td class="px-5 py-3.5 text-slate-600 whitespace-nowrap">{row.department}</td>
@@ -527,6 +534,7 @@
 								<td class="px-5 py-3.5 text-right font-bold text-slate-900 tabular-nums whitespace-nowrap">{formatDays(row.remainingLiabilityDays)} d</td>
 							</tr>
 						{/each}
+						{/if}
 					</tbody>
 				</table>
 			</div>
