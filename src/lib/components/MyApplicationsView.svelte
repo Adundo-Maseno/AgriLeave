@@ -120,10 +120,13 @@
 </script>
 
 <div class="space-y-6 animate-fade-in">
-	<div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+	<div class="bg-white shade-card-slate rounded-2xl border border-slate-200/80 p-6 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
 		<div>
-			<h1 class="text-xl font-bold text-slate-900">My Leave Applications</h1>
-			<p class="text-sm text-slate-500">Track status, inspect deduction breakdowns, amend dates, or cancel requests.</p>
+			<div class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Leave History</div>
+			<h1 class="text-xl font-bold text-slate-900 mt-0.5 [text-wrap:balance]">My Leave Applications</h1>
+			<p class="text-sm text-slate-500 mt-0.5 [text-wrap:pretty]">
+				Track status, inspect deduction breakdowns, amend dates, or cancel requests.
+			</p>
 		</div>
 
 		<div class="flex flex-col sm:flex-row sm:items-center gap-3">
@@ -134,17 +137,17 @@
 					bind:value={searchQuery}
 					placeholder="Search ID, type, reason, dates..."
 					aria-label="Search applications"
-					class="pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs bg-white w-full sm:w-56 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600"
+					class="pl-8 pr-3 py-2 rounded-xl border border-slate-200/80 text-xs bg-white w-full sm:w-56 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 transition-[border-color,box-shadow] duration-150"
 				/>
 			</div>
-			<div class="flex flex-wrap gap-1.5">
+			<div class="inline-flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1 border border-slate-200/60">
 				{#each ['All', 'Pending', 'Approved', 'Declined', 'Cancelled'] as tab}
 					<button
 						type="button"
 						onclick={() => (statusFilter = tab)}
-						class="px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer {statusFilter === tab
-							? 'bg-emerald-600 text-white'
-							: 'bg-slate-100 text-slate-600 hover:bg-slate-200'}"
+						class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-[background-color,color,box-shadow] duration-150 ease-out cursor-pointer {statusFilter === tab
+							? 'bg-white text-emerald-700 shadow-2xs'
+							: 'text-slate-600 hover:text-slate-900'}"
 					>
 						{tab}
 					</button>
@@ -153,18 +156,18 @@
 		</div>
 	</div>
 
-	<div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+	<div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
 		{#if loading}
 			<div class="p-10 text-center text-sm text-slate-500">
 				<i class="fa-solid fa-circle-notch fa-spin mr-2 text-emerald-600"></i>Loading your applications...
 			</div>
 		{:else if filtered.length === 0}
-			<div class="p-10 text-center text-sm text-slate-500">No applications found for this filter.</div>
+			<div class="p-10 text-center text-sm text-slate-500 [text-wrap:pretty]">No applications found for this filter.</div>
 		{:else}
 			<div class="overflow-x-auto">
 				<table class="w-full text-left border-collapse">
 					<thead>
-						<tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+						<tr class="bg-slate-50/80 border-b border-slate-200/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
 							<th class="px-5 py-3.5">Leave Type</th>
 							<th class="px-5 py-3.5">Dates</th>
 							<th class="px-5 py-3.5">Duration</th>
@@ -175,35 +178,36 @@
 					</thead>
 					<tbody class="divide-y divide-slate-100 text-sm">
 						{#each filtered as app (app.id)}
-							<tr class="hover:bg-slate-50/70 transition">
+							{@const statusLabel = displayStatusLabel(app)}
+							<tr class="hover:bg-slate-50/70 transition-colors duration-150">
 								<td class="px-5 py-4">
 									<div class="font-semibold text-slate-900">{app.leaveType}</div>
-									<div class="text-xs text-slate-400">{app.id}</div>
+									<div class="text-xs text-slate-400 tabular-nums font-mono">{app.id}</div>
 								</td>
-								<td class="px-5 py-4 text-slate-700 whitespace-nowrap">
+								<td class="px-5 py-4 text-slate-700 whitespace-nowrap tabular-nums">
 									{formatDate(app.startDate)}
 									{#if app.startDate !== app.endDate}
 										→ {formatDate(app.endDate)}
 									{/if}
 								</td>
-								<td class="px-5 py-4 font-semibold text-slate-900 tabular-nums">
+								<td class="px-5 py-4 font-semibold text-slate-900 tabular-nums whitespace-nowrap">
 									{formatDays(app.duration)} d
 									{#if app.leaveMode === 'Hourly' && app.hours}
 										<span class="text-xs font-normal text-slate-500">({app.hours}h)</span>
 									{/if}
 								</td>
-								<td class="px-5 py-4">
+								<td class="px-5 py-4 whitespace-nowrap">
 									<span
-										class="px-2.5 py-1 rounded-full text-xs font-semibold border {displayStatusLabel(app) === 'Pending HR'
-											? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+										class="px-2.5 py-1 rounded-full text-xs font-semibold border {statusLabel === 'Pending HR'
+											? 'bg-sky-50 text-[#0b5f9e] border-sky-200/80'
 											: statusBadgeClass(app.status)}"
 									>
-										{displayStatusLabel(app)}
+										{statusLabel}
 									</span>
 								</td>
 								<td class="px-5 py-4 text-xs text-slate-600">
 									{#if app.handoverName || app.handoverEmail}
-										<div>{app.handoverName || app.handoverEmail}</div>
+										<div class="font-medium text-slate-700">{app.handoverName || app.handoverEmail}</div>
 										<div class="text-[11px] text-slate-400">{app.handoverStatus || 'Pending'}</div>
 									{:else}
 										<span class="text-slate-400">—</span>
@@ -213,7 +217,7 @@
 									<button
 										type="button"
 										onclick={() => (selectedApp = app)}
-										class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
+										class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 active:scale-[0.97] text-slate-700 text-xs font-semibold transition-[background-color,transform] duration-150 cursor-pointer"
 									>
 										Details
 									</button>
@@ -221,7 +225,7 @@
 										<button
 											type="button"
 											onclick={() => openAmend(app)}
-											class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold cursor-pointer"
+											class="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 active:scale-[0.97] text-[#0b5f9e] border border-sky-200/70 text-xs font-semibold transition-[background-color,transform] duration-150 cursor-pointer"
 										>
 											Amend
 										</button>
@@ -231,7 +235,7 @@
 												cancelApp = app;
 												cancelReason = '';
 											}}
-											class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold cursor-pointer"
+											class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 active:scale-[0.97] text-rose-700 border border-rose-200/70 text-xs font-semibold transition-[background-color,transform] duration-150 cursor-pointer"
 										>
 											Cancel
 										</button>
@@ -247,17 +251,17 @@
 </div>
 
 {#if selectedApp}
-	<div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
-		<div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden animate-slide-up">
-			<div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+	<div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 animate-fade-in">
+		<div class="bg-white rounded-2xl shadow-2xl border border-slate-200/80 max-w-lg w-full overflow-hidden animate-slide-up">
+			<div class="px-6 py-4 bg-[#0d1914] text-white flex items-center justify-between">
 				<div>
-					<h3 class="text-base font-bold">{selectedApp.leaveType}</h3>
-					<p class="text-xs text-slate-400">{selectedApp.id}</p>
+					<h3 class="text-base font-bold [text-wrap:balance]">{selectedApp.leaveType}</h3>
+					<p class="text-xs text-emerald-200/70 tabular-nums font-mono">{selectedApp.id}</p>
 				</div>
 				<button
 					type="button"
 					onclick={() => (selectedApp = null)}
-					class="text-slate-400 hover:text-white cursor-pointer"
+					class="w-9 h-9 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 flex items-center justify-center transition-colors duration-150 cursor-pointer"
 					aria-label="Close"
 				>
 					<i class="fa-solid fa-xmark"></i>
@@ -265,46 +269,49 @@
 			</div>
 			<div class="p-6 space-y-4 text-sm">
 				<div class="grid grid-cols-2 gap-3 text-xs">
-					<div class="p-3 rounded-xl bg-slate-50">
-						<span class="text-slate-500 block">Dates</span>
-						<strong class="text-slate-900">
+					<div class="p-3 rounded-xl bg-slate-50/80 border border-slate-200/70">
+						<span class="text-slate-500 block mb-0.5">Dates</span>
+						<strong class="text-slate-900 tabular-nums">
 							{formatDate(selectedApp.startDate)} – {formatDate(selectedApp.endDate)}
 						</strong>
 					</div>
-					<div class="p-3 rounded-xl bg-slate-50">
-						<span class="text-slate-500 block">Duration & Status</span>
-						<strong class="text-slate-900">{formatDays(selectedApp.duration)} day(s) • {selectedApp.status}</strong>
+					<div class="p-3 rounded-xl bg-slate-50/80 border border-slate-200/70">
+						<span class="text-slate-500 block mb-0.5">Duration &amp; Status</span>
+						<strong class="text-slate-900 tabular-nums">{formatDays(selectedApp.duration)} day(s) • {displayStatusLabel(selectedApp)}</strong>
 					</div>
 				</div>
 
 				<div>
-					<span class="text-xs font-semibold text-slate-500 uppercase">Reason</span>
-					<p class="text-slate-800 mt-1 bg-slate-50 p-3 rounded-xl border border-slate-100">{selectedApp.reason}</p>
+					<span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Reason</span>
+					<p class="text-slate-800 mt-1.5 bg-slate-50/80 p-3.5 rounded-xl border border-slate-200/70 [text-wrap:pretty]">{selectedApp.reason}</p>
 				</div>
 
-				<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-					<div class="p-2.5 rounded-lg border border-slate-200">
-						<span class="text-slate-400 block">TOIL</span>
-						<strong>{formatDays(selectedApp.deductions.compensation)}d</strong>
-					</div>
-					<div class="p-2.5 rounded-lg border border-slate-200">
-						<span class="text-slate-400 block">BFW</span>
-						<strong>{formatDays(selectedApp.deductions.broughtForward)}d</strong>
-					</div>
-					<div class="p-2.5 rounded-lg border border-slate-200">
-						<span class="text-slate-400 block">Annual</span>
-						<strong>{formatDays(selectedApp.deductions.annual)}d</strong>
-					</div>
-					<div class="p-2.5 rounded-lg border border-slate-200">
-						<span class="text-slate-400 block">Sick</span>
-						<strong>{formatDays(selectedApp.deductions.sick)}d</strong>
+				<div>
+					<span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1.5">Deduction Breakdown</span>
+					<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+						<div class="p-2.5 rounded-lg border border-slate-200/80 bg-white">
+							<span class="text-slate-400 block">TOIL</span>
+							<strong class="tabular-nums text-slate-900">{formatDays(selectedApp.deductions.compensation)}d</strong>
+						</div>
+						<div class="p-2.5 rounded-lg border border-slate-200/80 bg-white">
+							<span class="text-slate-400 block">BFW</span>
+							<strong class="tabular-nums text-slate-900">{formatDays(selectedApp.deductions.broughtForward)}d</strong>
+						</div>
+						<div class="p-2.5 rounded-lg border border-slate-200/80 bg-white">
+							<span class="text-slate-400 block">Annual</span>
+							<strong class="tabular-nums text-slate-900">{formatDays(selectedApp.deductions.annual)}d</strong>
+						</div>
+						<div class="p-2.5 rounded-lg border border-slate-200/80 bg-white">
+							<span class="text-slate-400 block">Sick</span>
+							<strong class="tabular-nums text-slate-900">{formatDays(selectedApp.deductions.sick)}d</strong>
+						</div>
 					</div>
 				</div>
 
 				{#if selectedApp.comment}
 					<div>
-						<span class="text-xs font-semibold text-slate-500 uppercase">Reviewer Comment</span>
-						<p class="text-slate-800 mt-1 text-xs bg-indigo-50 p-3 rounded-xl border border-indigo-100">
+						<span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Reviewer Comment</span>
+						<p class="text-slate-800 mt-1.5 text-xs bg-sky-50/80 p-3.5 rounded-xl border border-sky-200/70 [text-wrap:pretty]">
 							{selectedApp.comment}
 						</p>
 					</div>
@@ -315,11 +322,16 @@
 {/if}
 
 {#if amendApp}
-	<div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
-		<div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden animate-slide-up">
-			<div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-				<h3 class="text-base font-bold text-slate-900">Amend Leave Dates</h3>
-				<button type="button" onclick={() => (amendApp = null)} class="text-slate-400 hover:text-slate-700 cursor-pointer" aria-label="Close">
+	<div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 animate-fade-in">
+		<div class="bg-white rounded-2xl shadow-2xl border border-slate-200/80 max-w-md w-full overflow-hidden animate-slide-up">
+			<div class="px-6 py-4 shade-card-blue border-b border-slate-200/70 flex items-center justify-between">
+				<h3 class="text-base font-bold text-slate-900 [text-wrap:balance]">Amend Leave Dates</h3>
+				<button
+					type="button"
+					onclick={() => (amendApp = null)}
+					class="w-9 h-9 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors duration-150 cursor-pointer"
+					aria-label="Close"
+				>
 					<i class="fa-solid fa-xmark"></i>
 				</button>
 			</div>
@@ -327,22 +339,30 @@
 				<div class="grid grid-cols-2 gap-3">
 					<div>
 						<label for="amend-start" class="block text-xs font-semibold text-slate-600 mb-1">New Start Date</label>
-						<input id="amend-start" type="date" bind:value={amendStart} required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+						<input id="amend-start" type="date" bind:value={amendStart} required class="w-full px-3 py-2 rounded-xl border border-slate-200/80 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-[#0b5f9e]" />
 					</div>
 					<div>
 						<label for="amend-end" class="block text-xs font-semibold text-slate-600 mb-1">New End Date</label>
-						<input id="amend-end" type="date" bind:value={amendEnd} min={amendStart} required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+						<input id="amend-end" type="date" bind:value={amendEnd} min={amendStart} required class="w-full px-3 py-2 rounded-xl border border-slate-200/80 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-[#0b5f9e]" />
 					</div>
 				</div>
 				<div>
 					<label for="amend-reason" class="block text-xs font-semibold text-slate-600 mb-1">Reason for Amendment</label>
-					<textarea id="amend-reason" rows="2" bind:value={amendReason} required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"></textarea>
+					<textarea id="amend-reason" rows="2" bind:value={amendReason} required class="w-full px-3 py-2 rounded-xl border border-slate-200/80 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500/30 focus:border-[#0b5f9e]"></textarea>
 				</div>
-				<div class="flex justify-end gap-2">
-					<button type="button" onclick={() => (amendApp = null)} class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold cursor-pointer">
+				<div class="flex justify-end gap-2 pt-1">
+					<button
+						type="button"
+						onclick={() => (amendApp = null)}
+						class="px-4 py-2 rounded-xl border border-slate-200/80 text-xs font-semibold text-slate-700 hover:bg-slate-50 active:scale-[0.98] transition-[background-color,transform] duration-150 cursor-pointer"
+					>
 						Close
 					</button>
-					<button type="submit" disabled={amending} class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">
+					<button
+						type="submit"
+						disabled={amending}
+						class="px-4 py-2 rounded-xl bg-[#0b5f9e] hover:bg-[#094e82] active:scale-[0.98] disabled:opacity-50 text-white text-xs font-semibold transition-[background-color,transform,opacity] duration-150 cursor-pointer"
+					>
 						{amending ? 'Saving...' : 'Save Amendment'}
 					</button>
 				</div>
@@ -352,27 +372,40 @@
 {/if}
 
 {#if cancelApp}
-	<div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
-		<div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden animate-slide-up">
-			<div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-				<h3 class="text-base font-bold text-rose-700">Cancel Leave Application</h3>
-				<button type="button" onclick={() => (cancelApp = null)} class="text-slate-400 hover:text-slate-700 cursor-pointer" aria-label="Close">
+	<div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 animate-fade-in">
+		<div class="bg-white rounded-2xl shadow-2xl border border-slate-200/80 max-w-md w-full overflow-hidden animate-slide-up">
+			<div class="px-6 py-4 shade-card-rose border-b border-slate-200/70 flex items-center justify-between">
+				<h3 class="text-base font-bold text-rose-700 [text-wrap:balance]">Cancel Leave Application</h3>
+				<button
+					type="button"
+					onclick={() => (cancelApp = null)}
+					class="w-9 h-9 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-rose-100/60 flex items-center justify-center transition-colors duration-150 cursor-pointer"
+					aria-label="Close"
+				>
 					<i class="fa-solid fa-xmark"></i>
 				</button>
 			</div>
 			<form onsubmit={submitCancel} class="p-6 space-y-4">
-				<p class="text-xs text-slate-600">
+				<p class="text-xs text-slate-600 tabular-nums [text-wrap:pretty]">
 					Are you sure you want to cancel <strong>{cancelApp.leaveType}</strong> ({formatDate(cancelApp.startDate)} – {formatDate(cancelApp.endDate)})? Any deducted leave days will be restored.
 				</p>
 				<div>
 					<label for="cancel-reason" class="block text-xs font-semibold text-slate-600 mb-1">Cancellation Reason</label>
-					<textarea id="cancel-reason" rows="2" bind:value={cancelReason} required placeholder="Reason for cancelling..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"></textarea>
+					<textarea id="cancel-reason" rows="2" bind:value={cancelReason} required placeholder="Reason for cancelling..." class="w-full px-3 py-2 rounded-xl border border-slate-200/80 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/30 focus:border-rose-600"></textarea>
 				</div>
-				<div class="flex justify-end gap-2">
-					<button type="button" onclick={() => (cancelApp = null)} class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold cursor-pointer">
+				<div class="flex justify-end gap-2 pt-1">
+					<button
+						type="button"
+						onclick={() => (cancelApp = null)}
+						class="px-4 py-2 rounded-xl border border-slate-200/80 text-xs font-semibold text-slate-700 hover:bg-slate-50 active:scale-[0.98] transition-[background-color,transform] duration-150 cursor-pointer"
+					>
 						Keep Application
 					</button>
-					<button type="submit" disabled={cancelling} class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer">
+					<button
+						type="submit"
+						disabled={cancelling}
+						class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-[0.98] disabled:opacity-50 text-white text-xs font-semibold transition-[background-color,transform,opacity] duration-150 cursor-pointer"
+					>
 						{cancelling ? 'Cancelling...' : 'Confirm Cancel'}
 					</button>
 				</div>

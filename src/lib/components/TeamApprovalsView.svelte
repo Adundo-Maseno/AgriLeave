@@ -137,147 +137,187 @@
 </script>
 
 <div class="space-y-6 animate-fade-in">
-	<div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+	<!-- Header & Batch Selection Toolbar -->
+	<div class="bg-white shade-card-emerald rounded-2xl border border-slate-200/80 p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
 		<div>
-			<h1 class="text-xl font-bold text-slate-900">Team Leave Approvals</h1>
-			<p class="text-sm text-slate-500">Review pending team requests, detect department overlaps, and delegate supervision.</p>
+			<h1 class="text-xl font-bold tracking-tight text-slate-900 text-balance">Team Leave Approvals</h1>
+			<p class="text-sm text-slate-500 text-pretty mt-0.5">
+				Review pending team requests, detect department overlaps, and delegate supervision.
+			</p>
 		</div>
 
 		{#if selectedIds.size > 0}
-			<div class="flex items-center gap-2">
-				<span class="text-xs font-semibold text-slate-600">{selectedIds.size} selected</span>
+			<div class="flex flex-wrap items-center gap-2.5 bg-white/90 border border-slate-200/80 px-3 py-2 rounded-xl shadow-2xs">
+				<span class="text-xs font-semibold text-slate-700 px-1.5 tabular-nums">
+					{selectedIds.size} selected
+				</span>
 				<button
 					type="button"
 					disabled={processing}
 					onclick={() => handleBatch('Approved')}
-					class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
+					class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98]"
 				>
-					Batch Approve
+					<i class="fa-solid fa-check mr-1.5"></i>Batch Approve
 				</button>
 				<button
 					type="button"
 					disabled={processing}
 					onclick={() => handleBatch('Declined')}
-					class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer"
+					class="px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98]"
 				>
-					Batch Decline
+					<i class="fa-solid fa-xmark mr-1.5"></i>Batch Decline
 				</button>
 			</div>
 		{/if}
 	</div>
 
-	<div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-		<div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+	<!-- Pending Requests Queue -->
+	<div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+		<div class="shade-card-slate px-6 py-4 border-b border-slate-200/70 flex items-center justify-between gap-4">
 			<div class="flex items-center gap-3">
 				{#if pending.length > 0}
-					<input
-						type="checkbox"
-						checked={selectedIds.size === pending.length && pending.length > 0}
-						onchange={toggleAll}
-						class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
-					/>
+					<label class="inline-flex items-center justify-center w-8 h-8 -ml-1.5 rounded-lg hover:bg-slate-200/50 cursor-pointer transition-[background-color] duration-150 ease-out">
+						<input
+							type="checkbox"
+							checked={selectedIds.size === pending.length && pending.length > 0}
+							onchange={toggleAll}
+							aria-label="Select all pending requests"
+							class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500/40 cursor-pointer"
+						/>
+					</label>
 				{/if}
-				<h2 class="text-sm font-bold text-slate-900">Pending Requests ({pending.length})</h2>
+				<div class="flex items-center gap-2">
+					<h2 class="text-sm font-bold text-slate-900 text-balance">Pending Requests</h2>
+					<span class="px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200/80 text-[11px] font-bold text-slate-700 tabular-nums">
+						{pending.length}
+					</span>
+				</div>
 			</div>
-			<button type="button" onclick={loadTeam} class="text-xs font-semibold text-emerald-700 hover:text-emerald-800 cursor-pointer">
-				<i class="fa-solid fa-rotate mr-1"></i>Refresh
+			<button
+				type="button"
+				onclick={loadTeam}
+				disabled={loading}
+				class="px-3 py-1.5 rounded-lg text-xs font-semibold text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50/80 border border-transparent hover:border-emerald-200/70 cursor-pointer transition-[background-color,border-color,color] duration-150 ease-out inline-flex items-center gap-1.5"
+			>
+				<i class="fa-solid fa-rotate {loading ? 'fa-spin' : ''}"></i>
+				<span>Refresh</span>
 			</button>
 		</div>
 
 		{#if loading}
-			<div class="p-10 text-center text-sm text-slate-500">
+			<div class="p-12 text-center text-sm text-slate-500">
 				<i class="fa-solid fa-circle-notch fa-spin mr-2 text-emerald-600"></i>Loading pending approvals...
 			</div>
 		{:else if pending.length === 0}
-			<div class="p-10 text-center text-sm text-slate-500">
-				<i class="fa-solid fa-circle-check text-emerald-500 text-2xl block mb-2"></i>
-				All caught up! No pending leave approvals in your queue.
+			<div class="p-12 text-center text-sm text-slate-500">
+				<div class="w-11 h-11 rounded-xl bg-emerald-50 border border-emerald-200/70 text-emerald-600 flex items-center justify-center mx-auto mb-3">
+					<i class="fa-solid fa-circle-check text-lg"></i>
+				</div>
+				<p class="font-semibold text-slate-800">All caught up</p>
+				<p class="text-xs text-slate-500 mt-0.5 text-pretty">No pending leave approvals in your queue.</p>
 			</div>
 		{:else}
-			<div class="divide-y divide-slate-100">
+			<div class="divide-y divide-slate-200/60">
 				{#each pending as app (app.id)}
-					<div class="p-6 space-y-3 hover:bg-slate-50/50 transition">
+					<div class="p-6 space-y-3.5 hover:bg-slate-50/60 transition-[background-color] duration-150 ease-out">
 						<div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
 							<div class="flex items-start gap-3">
-								<input
-									type="checkbox"
-									checked={selectedIds.has(app.id)}
-									onchange={() => toggleSelect(app.id)}
-									class="mt-1 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
-								/>
-								<div>
+								<label class="inline-flex items-center justify-center w-8 h-8 -ml-1.5 -mt-1 rounded-lg hover:bg-slate-200/50 cursor-pointer shrink-0 transition-[background-color] duration-150 ease-out">
+									<input
+										type="checkbox"
+										checked={selectedIds.has(app.id)}
+										onchange={() => toggleSelect(app.id)}
+										aria-label="Select application for {app.name}"
+										class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500/40 cursor-pointer"
+									/>
+								</label>
+								<div class="space-y-1.5">
 									<div class="flex flex-wrap items-center gap-2">
 										<span class="font-bold text-slate-900">{app.name}</span>
-										<span class="text-xs text-slate-500">({app.department})</span>
-										<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border {statusBadgeClass(app.status)}">
+										<span class="text-xs font-medium text-slate-500">• {app.department}</span>
+										<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {statusBadgeClass(app.status)}">
 											{app.status}
 										</span>
 										{#if app.requiresDualApproval}
-											<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+											<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200/80">
 												Dual-Tier (HR Endorsement)
 											</span>
 										{/if}
 									</div>
-									<p class="text-sm text-slate-700 mt-1">
-										<strong>{app.leaveType}</strong> • {formatDate(app.startDate)} → {formatDate(app.endDate)}
-										(<strong>{formatDays(app.duration)} day(s)</strong>)
+									<p class="text-sm text-slate-700 tabular-nums">
+										<strong class="text-slate-900">{app.leaveType}</strong>
+										<span class="text-slate-400 mx-1.5">•</span>
+										<span>{formatDate(app.startDate)} → {formatDate(app.endDate)}</span>
+										<span class="text-slate-400 mx-1.5">•</span>
+										<strong class="text-slate-900">{formatDays(app.duration)} day(s)</strong>
 									</p>
-									<p class="text-xs text-slate-600 mt-1 bg-slate-50 px-3 py-2 rounded-lg border border-slate-100">
+									<p class="text-xs text-slate-600 bg-slate-50/80 px-3.5 py-2.5 rounded-xl border border-slate-200/70 text-pretty">
 										"{app.reason}"
 									</p>
 								</div>
 							</div>
 
-							<div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
+							<div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0 pl-8 lg:pl-0">
 								<button
 									type="button"
 									onclick={() => checkClashes(app)}
 									disabled={checkingClashId === app.id}
-									class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
+									class="min-h-[36px] px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200/80 text-slate-700 text-xs font-semibold cursor-pointer transition-[background-color,border-color,transform] duration-150 ease-out active:scale-[0.98] inline-flex items-center justify-center gap-1.5"
 								>
-									<i class="fa-solid fa-people-arrows mr-1"></i>
-									{checkingClashId === app.id ? 'Checking...' : 'Check Clashes'}
+									<i class="fa-solid {checkingClashId === app.id ? 'fa-circle-notch fa-spin' : 'fa-people-arrows'}"></i>
+									<span>{checkingClashId === app.id ? 'Checking...' : 'Check Clashes'}</span>
 								</button>
 								<button
 									type="button"
 									disabled={processing}
 									onclick={() => handleSingleDecision(app.id, 'Approved')}
-									class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
+									class="min-h-[36px] px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] inline-flex items-center justify-center gap-1.5"
 								>
-									<i class="fa-solid fa-check mr-1"></i>Approve
+									<i class="fa-solid fa-check"></i>
+									<span>Approve</span>
 								</button>
 								<button
 									type="button"
 									disabled={processing}
 									onclick={() => handleSingleDecision(app.id, 'Declined')}
-									class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer"
+									class="min-h-[36px] px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] inline-flex items-center justify-center gap-1.5"
 								>
-									<i class="fa-solid fa-xmark mr-1"></i>Decline
+									<i class="fa-solid fa-xmark"></i>
+									<span>Decline</span>
 								</button>
 							</div>
 						</div>
 
-						<div class="pl-7 flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
+						<div class="pl-8 flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
 							<input
 								type="text"
 								bind:value={comments[app.id]}
 								placeholder="Optional supervisor comment..."
-								class="flex-1 px-3 py-1.5 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+								class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200/90 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600 transition-[border-color,box-shadow] duration-150 ease-out"
 							/>
 						</div>
 
 						{#if clashResults[app.id]}
-							<div class="ml-7 p-3 rounded-xl text-xs {clashResults[app.id].length > 0 ? 'bg-amber-50 border border-amber-200 text-amber-900' : 'bg-emerald-50 border border-emerald-200 text-emerald-800'}">
+							<div
+								class="ml-8 p-3.5 rounded-xl text-xs border {clashResults[app.id].length > 0
+									? 'shade-card-amber bg-amber-50/70 border-amber-200/80 text-amber-900'
+									: 'shade-card-emerald bg-emerald-50/70 border-emerald-200/80 text-emerald-800'}"
+							>
 								{#if clashResults[app.id].length === 0}
-									<i class="fa-solid fa-circle-check mr-1"></i>No overlapping approved/pending leaves in {app.department}.
+									<div class="flex items-center gap-2 font-medium">
+										<i class="fa-solid fa-circle-check text-emerald-600"></i>
+										<span>No overlapping approved/pending leaves in {app.department}.</span>
+									</div>
 								{:else}
-									<p class="font-semibold mb-1">
-										<i class="fa-solid fa-triangle-exclamation mr-1"></i>
-										{clashResults[app.id].length} overlapping leave(s) in {app.department}:
+									<p class="font-semibold mb-1.5 flex items-center gap-1.5">
+										<i class="fa-solid fa-triangle-exclamation text-amber-600"></i>
+										<span class="tabular-nums">{clashResults[app.id].length} overlapping leave(s) in {app.department}:</span>
 									</p>
-									{#each clashResults[app.id] as c}
-										<p>• {c.name}: {formatDate(c.startDate)} – {formatDate(c.endDate)} ({c.status})</p>
-									{/each}
+									<div class="space-y-1 pl-5 tabular-nums">
+										{#each clashResults[app.id] as c}
+											<p>• <span class="font-semibold">{c.name}</span>: {formatDate(c.startDate)} – {formatDate(c.endDate)} ({c.status})</p>
+										{/each}
+									</div>
 								{/if}
 							</div>
 						{/if}
@@ -287,14 +327,18 @@
 		{/if}
 	</div>
 
-	<div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
-		<div class="flex items-center justify-between">
+	<!-- Acting Supervisor Delegation Card -->
+	<div class="bg-white shade-card-blue rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-5">
+		<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
 			<div>
-				<h2 class="text-base font-bold text-slate-900">Acting Supervisor Delegation</h2>
-				<p class="text-xs text-slate-500">Temporarily delegate your approval authority while away.</p>
+				<h2 class="text-base font-bold text-slate-900 text-balance">Acting Supervisor Delegation</h2>
+				<p class="text-xs text-slate-500 text-pretty mt-0.5">
+					Temporarily delegate your approval authority while away.
+				</p>
 			</div>
 			{#if actingActive}
-				<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+				<span class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80 w-fit inline-flex items-center gap-1.5">
+					<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
 					Delegation Active
 				</span>
 			{/if}
@@ -302,8 +346,12 @@
 
 		<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
 			<div>
-				<label for="acting-email" class="block text-xs font-semibold text-slate-600 mb-1">Delegate Colleague</label>
-				<select id="acting-email" bind:value={actingEmail} class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+				<label for="acting-email" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Delegate Colleague</label>
+				<select
+					id="acting-email"
+					bind:value={actingEmail}
+					class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600 transition-[border-color,box-shadow] duration-150 ease-out"
+				>
 					<option value="">Select colleague...</option>
 					{#each colleagues as col (col.email)}
 						<option value={col.email}>{col.name} ({col.department})</option>
@@ -311,12 +359,23 @@
 				</select>
 			</div>
 			<div>
-				<label for="acting-start" class="block text-xs font-semibold text-slate-600 mb-1">Start Date</label>
-				<input id="acting-start" type="date" bind:value={actingStartDate} class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+				<label for="acting-start" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Start Date</label>
+				<input
+					id="acting-start"
+					type="date"
+					bind:value={actingStartDate}
+					class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-sm bg-white tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600 transition-[border-color,box-shadow] duration-150 ease-out"
+				/>
 			</div>
 			<div>
-				<label for="acting-end" class="block text-xs font-semibold text-slate-600 mb-1">End Date</label>
-				<input id="acting-end" type="date" bind:value={actingEndDate} min={actingStartDate} class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+				<label for="acting-end" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">End Date</label>
+				<input
+					id="acting-end"
+					type="date"
+					bind:value={actingEndDate}
+					min={actingStartDate}
+					class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-sm bg-white tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600 transition-[border-color,box-shadow] duration-150 ease-out"
+				/>
 			</div>
 		</div>
 
@@ -325,15 +384,15 @@
 				type="text"
 				bind:value={actingNotes}
 				placeholder="Delegation notes (optional)..."
-				class="flex-1 min-w-[220px] px-3 py-2 rounded-xl border border-slate-200 text-sm"
+				class="flex-1 min-w-[220px] px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600 transition-[border-color,box-shadow] duration-150 ease-out"
 			/>
-			<div class="flex gap-2">
+			<div class="flex items-center gap-2">
 				{#if actingActive}
 					<button
 						type="button"
 						disabled={savingActing}
 						onclick={() => saveActingDelegation(false)}
-						class="px-4 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold cursor-pointer"
+						class="min-h-[40px] px-4 py-2 rounded-xl border border-rose-200/80 bg-rose-50 hover:bg-rose-100 disabled:opacity-50 text-rose-700 text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98]"
 					>
 						Clear Delegation
 					</button>
@@ -342,7 +401,7 @@
 					type="button"
 					disabled={savingActing || !actingEmail || !actingStartDate || !actingEndDate}
 					onclick={() => saveActingDelegation(true)}
-					class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
+					class="min-h-[40px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98]"
 				>
 					{savingActing ? 'Saving...' : 'Save Delegation'}
 				</button>

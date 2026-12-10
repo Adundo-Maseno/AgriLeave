@@ -78,7 +78,13 @@
 	}
 </script>
 
-<div class="min-h-screen bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 flex flex-col justify-center items-center p-4 sm:p-6">
+<div class="relative min-h-screen bg-[#f4f7f5] flex flex-col justify-center items-center p-4 sm:p-6 overflow-hidden">
+	<!-- Eased Top-Down Botanical Slate Backdrop -->
+	<div
+		class="pointer-events-none absolute inset-x-0 top-0 h-[58vh] min-h-[380px] shade-login-top"
+		aria-hidden="true"
+	></div>
+
 	<!-- Toast Notifications -->
 	{#if toastState.items.length > 0}
 		<div class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full">
@@ -90,56 +96,67 @@
 							? 'bg-rose-50 border-rose-200 text-rose-900'
 							: 'bg-white border-slate-200 text-slate-800'}"
 				>
-					<span class="flex-1">{t.message}</span>
+					<span class="flex-1 text-pretty">{t.message}</span>
 					<button
 						type="button"
 						onclick={() => dismissToast(t.id)}
-						class="text-slate-400 hover:text-slate-700 cursor-pointer"
+						class="w-7 h-7 -mr-1 -mt-0.5 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-black/5 transition-ui cursor-pointer"
 						aria-label="Dismiss"
 					>
-						<i class="fa-solid fa-xmark"></i>
+						<i class="fa-solid fa-xmark text-xs"></i>
 					</button>
 				</div>
 			{/each}
 		</div>
 	{/if}
 
-	<div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200/80 overflow-hidden animate-slide-up">
-		<!-- Brand Header -->
-		<div class="bg-slate-900 px-8 py-7 text-center border-b border-slate-800">
-			<div class="inline-flex items-center justify-center rounded-xl bg-white px-4 py-2.5 shadow-lg shadow-emerald-900/40 mb-3">
+	<div class="relative z-10 w-full max-w-[440px] bg-white rounded-2xl shadow-[0_20px_50px_-12px_rgba(13,25,20,0.24)] border border-[#0d1914]/8 overflow-hidden animate-slide-up">
+		<!-- Brand Header (Concentric Inner Surface) -->
+		<div class="px-7 sm:px-8 pt-8 pb-6 text-center border-b border-[#0d1914]/8 shade-card-emerald">
+			<div class="inline-flex items-center justify-center rounded-xl bg-white px-4 py-2.5 border border-[#0d1914]/8 shadow-xs mb-4">
 				<img
 					src="/images/agri-experience-logo.png"
 					alt="Agri Experience Limited"
 					class="h-11 w-auto object-contain"
 				/>
 			</div>
-			<h1 class="text-xl font-bold text-white tracking-tight">Agri Experience Limited</h1>
-			<p class="text-xs font-medium text-emerald-400 uppercase tracking-widest mt-1">
-				AgriLeave Management System
+			<h1 class="text-xl font-bold text-[#0d1914] tracking-tight">Agri Experience Limited</h1>
+			<p class="text-xs font-medium italic text-[#2f7d32] mt-1 tracking-wide">
+				making every season count
 			</p>
+			<div class="mt-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0d1914]/[0.04] border border-[#0d1914]/8">
+				<span class="w-1.5 h-1.5 rounded-full bg-[#3f9a44]"></span>
+				<span class="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#0d1914]/70">
+					AgriLeave Portal
+				</span>
+			</div>
 		</div>
 
 		<!-- Login Form -->
-		<form onsubmit={handleLogin} class="p-8 space-y-5">
+		<form onsubmit={handleLogin} class="p-7 sm:p-8 space-y-5">
 			<div>
-				<h2 class="text-lg font-bold text-slate-900">Sign in to your account</h2>
-				<p class="text-sm text-slate-500 mt-0.5">Use your Agri Experience work email and password.</p>
+				<h2 class="text-base font-bold text-[#0d1914] tracking-tight">Sign in to your account</h2>
+				<p class="text-sm text-[#0d1914]/60 mt-0.5">
+					Use your Agri Experience work email and password.
+				</p>
 			</div>
 
 			{#if errorMsg}
-				<div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm flex items-start gap-2.5">
-					<i class="fa-solid fa-circle-exclamation mt-0.5"></i>
-					<span>{errorMsg}</span>
+				<div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200/80 text-rose-700 text-sm flex items-start gap-2.5">
+					<i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0"></i>
+					<span class="text-pretty">{errorMsg}</span>
 				</div>
 			{/if}
 
 			<div>
-				<label for="login-email" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+				<label
+					for="login-email"
+					class="block text-xs font-semibold uppercase tracking-wider text-[#0d1914]/70 mb-1.5"
+				>
 					Work Email
 				</label>
 				<div class="relative">
-					<i class="fa-solid fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+					<i class="fa-solid fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-[#0d1914]/35 text-sm pointer-events-none"></i>
 					<input
 						id="login-email"
 						type="email"
@@ -147,17 +164,20 @@
 						required
 						autocomplete="email"
 						placeholder="name@agri-experience.com"
-						class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 transition"
+						class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#0d1914]/14 bg-[#f8faf9]/60 text-sm text-[#0d1914] placeholder:text-[#0d1914]/35 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#3f9a44]/25 focus:border-[#2f7d32] transition-ui"
 					/>
 				</div>
 			</div>
 
 			<div>
-				<label for="login-password" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+				<label
+					for="login-password"
+					class="block text-xs font-semibold uppercase tracking-wider text-[#0d1914]/70 mb-1.5"
+				>
 					Password
 				</label>
 				<div class="relative">
-					<i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+					<i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-[#0d1914]/35 text-sm pointer-events-none"></i>
 					<input
 						id="login-password"
 						type={showPassword ? 'text' : 'password'}
@@ -165,12 +185,12 @@
 						required
 						autocomplete="current-password"
 						placeholder="Enter your password"
-						class="w-full pl-10 pr-11 py-2.5 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 transition"
+						class="w-full pl-10 pr-12 py-2.5 rounded-xl border border-[#0d1914]/14 bg-[#f8faf9]/60 text-sm text-[#0d1914] placeholder:text-[#0d1914]/35 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#3f9a44]/25 focus:border-[#2f7d32] transition-ui"
 					/>
 					<button
 						type="button"
 						onclick={() => (showPassword = !showPassword)}
-						class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
+						class="absolute right-1 top-1/2 -translate-y-1/2 w-10 h-10 rounded-lg flex items-center justify-center text-[#0d1914]/45 hover:text-[#0d1914]/80 transition-ui cursor-pointer"
 						aria-label={showPassword ? 'Hide password' : 'Show password'}
 					>
 						<i class="fa-solid {showPassword ? 'fa-eye-slash' : 'fa-eye'} text-sm"></i>
@@ -181,7 +201,7 @@
 			<button
 				type="submit"
 				disabled={submitting}
-				class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-semibold text-sm shadow-sm shadow-emerald-600/20 transition flex items-center justify-center gap-2 cursor-pointer"
+				class="w-full py-2.5 px-4 rounded-xl bg-[#2f7d32] hover:bg-[#256428] disabled:opacity-60 text-white font-semibold text-sm shadow-sm shadow-[#2f7d32]/20 transition-ui pressable flex items-center justify-center gap-2 cursor-pointer"
 			>
 				{#if submitting}
 					<i class="fa-solid fa-circle-notch fa-spin"></i>
@@ -192,17 +212,17 @@
 				{/if}
 			</button>
 
-			<div class="relative flex items-center py-1">
-				<div class="flex-grow border-t border-slate-200"></div>
-				<span class="mx-3 shrink-0 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+			<div class="relative flex items-center py-0.5">
+				<div class="flex-grow border-t border-[#0d1914]/10"></div>
+				<span class="mx-3 shrink-0 text-[11px] font-semibold uppercase tracking-wider text-[#0d1914]/40">
 					or
 				</span>
-				<div class="flex-grow border-t border-slate-200"></div>
+				<div class="flex-grow border-t border-[#0d1914]/10"></div>
 			</div>
 
 			<a
 				href="/api/auth/google"
-				class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-semibold text-sm shadow-xs transition flex items-center justify-center gap-2.5"
+				class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-[#f8faf9] border border-[#0d1914]/14 hover:border-[#0d1914]/25 text-[#0d1914] font-semibold text-sm shadow-2xs transition-ui pressable flex items-center justify-center gap-2.5"
 			>
 				<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
 					<path
@@ -226,7 +246,7 @@
 			</a>
 		</form>
 
-		<div class="px-8 py-4 bg-slate-50 border-t border-slate-100 text-center text-xs text-slate-500">
+		<div class="px-7 sm:px-8 py-4 bg-[#f8faf9] border-t border-[#0d1914]/8 text-center text-xs text-[#0d1914]/55">
 			Need access or password reset? Contact HR or System Administration.
 		</div>
 	</div>
@@ -234,15 +254,15 @@
 
 <!-- Forced Password Change Modal -->
 {#if showForceChangeModal}
-	<div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
-		<div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full overflow-hidden animate-slide-up">
-			<div class="px-6 py-5 bg-amber-50 border-b border-amber-200 flex items-start gap-3">
-				<div class="w-9 h-9 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+	<div class="fixed inset-0 z-50 flex items-center justify-center bg-[#0d1914]/70 backdrop-blur-sm p-4">
+		<div class="bg-white rounded-2xl shadow-2xl border border-[#0d1914]/10 max-w-md w-full overflow-hidden animate-slide-up">
+			<div class="px-6 py-5 bg-amber-50/70 border-b border-amber-200/80 flex items-start gap-3">
+				<div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
 					<i class="fa-solid fa-shield-halved"></i>
 				</div>
 				<div>
-					<h3 class="text-base font-bold text-slate-900">Password Change Required</h3>
-					<p class="text-xs text-slate-600 mt-0.5">
+					<h3 class="text-base font-bold text-[#0d1914]">Password Change Required</h3>
+					<p class="text-xs text-[#0d1914]/65 mt-0.5">
 						For your security, please set a personal password before continuing.
 					</p>
 				</div>
@@ -256,7 +276,7 @@
 				{/if}
 
 				<div>
-					<label for="new-pw" class="block text-xs font-semibold text-slate-700 mb-1">
+					<label for="new-pw" class="block text-xs font-semibold text-[#0d1914]/75 mb-1">
 						New Password (min 8 characters)
 					</label>
 					<input
@@ -265,12 +285,12 @@
 						bind:value={newPassword}
 						required
 						minlength="8"
-						class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600"
+						class="w-full px-3.5 py-2.5 rounded-xl border border-[#0d1914]/14 text-sm text-[#0d1914] focus:outline-none focus:ring-2 focus:ring-[#3f9a44]/25 focus:border-[#2f7d32] transition-ui"
 					/>
 				</div>
 
 				<div>
-					<label for="confirm-pw" class="block text-xs font-semibold text-slate-700 mb-1">
+					<label for="confirm-pw" class="block text-xs font-semibold text-[#0d1914]/75 mb-1">
 						Confirm New Password
 					</label>
 					<input
@@ -279,14 +299,14 @@
 						bind:value={confirmPassword}
 						required
 						minlength="8"
-						class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600"
+						class="w-full px-3.5 py-2.5 rounded-xl border border-[#0d1914]/14 text-sm text-[#0d1914] focus:outline-none focus:ring-2 focus:ring-[#3f9a44]/25 focus:border-[#2f7d32] transition-ui"
 					/>
 				</div>
 
 				<button
 					type="submit"
 					disabled={changingPassword}
-					class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-semibold text-sm transition cursor-pointer"
+					class="w-full py-2.5 px-4 rounded-xl bg-[#2f7d32] hover:bg-[#256428] disabled:opacity-60 text-white font-semibold text-sm transition-ui pressable cursor-pointer"
 				>
 					{changingPassword ? 'Updating Password...' : 'Update Password & Continue'}
 				</button>

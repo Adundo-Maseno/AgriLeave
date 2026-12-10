@@ -6,28 +6,197 @@
 	--font-display: "Playfair Display", Georgia, serif;
 	--font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
+	/* Agri Experience Limited Brand Tokens */
+	--color-leaf-500: #3f9a44;
+	--color-leaf-600: #2f7d32;
+	--color-leaf-700: #256428;
+	--color-brand-blue: #0b5f9e;
+	--color-warm-stone: #f8faf9;
+	--color-botanical-slate: #0d1914;
+
 	--color-primary-50: #ecfdf5;
 	--color-primary-100: #d1fae5;
 	--color-primary-200: #a7f3d0;
 	--color-primary-300: #6ee7b7;
 	--color-primary-400: #34d399;
-	--color-primary-500: #10b981;
-	--color-primary-600: #059669;
-	--color-primary-700: #047857;
-	--color-primary-800: #065f46;
-	--color-primary-900: #064e3b;
+	--color-primary-500: #3f9a44;
+	--color-primary-600: #2f7d32;
+	--color-primary-700: #256428;
+	--color-primary-800: #1b4d1e;
+	--color-primary-900: #0d1914;
+}
+
+:root {
+	--border-hairline: rgba(13, 25, 20, 0.08);
+	--border-hairline-strong: rgba(13, 25, 20, 0.14);
+	--radius-card: 1rem;
+	--radius-inner: 0.75rem;
 }
 
 @layer base {
 	html {
 		font-family: var(--font-sans);
+		-webkit-font-smoothing: antialiased;
+		-moz-osx-font-smoothing: grayscale;
 	}
 
 	body {
-		background-color: #f8fafc;
-		color: #0f172a;
+		background-color: #f8faf9;
+		color: #0d1914;
+	}
+
+	h1,
+	h2,
+	h3 {
+		text-wrap: balance;
+	}
+
+	p,
+	figcaption {
+		text-wrap: pretty;
 	}
 }
+
+/* ==========================================================================
+   Smooth Eased Vertical Gradient Shades (Zero Banding, Zero Hard Edges)
+   ========================================================================== */
+
+.shade-canvas-top {
+	background-image: linear-gradient(
+		to bottom,
+		rgba(226, 238, 231, 0.72) 0%,
+		rgba(226, 238, 231, 0.48) 18%,
+		rgba(226, 238, 231, 0.24) 40%,
+		rgba(226, 238, 231, 0.09) 64%,
+		rgba(226, 238, 231, 0.02) 84%,
+		rgba(226, 238, 231, 0) 100%
+	);
+}
+
+.shade-login-top {
+	background-color: #f4f7f5;
+	background-image: linear-gradient(
+		to bottom,
+		rgba(13, 25, 20, 1) 0%,
+		rgba(13, 25, 20, 0.96) 12%,
+		rgba(13, 25, 20, 0.8) 26%,
+		rgba(13, 25, 20, 0.52) 44%,
+		rgba(13, 25, 20, 0.24) 64%,
+		rgba(13, 25, 20, 0.06) 84%,
+		rgba(13, 25, 20, 0) 100%
+	);
+}
+
+.shade-sidebar-top {
+	background-image: linear-gradient(
+		to bottom,
+		rgba(63, 154, 68, 0.14) 0%,
+		rgba(63, 154, 68, 0.085) 18%,
+		rgba(63, 154, 68, 0.04) 40%,
+		rgba(63, 154, 68, 0.015) 64%,
+		rgba(63, 154, 68, 0.004) 84%,
+		rgba(63, 154, 68, 0) 100%
+	);
+}
+
+.shade-card-emerald {
+	background-image: linear-gradient(
+		to bottom,
+		rgba(47, 125, 50, 0.065) 0%,
+		rgba(47, 125, 50, 0.038) 22%,
+		rgba(47, 125, 50, 0.016) 50%,
+		rgba(47, 125, 50, 0.004) 78%,
+		rgba(47, 125, 50, 0.001) 90%,
+		rgba(47, 125, 50, 0) 100%
+	);
+}
+
+.shade-card-blue {
+	background-image: linear-gradient(
+		to bottom,
+		rgba(11, 95, 158, 0.065) 0%,
+		rgba(11, 95, 158, 0.038) 22%,
+		rgba(11, 95, 158, 0.016) 50%,
+		rgba(11, 95, 158, 0.004) 78%,
+		rgba(11, 95, 158, 0.001) 90%,
+		rgba(11, 95, 158, 0) 100%
+	);
+}
+
+.shade-card-amber {
+	background-image: linear-gradient(
+		to bottom,
+		rgba(217, 119, 6, 0.065) 0%,
+		rgba(217, 119, 6, 0.038) 22%,
+		rgba(217, 119, 6, 0.016) 50%,
+		rgba(217, 119, 6, 0.004) 78%,
+		rgba(217, 119, 6, 0.001) 90%,
+		rgba(217, 119, 6, 0) 100%
+	);
+}
+
+.shade-card-rose {
+	background-image: linear-gradient(
+		to bottom,
+		rgba(225, 29, 72, 0.065) 0%,
+		rgba(225, 29, 72, 0.038) 22%,
+		rgba(225, 29, 72, 0.016) 50%,
+		rgba(225, 29, 72, 0.004) 78%,
+		rgba(225, 29, 72, 0.001) 90%,
+		rgba(225, 29, 72, 0) 100%
+	);
+}
+
+.shade-card-slate {
+	background-image: linear-gradient(
+		to bottom,
+		rgba(13, 25, 20, 0.065) 0%,
+		rgba(13, 25, 20, 0.038) 22%,
+		rgba(13, 25, 20, 0.016) 50%,
+		rgba(13, 25, 20, 0.004) 78%,
+		rgba(13, 25, 20, 0.001) 90%,
+		rgba(13, 25, 20, 0) 100%
+	);
+}
+
+/* ==========================================================================
+   Design-Engineering Utilities
+   ========================================================================== */
+
+.tabular-nums {
+	font-variant-numeric: tabular-nums;
+}
+
+.text-pretty {
+	text-wrap: pretty;
+}
+
+.transition-ui {
+	transition-property: transform, background-color, border-color, color, box-shadow, opacity;
+	transition-duration: 150ms;
+	transition-timing-function: ease-out;
+}
+
+.pressable:active:not(:disabled) {
+	transform: scale(0.985);
+}
+
+.hairline-border {
+	border: 1px solid var(--border-hairline);
+}
+
+.concentric-card {
+	border-radius: var(--radius-card);
+	border: 1px solid var(--border-hairline);
+}
+
+.concentric-inner {
+	border-radius: var(--radius-inner);
+}
+
+/* ==========================================================================
+   Staged Entrance Keyframes
+   ========================================================================== */
 
 @keyframes fadeIn {
 	from {
@@ -40,7 +209,7 @@
 
 @keyframes slideUp {
 	from {
-		transform: translateY(10px);
+		transform: translateY(8px);
 		opacity: 0;
 	}
 	to {
@@ -50,11 +219,11 @@
 }
 
 .animate-fade-in {
-	animation: fadeIn 0.25s ease-out;
+	animation: fadeIn 0.2s ease-out;
 }
 
 .animate-slide-up {
-	animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+	animation: slideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* Custom subtle scrollbars */

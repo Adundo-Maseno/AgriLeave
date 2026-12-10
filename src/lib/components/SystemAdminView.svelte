@@ -242,25 +242,29 @@
 </script>
 
 <div class="space-y-6 animate-fade-in">
-	<div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
-		<h1 class="text-xl font-bold text-slate-900">System Administration</h1>
-		<p class="text-sm text-slate-500">Monthly accruals, Year-End Rollover, Kenya Gazetted Holidays, Blackout Periods, and Audit Logs.</p>
+	<!-- Page Header -->
+	<div class="bg-white shade-card-emerald rounded-2xl border border-slate-200/80 p-6 shadow-xs">
+		<h1 class="text-xl font-bold tracking-tight text-slate-900 text-balance">System Administration</h1>
+		<p class="text-sm text-slate-500 text-pretty mt-0.5">
+			Monthly accruals, Year-End Rollover, Kenya Gazetted Holidays, Blackout Periods, and Audit Logs.
+		</p>
 	</div>
 
-	<div class="flex flex-wrap gap-2">
+	<!-- Segmented Navigation Tabs -->
+	<div class="inline-flex flex-wrap p-1 rounded-xl bg-slate-100/90 border border-slate-200/80 gap-1">
 		{#each [
-			{ id: 'operations', label: 'Accrual & Rollover' },
-			{ id: 'holidays', label: 'Gazetted Holidays' },
-			{ id: 'blackouts', label: 'Blackout Periods' },
-			{ id: 'config', label: 'System Config' },
+			{ id: 'operations', label: 'Operations' },
+			{ id: 'holidays', label: 'Holidays' },
+			{ id: 'blackouts', label: 'Blackouts' },
+			{ id: 'config', label: 'Configuration' },
 			{ id: 'audit', label: 'Audit Logs' }
 		] as tab}
 			<button
 				type="button"
 				onclick={() => (activeTab = tab.id as typeof activeTab)}
-				class="px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer {activeTab === tab.id
-					? 'bg-emerald-600 text-white'
-					: 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'}"
+				class="px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-[background-color,color,box-shadow] duration-150 ease-out {activeTab === tab.id
+					? 'bg-white text-slate-900 shadow-xs border border-slate-200/70'
+					: 'text-slate-600 hover:text-slate-900 border border-transparent'}"
 			>
 				{tab.label}
 			</button>
@@ -268,63 +272,70 @@
 	</div>
 
 	{#if loading}
-		<div class="bg-white rounded-2xl border border-slate-200 p-10 text-center text-sm text-slate-500">
-			Loading administration controls...
+		<div class="bg-white rounded-2xl border border-slate-200/80 p-12 text-center text-sm text-slate-500 shadow-xs">
+			<i class="fa-solid fa-circle-notch fa-spin mr-2 text-emerald-600"></i>Loading administration controls...
 		</div>
 	{:else if activeTab === 'operations'}
 		<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-			<div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
-				<div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+			<!-- Monthly Leave Accrual -->
+			<div class="bg-white shade-card-emerald rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
+				<div class="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200/70 text-emerald-600 flex items-center justify-center">
 					<i class="fa-solid fa-coins"></i>
 				</div>
-				<h2 class="text-base font-bold text-slate-900">Monthly Leave Accrual</h2>
-				<p class="text-xs text-slate-500 leading-relaxed">
-					Credits monthly annual leave entitlement (e.g. 1.75 days) to all eligible active staff and automatically recovers any outstanding leave deficit.
-				</p>
+				<div>
+					<h2 class="text-base font-bold text-slate-900 text-balance">Monthly Leave Accrual</h2>
+					<p class="text-xs text-slate-500 leading-relaxed text-pretty mt-1">
+						Credits monthly annual leave entitlement (e.g. 1.75 days) to all eligible active staff and automatically recovers any outstanding leave deficit.
+					</p>
+				</div>
 				<button
 					type="button"
 					disabled={runningAccrual}
 					onclick={runAccrual}
-					class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
+					class="min-h-[40px] px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98]"
 				>
 					{runningAccrual ? 'Processing Accrual...' : 'Trigger Monthly Accrual'}
 				</button>
 			</div>
 
-			<div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
-				<div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+			<!-- Year-End Rollover Engine -->
+			<div class="bg-white shade-card-blue rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
+				<div class="w-10 h-10 rounded-xl bg-sky-50 border border-sky-200/70 text-sky-700 flex items-center justify-center">
 					<i class="fa-solid fa-calendar-check"></i>
 				</div>
-				<h2 class="text-base font-bold text-slate-900">Year-End Rollover Engine</h2>
-				<p class="text-xs text-slate-500 leading-relaxed">
-					Rolls over up to 5 unused annual days into Brought Forward (expiring on Easter Sunday), preserves TOIL, and resets annual pools for the target year.
-				</p>
+				<div>
+					<h2 class="text-base font-bold text-slate-900 text-balance">Year-End Rollover Engine</h2>
+					<p class="text-xs text-slate-500 leading-relaxed text-pretty mt-1">
+						Rolls over up to 5 unused annual days into Brought Forward (expiring on Easter Sunday), preserves TOIL, and resets annual pools for the target year.
+					</p>
+				</div>
 				<div class="flex items-center gap-3">
 					<input
 						type="number"
 						bind:value={rolloverYear}
-						class="w-28 px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold"
+						class="w-28 px-3.5 py-2 rounded-xl border border-slate-200/90 text-sm font-semibold bg-white tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600 transition-[border-color,box-shadow] duration-150 ease-out"
 					/>
 					<button
 						type="button"
 						disabled={runningRollover}
 						onclick={runRollover}
-						class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
+						class="min-h-[40px] px-4 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98]"
 					>
 						{runningRollover ? 'Running Rollover...' : 'Run Year-End Rollover'}
 					</button>
 				</div>
 			</div>
 
-			<div class="md:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
+			<!-- System Diagnostics -->
+			<div class="md:col-span-2 bg-white shade-card-slate rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
 				<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
 					<div class="flex items-start gap-3">
-						<div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+						<div class="w-10 h-10 rounded-xl bg-sky-50 border border-sky-200/70 text-sky-700 flex items-center justify-center shrink-0">
 							<i class="fa-solid fa-heart-pulse"></i>
 						</div>
 						<div>
-							<h2 class="text-base font-bold text-slate-900">System Diagnostics</h2>
-							<p class="text-xs text-slate-500 mt-0.5">
+							<h2 class="text-base font-bold text-slate-900 text-balance">System Diagnostics</h2>
+							<p class="text-xs text-slate-500 mt-0.5 text-pretty">
 								Live database connectivity, schema tables, active admins, and Google OAuth readiness.
 							</p>
 						</div>
@@ -333,7 +344,7 @@
 						type="button"
 						disabled={checkingHealth}
 						onclick={refreshHealth}
-						class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-50 text-slate-700 text-xs font-semibold cursor-pointer inline-flex items-center gap-2 shrink-0"
+						class="min-h-[38px] px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200/90 disabled:opacity-50 text-slate-700 text-xs font-semibold cursor-pointer inline-flex items-center gap-2 shrink-0 transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98]"
 					>
 						<i class="fa-solid {checkingHealth ? 'fa-circle-notch fa-spin' : 'fa-rotate'}"></i>
 						<span>{checkingHealth ? 'Checking...' : 'Run Diagnostics'}</span>
@@ -342,37 +353,37 @@
 
 				{#if health}
 					<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-						<div class="p-3.5 rounded-xl border {health.dbConnected ? 'bg-emerald-50/70 border-emerald-200' : 'bg-rose-50/70 border-rose-200'}">
+						<div class="p-3.5 rounded-xl border {health.dbConnected ? 'shade-card-emerald bg-emerald-50/50 border-emerald-200/80' : 'shade-card-rose bg-rose-50/50 border-rose-200/80'}">
 							<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">Database</span>
-							<div class="mt-1 flex items-center gap-1.5 font-bold {health.dbConnected ? 'text-emerald-700' : 'text-rose-700'}">
+							<div class="mt-1.5 flex items-center gap-1.5 font-bold {health.dbConnected ? 'text-emerald-700' : 'text-rose-700'}">
 								<i class="fa-solid {health.dbConnected ? 'fa-circle-check' : 'fa-circle-xmark'}"></i>
 								<span>{health.dbConnected ? 'Connected' : 'Disconnected'}</span>
 							</div>
 						</div>
-						<div class="p-3.5 rounded-xl border {health.hasStaffTable && health.hasSessionsTable ? 'bg-emerald-50/70 border-emerald-200' : 'bg-amber-50/70 border-amber-200'}">
+						<div class="p-3.5 rounded-xl border {health.hasStaffTable && health.hasSessionsTable ? 'shade-card-emerald bg-emerald-50/50 border-emerald-200/80' : 'shade-card-amber bg-amber-50/50 border-amber-200/80'}">
 							<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">Tables Status</span>
-							<div class="mt-1 font-bold text-slate-900">
+							<div class="mt-1.5 font-bold text-slate-900 tabular-nums">
 								{health.tablesCount ?? 0} tables
-								<span class="font-normal text-slate-600 block text-[11px]">
+								<span class="font-normal text-slate-600 block text-[11px] mt-0.5">
 									staff: {health.hasStaffTable ? 'OK' : 'Missing'} • sessions: {health.hasSessionsTable ? 'OK' : 'Missing'}
 								</span>
 							</div>
 						</div>
-						<div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70">
+						<div class="p-3.5 rounded-xl border border-slate-200/80 bg-slate-50/70">
 							<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">Active Admins</span>
-							<div class="mt-1 text-base font-extrabold text-slate-900 tabular-nums">
+							<div class="mt-1.5 text-base font-extrabold text-slate-900 tabular-nums">
 								{health.activeAdminsCount ?? 0}
 							</div>
 						</div>
-						<div class="p-3.5 rounded-xl border {health.googleOAuthConfigured ? 'bg-emerald-50/70 border-emerald-200' : 'bg-amber-50/70 border-amber-200'}">
+						<div class="p-3.5 rounded-xl border {health.googleOAuthConfigured ? 'shade-card-emerald bg-emerald-50/50 border-emerald-200/80' : 'shade-card-amber bg-amber-50/50 border-amber-200/80'}">
 							<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">Google OAuth</span>
-							<div class="mt-1 font-bold {health.googleOAuthConfigured ? 'text-emerald-700' : 'text-amber-700'}">
+							<div class="mt-1.5 font-bold {health.googleOAuthConfigured ? 'text-emerald-700' : 'text-amber-700'}">
 								{health.googleOAuthConfigured ? 'Configured' : 'Not Configured'}
 							</div>
 						</div>
 					</div>
 					{#if health.error}
-						<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
+						<div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200/80 text-rose-700 text-xs">
 							{health.errorCode ? `[${health.errorCode}] ` : ''}{health.error}
 						</div>
 					{/if}
@@ -381,21 +392,22 @@
 				{/if}
 			</div>
 
-			<div class="md:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
+			<!-- Legacy JSON Import -->
+			<div class="md:col-span-2 bg-white shade-card-amber rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
 				<div class="flex items-start gap-3">
-					<div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+					<div class="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200/70 text-amber-600 flex items-center justify-center shrink-0">
 						<i class="fa-solid fa-file-import"></i>
 					</div>
 					<div>
-						<h2 class="text-base font-bold text-slate-900">Import Legacy JSON Data</h2>
-						<p class="text-xs text-slate-500 mt-0.5">
+						<h2 class="text-base font-bold text-slate-900 text-balance">Import Legacy JSON Data</h2>
+						<p class="text-xs text-slate-500 mt-0.5 text-pretty">
 							Upload <code class="font-mono text-slate-700">staff_data.json</code> and/or <code class="font-mono text-slate-700">leave_applications.json</code> to seed or update MySQL records idempotently.
 						</p>
 					</div>
 				</div>
 				<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-					<div class="p-3.5 rounded-xl border border-dashed border-slate-300 bg-slate-50/70">
-						<label for="import-staff-json" class="block text-xs font-semibold text-slate-700 mb-1.5">
+					<div class="p-4 rounded-xl border border-dashed border-slate-300/90 bg-slate-50/70">
+						<label for="import-staff-json" class="block text-xs font-semibold text-slate-700 mb-2">
 							Staff Data (<code class="font-mono">staff_data.json</code>)
 						</label>
 						<input
@@ -403,16 +415,16 @@
 							type="file"
 							accept=".json,application/json"
 							onchange={(e) => handleJsonFileSelect(e, 'staff')}
-							class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-200 file:text-slate-800 file:font-semibold hover:file:bg-slate-300 cursor-pointer"
+							class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-200/80 file:text-slate-800 file:font-semibold hover:file:bg-slate-300/80 cursor-pointer"
 						/>
 						{#if staffFileName}
-							<p class="text-[11px] text-emerald-700 font-medium mt-1.5">
+							<p class="text-[11px] text-emerald-700 font-medium mt-2">
 								<i class="fa-solid fa-circle-check mr-1"></i>{staffFileName} ready
 							</p>
 						{/if}
 					</div>
-					<div class="p-3.5 rounded-xl border border-dashed border-slate-300 bg-slate-50/70">
-						<label for="import-apps-json" class="block text-xs font-semibold text-slate-700 mb-1.5">
+					<div class="p-4 rounded-xl border border-dashed border-slate-300/90 bg-slate-50/70">
+						<label for="import-apps-json" class="block text-xs font-semibold text-slate-700 mb-2">
 							Leave Applications (<code class="font-mono">leave_applications.json</code>)
 						</label>
 						<input
@@ -420,10 +432,10 @@
 							type="file"
 							accept=".json,application/json"
 							onchange={(e) => handleJsonFileSelect(e, 'apps')}
-							class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-200 file:text-slate-800 file:font-semibold hover:file:bg-slate-300 cursor-pointer"
+							class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-200/80 file:text-slate-800 file:font-semibold hover:file:bg-slate-300/80 cursor-pointer"
 						/>
 						{#if appsFileName}
-							<p class="text-[11px] text-emerald-700 font-medium mt-1.5">
+							<p class="text-[11px] text-emerald-700 font-medium mt-2">
 								<i class="fa-solid fa-circle-check mr-1"></i>{appsFileName} ready
 							</p>
 						{/if}
@@ -433,7 +445,7 @@
 					type="button"
 					disabled={importingJson || (!staffJsonPayload && !appsJsonPayload)}
 					onclick={runJsonImport}
-					class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-2"
+					class="min-h-[40px] px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-2 transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98]"
 				>
 					<i class="fa-solid {importingJson ? 'fa-circle-notch fa-spin' : 'fa-database'}"></i>
 					<span>{importingJson ? 'Importing to MySQL...' : 'Import JSON to MySQL'}</span>
@@ -441,60 +453,88 @@
 			</div>
 		</div>
 	{:else if activeTab === 'holidays'}
-		<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-			<form onsubmit={addHoliday} class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4 h-fit">
-				<h2 class="text-sm font-bold text-slate-900">Add Gazetted Holiday</h2>
+		<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+			<form onsubmit={addHoliday} class="bg-white shade-card-emerald rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
+				<h2 class="text-sm font-bold text-slate-900 text-balance">Add Gazetted Holiday</h2>
 				<div>
-					<label for="hol-name" class="block text-xs font-semibold text-slate-600 mb-1">Holiday Name</label>
-					<input id="hol-name" type="text" bind:value={holName} required placeholder="e.g. Jamhuri Day" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+					<label for="hol-name" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Holiday Name</label>
+					<input
+						id="hol-name"
+						type="text"
+						bind:value={holName}
+						required
+						placeholder="e.g. Jamhuri Day"
+						class="w-full px-3.5 py-2 rounded-xl border border-slate-200/90 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600 transition-[border-color,box-shadow] duration-150 ease-out"
+					/>
 				</div>
 				<div>
-					<label for="hol-date" class="block text-xs font-semibold text-slate-600 mb-1">Date</label>
-					<input id="hol-date" type="date" bind:value={holDate} required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+					<label for="hol-date" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Date</label>
+					<input
+						id="hol-date"
+						type="date"
+						bind:value={holDate}
+						required
+						class="w-full px-3.5 py-2 rounded-xl border border-slate-200/90 text-sm bg-white tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600 transition-[border-color,box-shadow] duration-150 ease-out"
+					/>
 				</div>
 				<div>
-					<label for="hol-desc" class="block text-xs font-semibold text-slate-600 mb-1">Description</label>
-					<input id="hol-desc" type="text" bind:value={holDesc} placeholder="Optional note" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+					<label for="hol-desc" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Description</label>
+					<input
+						id="hol-desc"
+						type="text"
+						bind:value={holDesc}
+						placeholder="Optional note"
+						class="w-full px-3.5 py-2 rounded-xl border border-slate-200/90 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600 transition-[border-color,box-shadow] duration-150 ease-out"
+					/>
 				</div>
-				<label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-					<input type="checkbox" bind:checked={holRecurring} class="rounded border-slate-300 text-emerald-600" />
+				<label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none py-1">
+					<input type="checkbox" bind:checked={holRecurring} class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500/40 cursor-pointer" />
 					<span>Recurring annually</span>
 				</label>
-				<button type="submit" disabled={savingHol} class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">
+				<button
+					type="submit"
+					disabled={savingHol}
+					class="w-full min-h-[40px] py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98]"
+				>
 					{savingHol ? 'Adding...' : 'Add Holiday'}
 				</button>
 			</form>
 
-			<div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-				<div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-					<h2 class="text-sm font-bold text-slate-900">Gazetted Holidays ({holidays.length})</h2>
+			<div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+				<div class="shade-card-slate px-6 py-4 border-b border-slate-200/70 flex flex-wrap items-center justify-between gap-3">
+					<div class="flex items-center gap-2">
+						<h2 class="text-sm font-bold text-slate-900 text-balance">Gazetted Holidays</h2>
+						<span class="px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200/80 text-[11px] font-bold text-slate-700 tabular-nums">
+							{holidays.length}
+						</span>
+					</div>
 					<button
 						type="button"
 						disabled={recalibrating}
 						onclick={recalibrate}
-						class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold cursor-pointer"
+						class="min-h-[34px] px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/80 text-xs font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.98]"
 					>
-						<i class="fa-solid fa-arrows-rotate mr-1"></i>
+						<i class="fa-solid fa-arrows-rotate {recalibrating ? 'fa-spin' : ''} mr-1.5"></i>
 						{recalibrating ? 'Recalibrating...' : 'Recalibrate Overlapping Leaves'}
 					</button>
 				</div>
-				<div class="divide-y divide-slate-100 max-h-[460px] overflow-y-auto">
+				<div class="divide-y divide-slate-200/60 max-h-[460px] overflow-y-auto">
 					{#each holidays as h (h.id)}
-						<div class="px-6 py-3.5 flex items-center justify-between gap-3 text-xs">
+						<div class="px-6 py-3.5 flex items-center justify-between gap-3 text-xs hover:bg-slate-50/50 transition-[background-color] duration-150 ease-out">
 							<div>
 								<p class="font-bold text-slate-900">{h.name}</p>
-								<p class="text-slate-500">{formatDate(h.date)} {h.description ? `• ${h.description}` : ''}</p>
+								<p class="text-slate-500 mt-0.5 tabular-nums">{formatDate(h.date)} {h.description ? `• ${h.description}` : ''}</p>
 							</div>
 							{#if h.isCustom}
 								<button
 									type="button"
 									onclick={() => removeHoliday(h.id)}
-									class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold cursor-pointer"
+									class="min-h-[30px] px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200/70 text-rose-700 font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97]"
 								>
 									Delete
 								</button>
 							{:else}
-								<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 font-medium">Statutory</span>
+								<span class="px-2.5 py-0.5 rounded-md bg-slate-100 border border-slate-200/70 text-slate-600 font-medium">Statutory</span>
 							{/if}
 						</div>
 					{/each}
@@ -502,17 +542,28 @@
 			</div>
 		</div>
 	{:else if activeTab === 'blackouts'}
-		<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-			<form onsubmit={saveBlackout} class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-3.5 h-fit">
-				<h2 class="text-sm font-bold text-slate-900">Add Blackout Period</h2>
+		<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+			<form onsubmit={saveBlackout} class="bg-white shade-card-amber rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-3.5">
+				<h2 class="text-sm font-bold text-slate-900 text-balance">Add Blackout Period</h2>
 				<div>
-					<label for="bp-name" class="block text-xs font-semibold text-slate-600 mb-1">Period Name</label>
-					<input id="bp-name" type="text" bind:value={bpName} required placeholder="e.g. Q4 Audit Freeze" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+					<label for="bp-name" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Period Name</label>
+					<input
+						id="bp-name"
+						type="text"
+						bind:value={bpName}
+						required
+						placeholder="e.g. Q4 Audit Freeze"
+						class="w-full px-3.5 py-2 rounded-xl border border-slate-200/90 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600 transition-[border-color,box-shadow] duration-150 ease-out"
+					/>
 				</div>
 				<div class="grid grid-cols-2 gap-3">
 					<div>
-						<label for="bp-dept" class="block text-xs font-semibold text-slate-600 mb-1">Department</label>
-						<select id="bp-dept" bind:value={bpDept} class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+						<label for="bp-dept" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Department</label>
+						<select
+							id="bp-dept"
+							bind:value={bpDept}
+							class="w-full px-3 py-2 rounded-xl border border-slate-200/90 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600 transition-[border-color,box-shadow] duration-150 ease-out"
+						>
 							<option value="All">All</option>
 							{#each DEPARTMENTS as d}
 								<option value={d}>{d}</option>
@@ -520,8 +571,12 @@
 						</select>
 					</div>
 					<div>
-						<label for="bp-sev" class="block text-xs font-semibold text-slate-600 mb-1">Severity</label>
-						<select id="bp-sev" bind:value={bpSeverity} class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+						<label for="bp-sev" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Severity</label>
+						<select
+							id="bp-sev"
+							bind:value={bpSeverity}
+							class="w-full px-3 py-2 rounded-xl border border-slate-200/90 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600 transition-[border-color,box-shadow] duration-150 ease-out"
+						>
 							<option value="warning">Warning</option>
 							<option value="strict">Strict Block</option>
 						</select>
@@ -529,49 +584,81 @@
 				</div>
 				<div class="grid grid-cols-2 gap-3">
 					<div>
-						<label for="bp-start" class="block text-xs font-semibold text-slate-600 mb-1">Start Date</label>
-						<input id="bp-start" type="date" bind:value={bpStart} required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+						<label for="bp-start" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Start Date</label>
+						<input
+							id="bp-start"
+							type="date"
+							bind:value={bpStart}
+							required
+							class="w-full px-3 py-2 rounded-xl border border-slate-200/90 text-sm bg-white tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600 transition-[border-color,box-shadow] duration-150 ease-out"
+						/>
 					</div>
 					<div>
-						<label for="bp-end" class="block text-xs font-semibold text-slate-600 mb-1">End Date</label>
-						<input id="bp-end" type="date" bind:value={bpEnd} min={bpStart} required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+						<label for="bp-end" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">End Date</label>
+						<input
+							id="bp-end"
+							type="date"
+							bind:value={bpEnd}
+							min={bpStart}
+							required
+							class="w-full px-3 py-2 rounded-xl border border-slate-200/90 text-sm bg-white tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600 transition-[border-color,box-shadow] duration-150 ease-out"
+						/>
 					</div>
 				</div>
 				<div>
-					<label for="bp-min" class="block text-xs font-semibold text-slate-600 mb-1">Min Staffing</label>
-					<input id="bp-min" type="number" min="0" bind:value={bpMinStaff} class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+					<label for="bp-min" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Min Staffing</label>
+					<input
+						id="bp-min"
+						type="number"
+						min="0"
+						bind:value={bpMinStaff}
+						class="w-full px-3.5 py-2 rounded-xl border border-slate-200/90 text-sm bg-white tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600 transition-[border-color,box-shadow] duration-150 ease-out"
+					/>
 				</div>
 				<div>
-					<label for="bp-reason" class="block text-xs font-semibold text-slate-600 mb-1">Reason</label>
-					<input id="bp-reason" type="text" bind:value={bpReason} placeholder="Operational reason..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+					<label for="bp-reason" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Reason</label>
+					<input
+						id="bp-reason"
+						type="text"
+						bind:value={bpReason}
+						placeholder="Operational reason..."
+						class="w-full px-3.5 py-2 rounded-xl border border-slate-200/90 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600 transition-[border-color,box-shadow] duration-150 ease-out"
+					/>
 				</div>
-				<button type="submit" disabled={savingBp} class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">
+				<button
+					type="submit"
+					disabled={savingBp}
+					class="w-full min-h-[40px] py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98]"
+				>
 					{savingBp ? 'Saving...' : 'Save Blackout Period'}
 				</button>
 			</form>
 
-			<div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-				<div class="px-6 py-4 border-b border-slate-100">
-					<h2 class="text-sm font-bold text-slate-900">Configured Blackout Periods ({blackouts.length})</h2>
+			<div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+				<div class="shade-card-slate px-6 py-4 border-b border-slate-200/70 flex items-center justify-between">
+					<h2 class="text-sm font-bold text-slate-900 text-balance">Configured Blackout Periods</h2>
+					<span class="px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200/80 text-[11px] font-bold text-slate-700 tabular-nums">
+						{blackouts.length}
+					</span>
 				</div>
-				<div class="divide-y divide-slate-100">
+				<div class="divide-y divide-slate-200/60">
 					{#each blackouts as b (b.id)}
-						<div class="px-6 py-4 flex items-center justify-between gap-3 text-xs">
+						<div class="px-6 py-4 flex items-center justify-between gap-3 text-xs hover:bg-slate-50/50 transition-[background-color] duration-150 ease-out">
 							<div>
 								<div class="flex items-center gap-2">
 									<span class="font-bold text-slate-900">{b.name}</span>
-									<span class="px-2 py-0.5 rounded-full font-semibold {b.severity === 'strict' ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}">
+									<span class="px-2.5 py-0.5 rounded-full font-semibold {b.severity === 'strict' ? 'bg-rose-50 text-rose-700 border border-rose-200/80' : 'bg-amber-50 text-amber-700 border border-amber-200/80'}">
 										{b.severity}
 									</span>
 								</div>
-								<p class="text-slate-500 mt-0.5">
+								<p class="text-slate-500 mt-1 tabular-nums">
 									{b.department} • {formatDate(b.startDate)} → {formatDate(b.endDate)} • Min staff: {b.minimumStaffing}
 								</p>
 							</div>
 							<button
 								type="button"
 								onclick={() => removeBlackout(b.id)}
-								class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold cursor-pointer"
+								class="min-h-[30px] px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200/70 text-rose-700 font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97]"
 							>
 								Delete
 							</button>
@@ -581,32 +668,44 @@
 			</div>
 		</div>
 	{:else if activeTab === 'config'}
-		<form onsubmit={saveConfig} class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4 max-w-2xl">
-			<h2 class="text-sm font-bold text-slate-900">System Configuration</h2>
+		<form onsubmit={saveConfig} class="bg-white shade-card-slate rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4 max-w-2xl">
+			<h2 class="text-sm font-bold text-slate-900 text-balance">System Configuration</h2>
 			{#if Object.keys(config).length === 0}
 				<p class="text-xs text-slate-500">No configurable keys returned.</p>
 			{:else}
-				<div class="space-y-3">
+				<div class="space-y-3.5">
 					{#each Object.keys(config) as key}
 						<div>
-							<label for={`cfg-${key}`} class="block text-xs font-semibold text-slate-600 mb-1">{key}</label>
-							<input id={`cfg-${key}`} type="text" bind:value={config[key]} class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+							<label for={`cfg-${key}`} class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">{key}</label>
+							<input
+								id={`cfg-${key}`}
+								type="text"
+								bind:value={config[key]}
+								class="w-full px-3.5 py-2 rounded-xl border border-slate-200/90 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600 transition-[border-color,box-shadow] duration-150 ease-out"
+							/>
 						</div>
 					{/each}
 				</div>
-				<button type="submit" disabled={savingConfig} class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">
+				<button
+					type="submit"
+					disabled={savingConfig}
+					class="min-h-[40px] px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98]"
+				>
 					{savingConfig ? 'Saving...' : 'Save Configuration'}
 				</button>
 			{/if}
 		</form>
 	{:else}
-		<div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-			<div class="px-6 py-4 border-b border-slate-100">
-				<h2 class="text-sm font-bold text-slate-900">Recent Audit Logs ({auditLogs.length})</h2>
+		<div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+			<div class="shade-card-slate px-6 py-4 border-b border-slate-200/70 flex items-center justify-between">
+				<h2 class="text-sm font-bold text-slate-900 text-balance">Recent Audit Logs</h2>
+				<span class="px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200/80 text-[11px] font-bold text-slate-700 tabular-nums">
+					{auditLogs.length}
+				</span>
 			</div>
-			<div class="divide-y divide-slate-100 max-h-[520px] overflow-y-auto text-xs">
+			<div class="divide-y divide-slate-200/60 max-h-[520px] overflow-y-auto text-xs">
 				{#each auditLogs as log (log.id)}
-					<div class="px-6 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+					<div class="px-6 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 hover:bg-slate-50/50 transition-[background-color] duration-150 ease-out">
 						<div>
 							<span class="font-bold text-slate-900">{log.action}</span>
 							<span class="text-slate-500 ml-2">by {log.performedBy || 'System'}</span>
