@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { api, ApiError } from '$lib/api';
+	import { appState } from '$lib/nav.svelte';
 
 	interface ChatMessage {
 		role: 'user' | 'model';
@@ -43,7 +44,16 @@
 	}
 </script>
 
+<svelte:window
+	onkeydown={(e) => {
+		if (e.key === 'Escape' && isOpen) {
+			isOpen = false;
+		}
+	}}
+/>
+
 <!-- Floating Trigger Button & Corporate Assistant Panel -->
+{#if appState.bootstrap?.dashboard?.config?.feature_ai_assistant !== 'false'}
 <div class="fixed bottom-5 right-5 z-40">
 	{#if !isOpen}
 		<button
@@ -61,7 +71,7 @@
 		<div
 			role="dialog"
 			aria-label="AgriLeave AI Assistant"
-			class="w-[340px] sm:w-[396px] h-[510px] bg-white rounded-2xl shadow-2xl border border-slate-200/80 flex flex-col overflow-hidden animate-slide-up"
+			class="w-[340px] max-w-[calc(100vw-2rem)] sm:w-[396px] h-[510px] max-h-[calc(100vh-2.5rem)] bg-white rounded-2xl shadow-2xl border border-slate-200/80 flex flex-col overflow-hidden animate-slide-up"
 		>
 			<!-- Botanical-Slate Header -->
 			<header class="px-4 py-3 bg-[#0d1914] text-white flex items-center justify-between border-b border-emerald-950/60">
@@ -101,7 +111,7 @@
 					</div>
 				{/each}
 				{#if sending}
-					<div class="flex justify-start">
+					<div role="status" aria-live="polite" class="flex justify-start">
 						<div class="bg-white border border-slate-200/80 rounded-2xl rounded-bl-sm px-3.5 py-2.5 text-xs text-slate-600 shadow-2xs">
 							<i class="fa-solid fa-circle-notch fa-spin mr-1.5 text-emerald-700" aria-hidden="true"></i>Thinking...
 						</div>
@@ -116,7 +126,7 @@
 						<button
 							type="button"
 							onclick={() => sendMessage(prompt)}
-							class="min-h-[34px] text-[11px] font-medium px-3 py-1.5 rounded-full bg-emerald-50/90 hover:bg-emerald-100 text-emerald-900 border border-emerald-200/80 transition-[background-color,border-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 cursor-pointer"
+							class="min-h-[44px] text-[11px] font-medium px-3 py-1.5 rounded-full bg-emerald-50/90 hover:bg-emerald-100 text-emerald-900 border border-emerald-200/80 transition-[background-color,border-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 cursor-pointer"
 						>
 							{prompt}
 						</button>
@@ -152,3 +162,4 @@
 		</div>
 	{/if}
 </div>
+{/if}

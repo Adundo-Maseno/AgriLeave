@@ -1,15 +1,22 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { api, ApiError, type StaffMember } from '$lib/api';
+	import { appState } from '$lib/nav.svelte';
 	import { DEPARTMENTS, formatDays } from '$lib/format';
 	import { notifySuccess, notifyError } from '$lib/toast.svelte';
 
 	let staffList = $state<StaffMember[]>([]);
 	let loading = $state(true);
+	let loadError = $state<string | null>(null);
+	let togglingEmail = $state<string | null>(null);
 	let search = $state('');
 	let deptFilter = $state('All');
 	let showInactive = $state(false);
 	let reconciling = $state(false);
+
+	const compensationEnabled = $derived(
+		appState.bootstrap?.dashboard?.config?.feature_compensation_leave !== 'false'
+	);
 
 	let showStaffModal = $state(false);
 	let editingEmail = $state<string | null>(null);
@@ -42,10 +49,11 @@
 
 	async function loadStaff() {
 		loading = true;
+		loadError = null;
 		try {
 			staffList = await api.getStaff(showInactive);
-		} catch {
-			// handled by apiFetch
+		} catch (err) {
+			loadError = err instanceof ApiError ? err.message : 'Failed to load staff directory.';
 		} finally {
 			loading = false;
 		}
@@ -65,12 +73,16 @@
 	}
 
 	async function reactivate(email: string, name: string) {
+		if (togglingEmail) return;
+		togglingEmail = email;
 		try {
 			await api.updateStaff(email, { active: true });
 			notifySuccess(`${name} reactivated.`);
 			await loadStaff();
 		} catch (err) {
 			notifyError(err instanceof ApiError ? err.message : 'Failed to reactivate staff.');
+		} finally {
+			togglingEmail = null;
 		}
 	}
 
@@ -142,13 +154,26 @@
 	}
 
 	async function deactivate(email: string, name: string) {
+		if (togglingEmail) return;
 		if (!confirm(`Deactivate ${name} (${email})?`)) return;
+		togglingEmail = email;
 		try {
 			await api.deactivateStaff(email);
 			notifySuccess(`${name} deactivated.`);
 			await loadStaff();
 		} catch (err) {
 			notifyError(err instanceof ApiError ? err.message : 'Failed to deactivate staff.');
+		} finally {
+			togglingEmail = null;
+		}
+	}
+
+	function handleWindowKeydown(e: KeyboardEvent) {
+		if (e.key !== 'Escape') return;
+		if (showStaffModal && !savingStaff) {
+			showStaffModal = false;
+		} else if (awardTarget && !awarding) {
+			awardTarget = null;
 		}
 	}
 
@@ -175,6 +200,8 @@
 	}
 </script>
 
+<svelte:window onkeydown={handleWindowKeydown} />
+
 <div class="space-y-6 animate-fade-in">
 	<!-- Header -->
 	<section
@@ -190,7 +217,9 @@
 					Staff Management
 				</h1>
 				<p class="text-sm text-slate-600 text-pretty mt-0.5">
-					Manage staff profiles, supervisors, roles, and compensation (TOIL) balances.
+					{compensationEnabled
+						? 'Manage staff profiles, supervisors, roles, and compensation (TOIL) balances.'
+						: 'Manage staff profiles, supervisors, and roles.'}
 				</p>
 			</div>
 		</div>
@@ -262,6 +291,26 @@
 			<div class="p-12 text-center text-sm text-slate-600" role="status" aria-live="polite">
 				<i class="fa-solid fa-circle-notch fa-spin mr-2 text-emerald-700" aria-hidden="true"></i>Loading staff directory...
 			</div>
+		{:else if loadError}
+			<div role="alert" class="p-12 text-center text-sm text-slate-600 space-y-3">
+				<div class="bg-transparent text-rose-700 flex items-center justify-center mx-auto" aria-hidden="true">
+					<i class="fa-solid fa-circle-exclamation text-2xl"></i>
+				</div>
+				<p class="font-semibold text-rose-900">Unable to load staff directory</p>
+				<p class="text-xs text-rose-800">{loadError}</p>
+				<button
+					type="button"
+					onclick={loadStaff}
+					class="min-h-[44px] px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
+				>
+					Retry
+				</button>
+			</div>
+		{:else if filtered.length === 0}
+			<div class="p-12 text-center text-sm text-slate-600 space-y-1">
+				<p class="font-semibold text-slate-800">No staff members match your filters</p>
+				<p class="text-xs text-slate-600">Try clearing the search query or changing the department filter.</p>
+			</div>
 		{:else}
 			<div class="overflow-x-auto">
 				<table class="w-full text-left border-collapse text-xs">
@@ -272,7 +321,9 @@
 							<th scope="col" class="px-5 py-3.5">Supervisor</th>
 							<th scope="col" class="px-4 py-3.5 text-right tabular-nums">Annual</th>
 							<th scope="col" class="px-4 py-3.5 text-right tabular-nums">BFW</th>
-							<th scope="col" class="px-4 py-3.5 text-right tabular-nums">TOIL</th>
+							{#if compensationEnabled}
+								<th scope="col" class="px-4 py-3.5 text-right tabular-nums">TOIL</th>
+							{/if}
 							<th scope="col" class="px-5 py-3.5 text-right">Actions</th>
 						</tr>
 					</thead>
@@ -299,43 +350,49 @@
 								<td class="px-5 py-3.5 text-slate-600">{s.supervisorName || s.supervisorEmail || '—'}</td>
 								<td class="px-4 py-3.5 text-right font-semibold text-slate-900 tabular-nums">{formatDays(s.balances?.annual?.available)}</td>
 								<td class="px-4 py-3.5 text-right text-slate-700 tabular-nums">{formatDays(s.balances?.broughtForward?.available)}</td>
-								<td class="px-4 py-3.5 text-right font-semibold text-[#0b5f9e] tabular-nums">{formatDays(s.balances?.compensation?.balance)}</td>
+								{#if compensationEnabled}
+									<td class="px-4 py-3.5 text-right font-semibold text-[#0b5f9e] tabular-nums">{formatDays(s.balances?.compensation?.balance)}</td>
+								{/if}
 								<td class="px-5 py-3.5 text-right whitespace-nowrap">
 									<div class="inline-flex items-center justify-end gap-1.5">
-										<button
-											type="button"
-											onclick={() => {
-												awardTarget = s;
-												awardDays = 1;
-												awardMode = 'award';
-												awardReason = '';
-											}}
-											class="min-h-[36px] px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200/80 text-sky-800 font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
-										>
-											TOIL
-										</button>
+										{#if compensationEnabled}
+											<button
+												type="button"
+												onclick={() => {
+													awardTarget = s;
+													awardDays = 1;
+													awardMode = 'award';
+													awardReason = '';
+												}}
+												class="min-h-[44px] px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200/80 text-sky-800 font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
+											>
+												TOIL
+											</button>
+										{/if}
 										<button
 											type="button"
 											onclick={() => openEdit(s)}
-											class="min-h-[36px] px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 border border-slate-200/80 text-slate-800 font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
+											class="min-h-[44px] px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 border border-slate-200/80 text-slate-800 font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
 										>
 											Edit
 										</button>
 										{#if s.active}
 											<button
 												type="button"
+												disabled={togglingEmail === s.email}
 												onclick={() => deactivate(s.email, s.name)}
-												class="min-h-[36px] px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200/80 text-rose-800 font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
+												class="min-h-[44px] px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 disabled:opacity-50 border border-rose-200/80 text-rose-800 font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
 											>
-												Deactivate
+												{togglingEmail === s.email ? 'Saving...' : 'Deactivate'}
 											</button>
 										{:else}
 											<button
 												type="button"
+												disabled={togglingEmail === s.email}
 												onclick={() => reactivate(s.email, s.name)}
-												class="min-h-[36px] px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 text-emerald-800 font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+												class="min-h-[44px] px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 disabled:opacity-50 border border-emerald-200/80 text-emerald-800 font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
 											>
-												Reactivate
+												{togglingEmail === s.email ? 'Saving...' : 'Reactivate'}
 											</button>
 										{/if}
 									</div>
@@ -357,7 +414,7 @@
 		aria-labelledby="staff-modal-title"
 		class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4"
 	>
-		<div class="bg-white rounded-2xl shadow-2xl border border-slate-200/80 max-w-lg w-full overflow-hidden animate-slide-up">
+		<div class="bg-white rounded-2xl shadow-2xl border border-slate-200/80 max-w-lg w-full max-h-[90vh] overflow-y-auto animate-slide-up">
 			<div class="shade-card-slate px-6 py-4 border-b border-slate-200/70 flex items-center justify-between">
 				<h3 id="staff-modal-title" class="text-base font-bold text-slate-900 text-balance">
 					{editingEmail ? `Edit ${formName}` : 'Add Staff Member'}
@@ -496,14 +553,14 @@
 {/if}
 
 <!-- Award / Adjust TOIL Modal -->
-{#if awardTarget}
+{#if compensationEnabled && awardTarget}
 	<div
 		role="dialog"
 		aria-modal="true"
 		aria-labelledby="toil-modal-title"
 		class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4"
 	>
-		<div class="bg-white rounded-2xl shadow-2xl border border-slate-200/80 max-w-md w-full overflow-hidden animate-slide-up">
+		<div class="bg-white rounded-2xl shadow-2xl border border-slate-200/80 max-w-md w-full max-h-[90vh] overflow-y-auto animate-slide-up">
 			<div class="shade-card-blue px-6 py-4 border-b border-slate-200/70 flex items-center justify-between">
 				<h3 id="toil-modal-title" class="text-base font-bold text-slate-900 text-balance">
 					Award / Adjust TOIL — {awardTarget.name}

@@ -251,15 +251,15 @@ export function computeBusinessDays(
 }
 
 function getEasterExpiryDateForStaff(staff: StaffRow): Date {
+	if (staff.bfwExpiryDate) {
+		const parsed = parseLocalDate(staff.bfwExpiryDate);
+		if (parsed) return parsed;
+	}
 	if (staff.bfwYearEarned) {
 		return calculateEasterDate(Number(staff.bfwYearEarned) + 1);
 	}
 	if (staff.bfwYearExpires) {
 		return calculateEasterDate(Number(staff.bfwYearExpires));
-	}
-	if (staff.bfwExpiryDate) {
-		const parsed = parseLocalDate(staff.bfwExpiryDate);
-		if (parsed) return parsed;
 	}
 	return calculateEasterDate(new Date().getFullYear());
 }
@@ -279,14 +279,19 @@ function calculateAvailableAnnual(staff: StaffRow): number {
 	return Math.max(0, calculateNetAnnualPosition(staff));
 }
 
-function calculateAvailableBroughtForward(staff: StaffRow): {
+function calculateAvailableBroughtForward(
+	staff: StaffRow,
+	referenceDate?: string | Date
+): {
 	available: number;
 	isExpired: boolean;
 	expiryDate: string;
 } {
 	const easter = getEasterExpiryDateForStaff(staff);
 	const today = parseLocalDate(new Date())!;
-	const isExpired = Boolean(staff.bfwIsExpired) || today > easter;
+	const ref = referenceDate ? parseLocalDate(referenceDate) : null;
+	const checkDate = ref && ref > today ? ref : today;
+	const isExpired = Boolean(staff.bfwIsExpired) || checkDate > easter;
 	const available = isExpired ? 0 : Math.max(0, Number(staff.bfwDays || 0));
 	return {
 		available: round3(available),
@@ -312,7 +317,13 @@ async function getConfigMap(executor: DbExecutor = db): Promise<Record<string, s
 		feature_blackout_periods: 'true',
 		feature_minimum_staffing: 'false',
 		feature_calendar_sync: 'true',
-		feature_vacation_responder: 'true'
+		feature_vacation_responder: 'true',
+		feature_ai_assistant: 'true',
+		alert_applicant_status: 'true',
+		alert_supervisor_submission: 'true',
+		alert_hr_escalation: 'true',
+		alert_handover_assignment: 'true',
+		alert_easter_forfeiture: 'true'
 	};
 
 	for (const r of rows) {
@@ -594,9 +605,15 @@ export async function checkLeaveBalance(
 	email: string,
 	leaveType: string,
 	duration: number,
-	isHourly = false
+	isHourly = false,
+	dbOrTx: DbExecutor = db,
+	referenceDate?: string | Date
 ): Promise<EngineResult> {
-	const staffRows = await db
+	if (!Number.isFinite(duration) || duration <= 0) {
+		return { success: false, error: 'Leave duration must be greater than 0' };
+	}
+
+	const staffRows = await dbOrTx
 		.select()
 		.from(staffTable)
 		.where(and(sql`LOWER(${staffTable.email}) = LOWER(${email})`, eq(staffTable.active, true)))
@@ -605,20 +622,23 @@ export async function checkLeaveBalance(
 	if (!staff) return { success: false, error: 'User not found' };
 	if (!staff.eligibleForLeave) return { success: false, error: 'Staff is not eligible for leave' };
 
-	const cfg = await getConfigMap();
+	const cfg = await getConfigMap(dbOrTx);
 	const sickAllocation = Number(cfg.sick_leave_allocation || LEAVE_POLICY.SICK_LEAVE);
 
-	const effectiveDays = isHourly
-		? round3(duration / Number(staff.workingHoursPerDay || LEAVE_POLICY.WORKING_HOURS_PER_DAY))
-		: round3(duration);
+	const whpd = Number(staff.workingHoursPerDay || LEAVE_POLICY.WORKING_HOURS_PER_DAY);
+	if (!Number.isFinite(whpd) || whpd <= 0) {
+		return { success: false, error: 'Invalid working hours per day configuration' };
+	}
 
-	if (effectiveDays <= 0) {
+	const effectiveDays = isHourly ? round3(duration / whpd) : round3(duration);
+
+	if (!Number.isFinite(effectiveDays) || effectiveDays <= 0) {
 		return { success: false, error: 'Leave duration must be greater than 0' };
 	}
 
 	const deductions = { annual: 0, broughtForward: 0, sick: 0, compensation: 0 };
 	const availableAnnual = calculateAvailableAnnual(staff);
-	const bfw = calculateAvailableBroughtForward(staff);
+	const bfw = calculateAvailableBroughtForward(staff, referenceDate);
 	const availableCompensation = round3(Math.max(0, Number(staff.compBalance || 0)));
 	const sickAvailable = round3(Math.max(0, sickAllocation - Number(staff.sickUsed || 0)));
 
@@ -761,10 +781,26 @@ export async function submitLeaveApplication(
 		return { success: false, error: 'End date must be after start date' };
 	}
 
+	let sanitizedAttachmentUrl: string | null = null;
+	if (payload.attachmentUrl != null && String(payload.attachmentUrl).trim() !== '') {
+		const rawUrl = String(payload.attachmentUrl).trim();
+		const isValidUpload = rawUrl.startsWith('/api/uploads/') && !rawUrl.includes('..');
+		const isValidHttps = rawUrl.startsWith('https://');
+		if (!isValidUpload && !isValidHttps) {
+			return {
+				success: false,
+				error: 'Invalid attachment URL. Only uploaded files (/api/uploads/...) or HTTPS URLs are permitted.'
+			};
+		}
+		sanitizedAttachmentUrl = rawUrl;
+	}
+
 	const startStr = formatLocalDate(start);
 	const endStr = formatLocalDate(end);
 
-	const txResult = await withDbTransaction<EngineResult & { _notifyApp?: LeaveNotificationApplication }>(async (tx) => {
+	const txResult = await withDbTransaction<
+		EngineResult & { _notifyApp?: LeaveNotificationApplication; _cfg?: Record<string, string> }
+	>(async (tx) => {
 		const staffRows = await tx
 			.select()
 			.from(staffTable)
@@ -789,15 +825,25 @@ export async function submitLeaveApplication(
 		let holidaysExcluded: string[] = [];
 
 		if (isHourly) {
-			const hrs = Number(payload.hours || 0);
-			if (hrs < LEAVE_POLICY.MIN_LEAVE_HOURS || hrs > LEAVE_POLICY.MAX_LEAVE_HOURS) {
+			const hrs = Number(payload.hours);
+			if (!Number.isFinite(hrs) || hrs < LEAVE_POLICY.MIN_LEAVE_HOURS || hrs > LEAVE_POLICY.MAX_LEAVE_HOURS) {
 				return {
 					success: false,
 					error: `Hours must be between ${LEAVE_POLICY.MIN_LEAVE_HOURS} and ${LEAVE_POLICY.MAX_LEAVE_HOURS}`
 				};
 			}
+			const calc = computeBusinessDays(start, end, customHolidays);
+			if (calc.businessDays < 1) {
+				return {
+					success: false,
+					error: 'Hourly leave cannot be requested on weekends or public holidays'
+				};
+			}
 			hours = hrs;
 			const whpd = Number(staff.workingHoursPerDay || LEAVE_POLICY.WORKING_HOURS_PER_DAY);
+			if (!Number.isFinite(whpd) || whpd <= 0) {
+				return { success: false, error: 'Invalid working hours per day configuration' };
+			}
 			duration = round3(hrs / whpd);
 		} else {
 			const calc = computeBusinessDays(start, end, customHolidays);
@@ -900,7 +946,9 @@ export async function submitLeaveApplication(
 			staff.email,
 			payload.leaveType,
 			isHourly ? hours! : duration,
-			isHourly
+			isHourly,
+			tx,
+			startStr
 		);
 		if (!balCheck.success) {
 			return balCheck;
@@ -1006,7 +1054,7 @@ export async function submitLeaveApplication(
 			deductFromBroughtForward: balData.deductions.broughtForward.toFixed(3),
 			deductFromSick: balData.deductions.sick.toFixed(3),
 			deductFromCompensation: balData.deductions.compensation.toFixed(3),
-			attachmentUrl: payload.attachmentUrl || null,
+			attachmentUrl: sanitizedAttachmentUrl,
 			attachmentName: payload.attachmentName || null,
 			handoverEmail: handoverEmail || null,
 			handoverName: handoverName || null,
@@ -1067,19 +1115,22 @@ export async function submitLeaveApplication(
 				balData.willBorrow > 0
 					? `Leave application submitted successfully. Note: This will create a deficit of ${balData.projectedDeficit.toFixed(3)} days.`
 					: 'Leave application submitted successfully',
-			_notifyApp: notifyApp
+			_notifyApp: notifyApp,
+			_cfg: cfg
 		};
 	});
 
 	if (txResult.success && txResult._notifyApp) {
 		const app = txResult._notifyApp;
-		if (app.supervisorEmail) {
+		const cfg = txResult._cfg || {};
+		if (app.supervisorEmail && isFeatureEnabled(cfg, 'alert_supervisor_submission')) {
 			notifyApplicationSubmitted(app).catch(() => {});
 		}
-		if (app.handoverEmail) {
+		if (app.handoverEmail && isFeatureEnabled(cfg, 'alert_handover_assignment')) {
 			notifyHandoverNominated(app).catch(() => {});
 		}
 		delete txResult._notifyApp;
+		delete txResult._cfg;
 	}
 
 	return txResult;
@@ -1201,8 +1252,13 @@ async function rollbackStaffLeaveDeductions(
 	rem = round3(rem - dComp);
 	const dSick = Math.min(rem, Number(app.deductFromSick || 0));
 
+	const easter = getEasterExpiryDateForStaff(staff);
+	const today = parseLocalDate(new Date())!;
+	const bfwExpired = Boolean(staff.bfwIsExpired) || today > easter;
+	const actualRefundBfw = bfwExpired ? 0 : dBfw;
+
 	const newUsedYtd = round3(Math.max(0, Number(staff.usedYearToDate || 0) - dAnnual));
-	const newBfw = round3(Number(staff.bfwDays || 0) + dBfw);
+	const newBfw = round3(Number(staff.bfwDays || 0) + actualRefundBfw);
 	const newSickUsed = round3(Math.max(0, Number(staff.sickUsed || 0) - dSick));
 	const newCompBal = round3(Number(staff.compBalance || 0) + dComp);
 	const newCompUsed = round3(Math.max(0, Number(staff.compUsed || 0) - dComp));
@@ -1216,6 +1272,18 @@ async function rollbackStaffLeaveDeductions(
 	const availableAfter = Math.max(0, netAfter);
 	const deficitAfter = Math.min(0, netAfter);
 
+	const yearKey = String(new Date().getFullYear());
+	const history = parseJson<Record<string, Record<string, number>>>(staff.leaveHistoryJson, {});
+	if (history[yearKey]) {
+		const cur = history[yearKey];
+		cur.annualUsed = round3(Math.max(0, (cur.annualUsed || 0) - dAnnual));
+		cur.sickUsed = round3(Math.max(0, (cur.sickUsed || 0) - dSick));
+		cur.broughtForwardUsed = round3(Math.max(0, (cur.broughtForwardUsed || 0) - dBfw));
+		cur.compensationUsed = round3(Math.max(0, (cur.compensationUsed || 0) - dComp));
+		cur.totalUsed = round3(cur.annualUsed + cur.sickUsed + cur.broughtForwardUsed + cur.compensationUsed);
+		history[yearKey] = cur;
+	}
+
 	await tx
 		.update(staffTable)
 		.set({
@@ -1225,7 +1293,8 @@ async function rollbackStaffLeaveDeductions(
 			bfwDays: newBfw.toFixed(3),
 			sickUsed: newSickUsed.toFixed(3),
 			compBalance: newCompBal.toFixed(3),
-			compUsed: newCompUsed.toFixed(3)
+			compUsed: newCompUsed.toFixed(3),
+			leaveHistoryJson: history
 		})
 		.where(eq(staffTable.id, staff.id));
 
@@ -1257,6 +1326,7 @@ export async function processApplicationDecision(
 		newStatus: string;
 		app: LeaveNotificationApplication;
 		hrEmails: string[];
+		cfg: Record<string, string>;
 	}
 
 	const txResult = await withDbTransaction<EngineResult & { _hook?: PostCommitHook }>(async (tx) => {
@@ -1336,7 +1406,8 @@ export async function processApplicationDecision(
 					stage1Only: true,
 					newStatus: LEAVE_STATUS.PENDING,
 					app: toNotificationApp(app),
-					hrEmails
+					hrEmails,
+					cfg
 				}
 			};
 		}
@@ -1353,6 +1424,42 @@ export async function processApplicationDecision(
 					}
 				: parseJson<Record<string, unknown> | null>(app.hrApprovalJson, null);
 
+		let appToDeduct = app;
+		if (newStatus === LEAVE_STATUS.APPROVED) {
+			// Lock staff row before re-checking balance & borrowing cap to prevent concurrent over-borrowing
+			await tx
+				.select({ id: staffTable.id })
+				.from(staffTable)
+				.where(sql`LOWER(${staffTable.email}) = LOWER(${app.email})`)
+				.for('update');
+
+			const isHourly = app.leaveMode === 'Hourly';
+			const checkDuration = isHourly ? Number(app.hours || app.duration) : Number(app.duration);
+			const balCheck = await checkLeaveBalance(
+				app.email,
+				app.leaveType,
+				checkDuration,
+				isHourly,
+				tx,
+				formatLocalDate(app.startDate)
+			);
+			if (!balCheck.success) {
+				return balCheck;
+			}
+			const freshDeductions = (
+				balCheck.data as {
+					deductions: { annual: number; broughtForward: number; sick: number; compensation: number };
+				}
+			).deductions;
+			appToDeduct = {
+				...app,
+				deductFromAnnual: freshDeductions.annual.toFixed(3),
+				deductFromBroughtForward: freshDeductions.broughtForward.toFixed(3),
+				deductFromSick: freshDeductions.sick.toFixed(3),
+				deductFromCompensation: freshDeductions.compensation.toFixed(3)
+			};
+		}
+
 		await tx
 			.update(leaveApplications)
 			.set({
@@ -1361,12 +1468,20 @@ export async function processApplicationDecision(
 				processedDate: new Date(),
 				processedBy,
 				comment: comment || '',
-				hrApprovalJson: hrApproval
+				hrApprovalJson: hrApproval,
+				...(newStatus === LEAVE_STATUS.APPROVED
+					? {
+							deductFromAnnual: appToDeduct.deductFromAnnual,
+							deductFromBroughtForward: appToDeduct.deductFromBroughtForward,
+							deductFromSick: appToDeduct.deductFromSick,
+							deductFromCompensation: appToDeduct.deductFromCompensation
+						}
+					: {})
 			})
 			.where(eq(leaveApplications.id, app.id));
 
 		if (newStatus === LEAVE_STATUS.APPROVED) {
-			await applyStaffLeaveDeductions(tx, app);
+			await applyStaffLeaveDeductions(tx, appToDeduct);
 		}
 
 		await insertAuditLog(
@@ -1398,46 +1513,60 @@ export async function processApplicationDecision(
 				stage1Only: false,
 				newStatus,
 				app: notifyApp,
-				hrEmails
+				hrEmails,
+				cfg
 			}
 		};
 	});
 
 	if (txResult.success && txResult._hook) {
 		const hook = txResult._hook;
+		const cfg = hook.cfg || {};
 		delete txResult._hook;
 
 		if (hook.stage1Only) {
-			notifyHREndorsementRequired(hook.app, hook.hrEmails).catch(() => {});
+			if (isFeatureEnabled(cfg, 'alert_hr_escalation')) {
+				notifyHREndorsementRequired(hook.app, hook.hrEmails).catch(() => {});
+			}
 		} else {
 			if (hook.newStatus === LEAVE_STATUS.APPROVED) {
-				syncLeaveToCalendar(hook.app)
-					.then((eventId) => {
-						if (eventId) {
-							db.update(leaveApplications)
-								.set({ calendarEventId: eventId })
-								.where(eq(leaveApplications.appId, hook.app.id))
-								.catch(() => {});
-						}
-					})
-					.catch(() => {});
+				if (isFeatureEnabled(cfg, 'feature_calendar_sync')) {
+					syncLeaveToCalendar(hook.app)
+						.then((eventId) => {
+							if (eventId) {
+								db.update(leaveApplications)
+									.set({ calendarEventId: eventId })
+									.where(eq(leaveApplications.appId, hook.app.id))
+									.catch(() => {});
+							}
+						})
+						.catch(() => {});
+				}
 
-				configureVacationResponder(hook.app)
-					.then((res) => {
-						if (res.success) {
-							db.update(leaveApplications)
-								.set({ vacationResponderConfigured: true })
-								.where(eq(leaveApplications.appId, hook.app.id))
-								.catch(() => {});
-						}
-					})
-					.catch(() => {});
+				if (isFeatureEnabled(cfg, 'feature_vacation_responder')) {
+					configureVacationResponder(hook.app)
+						.then((res) => {
+							if (res.success) {
+								db.update(leaveApplications)
+									.set({ vacationResponderConfigured: true })
+									.where(eq(leaveApplications.appId, hook.app.id))
+									.catch(() => {});
+							}
+						})
+						.catch(() => {});
+				}
 
-				notifyApplicationApproved(hook.app).catch(() => {});
+				if (isFeatureEnabled(cfg, 'alert_applicant_status')) {
+					notifyApplicationApproved(hook.app).catch(() => {});
+				}
 			} else {
-				notifyApplicationDeclined(hook.app).catch(() => {});
+				if (isFeatureEnabled(cfg, 'alert_applicant_status')) {
+					notifyApplicationDeclined(hook.app).catch(() => {});
+				}
 			}
-			notifyHRDecision(hook.app, hook.newStatus, hook.hrEmails).catch(() => {});
+			if (isFeatureEnabled(cfg, 'alert_hr_escalation')) {
+				notifyHRDecision(hook.app, hook.newStatus, hook.hrEmails).catch(() => {});
+			}
 		}
 	}
 
@@ -1477,7 +1606,7 @@ export async function cancelApplication(
 	reason = ''
 ): Promise<EngineResult> {
 	const txResult = await withDbTransaction<
-		EngineResult & { _wasApproved?: boolean; _app?: LeaveNotificationApplication }
+		EngineResult & { _wasApproved?: boolean; _app?: LeaveNotificationApplication; _cfg?: Record<string, string> }
 	>(async (tx) => {
 		const rows = await tx
 			.select()
@@ -1536,6 +1665,8 @@ export async function cancelApplication(
 			tx
 		);
 
+		const cfg = await getConfigMap(tx);
+
 		return {
 			success: true,
 			data: {
@@ -1548,16 +1679,23 @@ export async function cancelApplication(
 				? 'Approved application cancelled and leave balances restored successfully'
 				: 'Application cancelled successfully',
 			_wasApproved: wasApproved,
-			_app: toNotificationApp(app)
+			_app: toNotificationApp(app),
+			_cfg: cfg
 		};
 	});
 
 	if (txResult.success && txResult._wasApproved && txResult._app) {
-		removeLeaveFromCalendar(txResult._app.calendarEventId).catch(() => {});
-		disableVacationResponder(txResult._app.email).catch(() => {});
+		const cfg = txResult._cfg || {};
+		if (isFeatureEnabled(cfg, 'feature_calendar_sync')) {
+			removeLeaveFromCalendar(txResult._app.calendarEventId).catch(() => {});
+		}
+		if (isFeatureEnabled(cfg, 'feature_vacation_responder')) {
+			disableVacationResponder(txResult._app.email).catch(() => {});
+		}
 	}
 	delete txResult._wasApproved;
 	delete txResult._app;
+	delete txResult._cfg;
 
 	return txResult;
 }
@@ -1593,8 +1731,24 @@ export async function amendLeaveDates(
 		const isSup =
 			Boolean(app.supervisorEmail) &&
 			app.supervisorEmail!.toLowerCase() === user.email.toLowerCase();
-		if (!isOwner && !isSup && !isAdminOrHR(user)) {
+		const isActing = await isActiveActingSupervisorFor(tx, app.supervisorEmail, user.email);
+		if (!isOwner && !isSup && !isActing && !isAdminOrHR(user)) {
 			return { success: false, error: 'You are not authorized to amend this application' };
+		}
+
+		// Lock staff row before overlap/balance checks
+		const staffRows = await tx
+			.select()
+			.from(staffTable)
+			.where(sql`LOWER(${staffTable.email}) = LOWER(${app.email})`)
+			.for('update');
+		const staff = staffRows[0];
+		if (!staff) return { success: false, error: 'Staff record not found' };
+
+		const cfg = await getConfigMap(tx);
+		const today = parseLocalDate(new Date())!;
+		if (app.leaveType !== LEAVE_TYPES.SICK && start < today && !isAdminOrHR(user)) {
+			return { success: false, error: 'Amended start date cannot be in the past' };
 		}
 
 		const overlaps = await tx
@@ -1613,7 +1767,8 @@ export async function amendLeaveDates(
 					lte(leaveApplications.startDate, endStr),
 					gte(leaveApplications.endDate, startStr)
 				)
-			);
+			)
+			.for('update');
 		if (overlaps.length > 0) {
 			const ex = overlaps[0];
 			return {
@@ -1622,18 +1777,67 @@ export async function amendLeaveDates(
 			};
 		}
 
+		const blackouts = await tx
+			.select()
+			.from(blackoutPeriods)
+			.where(
+				and(
+					lte(blackoutPeriods.startDate, endStr),
+					gte(blackoutPeriods.endDate, startStr),
+					or(
+						sql`LOWER(${blackoutPeriods.department}) = 'all'`,
+						sql`LOWER(${blackoutPeriods.department}) = LOWER(${staff.department})`
+					)
+				)
+			);
+		if (
+			blackouts.length > 0 &&
+			isFeatureEnabled(cfg, 'feature_blackout_periods') &&
+			!isAdminOrHR(user)
+		) {
+			const strict = blackouts.find((b) => b.severity === 'strict');
+			if (strict) {
+				return {
+					success: false,
+					error: `Amendment blocked: Requested dates fall during a strict company blackout period: "${strict.name}" (${strict.reason || 'Operational peak period'})`
+				};
+			}
+		}
+
 		const customHolidays = await loadCustomHolidayMap(tx);
+		const isHourly = app.leaveMode === 'Hourly';
 		const calc = computeBusinessDays(start, end, customHolidays);
-		const newDuration = calc.businessDays;
-		if (newDuration < LEAVE_POLICY.MIN_LEAVE_DURATION) {
-			return { success: false, error: 'Amended date range has no working business days' };
+		let newDuration = Number(app.duration);
+		let newCalendarDays = Number(app.calendarDays || 0);
+
+		if (isHourly) {
+			if (calc.businessDays < 1) {
+				return { success: false, error: 'Hourly leave cannot be amended onto weekends or public holidays' };
+			}
+		} else {
+			newDuration = calc.businessDays;
+			newCalendarDays = calc.calendarDays;
+			if (newDuration < LEAVE_POLICY.MIN_LEAVE_DURATION) {
+				return { success: false, error: 'Amended date range has no working business days' };
+			}
+		}
+
+		const requiresDual =
+			isFeatureEnabled(cfg, 'feature_multi_tier_approval') &&
+			!app.requiresDualApproval &&
+			newDuration > 5;
+		if (requiresDual && !isAdminOrHR(user)) {
+			return {
+				success: false,
+				error: 'Amendments extending leave beyond 5 business days require HR/Admin approval'
+			};
 		}
 
 		const oldDuration = Number(app.duration);
 		const diff = round3(newDuration - oldDuration);
 
 		if (diff > 0) {
-			const balCheck = await checkLeaveBalance(app.email, app.leaveType, diff, false);
+			const balCheck = await checkLeaveBalance(app.email, app.leaveType, diff, false, tx, startStr);
 			if (!balCheck.success) return balCheck;
 			const extra = (balCheck.data as { deductions: { annual: number; broughtForward: number; sick: number; compensation: number } }).deductions;
 
@@ -1682,7 +1886,8 @@ export async function amendLeaveDates(
 				startDate: startStr,
 				endDate: endStr,
 				duration: newDuration.toFixed(3),
-				calendarDays: calc.calendarDays.toFixed(3),
+				calendarDays: newCalendarDays.toFixed(3),
+				...(requiresDual ? { requiresDualApproval: true } : {}),
 				metadataJson: metadata
 			})
 			.where(eq(leaveApplications.id, app.id));
@@ -1780,7 +1985,8 @@ export async function getAllApplications(
 		conditions.push(sql`LOWER(${leaveApplications.email}) = LOWER(${filters.email})`);
 	}
 
-	const limit = Math.min(Math.max(Number(filters.limit || 200), 1), 1000);
+	const parsedLimit = Number(filters.limit ?? 200);
+	const limit = Number.isFinite(parsedLimit) ? Math.min(Math.max(Math.floor(parsedLimit), 1), 1000) : 200;
 	const rows = await db
 		.select()
 		.from(leaveApplications)
@@ -1875,7 +2081,14 @@ export async function respondToHandover(
 	const accepted = decision === 'accept';
 	const newHandoverStatus = accepted ? 'Accepted' : 'Declined';
 
-	const txResult = await withDbTransaction<EngineResult & { _app?: LeaveNotificationApplication }>(async (tx) => {
+	const txResult = await withDbTransaction<
+		EngineResult & { _app?: LeaveNotificationApplication; _cfg?: Record<string, string> }
+	>(async (tx) => {
+		const cfg = await getConfigMap(tx);
+		if (!isFeatureEnabled(cfg, 'feature_handover_tasks')) {
+			return { success: false, error: 'Handover tasks are currently disabled by policy' };
+		}
+
 		const rows = await tx
 			.select()
 			.from(leaveApplications)
@@ -1915,13 +2128,18 @@ export async function respondToHandover(
 			success: true,
 			data: { applicationId: appId, handoverStatus: newHandoverStatus },
 			message: accepted ? 'Handover coverage accepted successfully' : 'Handover coverage declined',
-			_app: toNotificationApp(app)
+			_app: toNotificationApp(app),
+			_cfg: cfg
 		};
 	});
 
 	if (txResult.success && txResult._app) {
-		notifyHandoverResponded(txResult._app, accepted, notes).catch(() => {});
+		const cfg = txResult._cfg || {};
+		if (isFeatureEnabled(cfg, 'alert_handover_assignment')) {
+			notifyHandoverResponded(txResult._app, accepted, notes).catch(() => {});
+		}
 		delete txResult._app;
+		delete txResult._cfg;
 	}
 
 	return txResult;
@@ -1934,6 +2152,11 @@ export async function toggleHandoverTask(
 	completed: boolean
 ): Promise<EngineResult> {
 	return withDbTransaction<EngineResult>(async (tx) => {
+		const cfg = await getConfigMap(tx);
+		if (!isFeatureEnabled(cfg, 'feature_handover_tasks')) {
+			return { success: false, error: 'Handover tasks are currently disabled by policy' };
+		}
+
 		const rows = await tx
 			.select()
 			.from(leaveApplications)
@@ -2166,6 +2389,11 @@ export async function processCompensationClaim(
 	comment = ''
 ): Promise<EngineResult> {
 	return withDbTransaction<EngineResult>(async (tx) => {
+		const cfg = await getConfigMap(tx);
+		if (!isFeatureEnabled(cfg, 'feature_compensation_leave')) {
+			return { success: false, error: 'Compensation leave / TOIL claims are currently disabled by policy' };
+		}
+
 		const rows = await tx
 			.select()
 			.from(compensationClaims)
@@ -2252,8 +2480,12 @@ export async function awardCompensationLeave(
 	if (!isAdminOrHR(user) && !isSupervisorOrAbove(user)) {
 		return { success: false, error: 'Insufficient permissions' };
 	}
+	const cfg = await getConfigMap();
+	if (!isFeatureEnabled(cfg, 'feature_compensation_leave')) {
+		return { success: false, error: 'Compensation leave / TOIL is currently disabled by policy' };
+	}
 	const days = round3(Number(payload.days));
-	if (isNaN(days) || days <= 0) return { success: false, error: 'Days must be greater than 0' };
+	if (!Number.isFinite(days) || days <= 0) return { success: false, error: 'Days must be greater than 0' };
 
 	return withDbTransaction<EngineResult>(async (tx) => {
 		const staffRows = await tx
@@ -2445,6 +2677,19 @@ export async function updateStaff(
 ): Promise<EngineResult> {
 	if (!isAdminOrHR(actor)) return { success: false, error: 'Admin or HR access required' };
 
+	if (payload.workingHoursPerDay !== undefined) {
+		const whpd = Number(payload.workingHoursPerDay);
+		if (!Number.isFinite(whpd) || whpd <= 0 || whpd > 24) {
+			return { success: false, error: 'Working hours per day must be a finite number between 0 and 24' };
+		}
+	}
+	if (payload.monthlyAccrualRate !== undefined) {
+		const mar = Number(payload.monthlyAccrualRate);
+		if (!Number.isFinite(mar) || mar < 0 || mar > 10) {
+			return { success: false, error: 'Monthly accrual rate must be a finite non-negative number' };
+		}
+	}
+
 	const rows = await db
 		.select()
 		.from(staffTable)
@@ -2503,13 +2748,14 @@ export async function reconcileStaffBalances(
 ): Promise<EngineResult> {
 	if (!isAdminOrHR(actor)) return { success: false, error: 'Admin or HR access required' };
 
-	const result = await db.transaction(async (tx) => {
+	const result = await withDbTransaction(async (tx) => {
 		const rows = targetEmail
 			? await tx
 					.select()
 					.from(staffTable)
 					.where(sql`LOWER(${staffTable.email}) = LOWER(${targetEmail})`)
-			: await tx.select().from(staffTable);
+					.for('update')
+			: await tx.select().from(staffTable).for('update');
 
 		if (targetEmail && rows.length === 0) {
 			return { notFound: true as const, processedCount: 0, updatedCount: 0 };
@@ -2521,7 +2767,10 @@ export async function reconcileStaffBalances(
 		for (const staff of rows) {
 			const accrued = Number(staff.accruedYearToDate || 0);
 			const used = Number(staff.usedYearToDate || 0);
-			const priorDeficit = Number(staff.annualDeficitInitialCarried || 0);
+			const priorDeficit =
+				staff.annualDeficitFromYear != null
+					? Number(staff.annualDeficitInitialCarried || staff.annualDeficitAmount || 0)
+					: 0;
 			const net = round3(accrued - used + priorDeficit);
 			const availableAfter = staff.eligibleForLeave ? Math.max(0, net) : 0;
 			const deficitAfter = Math.min(0, net);
@@ -3115,7 +3364,7 @@ export async function triggerDailyHeartbeat(actorEmail = 'system'): Promise<Engi
 			if (today > easter) {
 				await tx
 					.update(staffTable)
-					.set({ bfwIsExpired: true })
+					.set({ bfwIsExpired: true, bfwDays: '0.000' })
 					.where(eq(staffTable.id, staff.id));
 				updatedCount++;
 			}
@@ -3258,7 +3507,10 @@ export async function getLeaveLiabilityReport(
 }
 
 export async function getAuditLogs(limit = 100): Promise<EngineResult> {
-	const safeLimit = Math.min(Math.max(Number(limit || 100), 1), 500);
+	const parsedLimit = Number(limit);
+	const safeLimit = Number.isFinite(parsedLimit)
+		? Math.min(Math.max(Math.floor(parsedLimit), 1), 500)
+		: 100;
 	const rows = await db
 		.select({
 			id: auditLogs.id,
@@ -3322,7 +3574,10 @@ export async function exportApplicationsCsv(
 	const apps = (res.data || []) as ReturnType<typeof mapApplicationDto>[];
 
 	const csvEscape = (val: unknown) => {
-		const s = val == null ? '' : String(val);
+		let s = val == null ? '' : String(val);
+		if (/^[=+\-@\t\r]/.test(s)) {
+			s = `'${s}`;
+		}
 		if (/[",\n\r]/.test(s)) {
 			return `"${s.replace(/"/g, '""')}"`;
 		}

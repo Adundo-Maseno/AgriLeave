@@ -1,5 +1,8 @@
 import type { SessionUser } from '$lib/server/auth';
-import { getDashboardData } from '$lib/server/leave-engine';
+import { getDashboardData, getSystemConfig } from '$lib/server/leave-engine';
+
+const MAX_QUESTION_LENGTH = 2000;
+const MAX_HISTORY_ITEMS = 12;
 
 export interface ChatTurn {
 	role: 'user' | 'model';
@@ -25,6 +28,21 @@ export async function askLeaveAssistant(
 	const cleanQuestion = (question || '').trim();
 	if (!cleanQuestion) {
 		return { success: false, error: 'Question is required' };
+	}
+	if (cleanQuestion.length > MAX_QUESTION_LENGTH) {
+		return {
+			success: false,
+			error: `Question must be ${MAX_QUESTION_LENGTH} characters or fewer`
+		};
+	}
+
+	const cfgRes = await getSystemConfig();
+	const cfg = cfgRes.success && cfgRes.data ? (cfgRes.data as Record<string, string>) : {};
+	if (String(cfg.feature_ai_assistant ?? '').trim().toLowerCase() === 'false') {
+		return {
+			success: false,
+			error: 'AI assistant is currently disabled by administrator settings.'
+		};
 	}
 
 	const apiKey = process.env.GEMINI_API_KEY?.trim();
@@ -64,11 +82,11 @@ export async function askLeaveAssistant(
 
 	const contents = [
 		...history
-			.filter((t) => t && t.text && (t.role === 'user' || t.role === 'model'))
-			.slice(-10)
+			.filter((t) => t && typeof t.text === 'string' && t.text.trim() && (t.role === 'user' || t.role === 'model'))
+			.slice(-MAX_HISTORY_ITEMS)
 			.map((t) => ({
 				role: t.role,
-				parts: [{ text: t.text }]
+				parts: [{ text: t.text.slice(0, MAX_QUESTION_LENGTH) }]
 			})),
 		{
 			role: 'user',
@@ -100,7 +118,8 @@ export async function askLeaveAssistant(
 
 			if (!res.ok) {
 				const errText = await res.text();
-				lastError = `Model ${model} returned ${res.status}: ${errText.slice(0, 200)}`;
+				console.error(`[ai-assistant] Gemini model ${model} returned ${res.status}:`, errText.slice(0, 500));
+				lastError = 'AI assistant service is temporarily unavailable. Please try again later.';
 				continue;
 			}
 
@@ -117,7 +136,7 @@ export async function askLeaveAssistant(
 					.trim() || '';
 
 			if (!answer) {
-				lastError = `Model ${model} returned an empty response`;
+				lastError = 'AI assistant returned an empty response. Please try again.';
 				continue;
 			}
 
@@ -126,7 +145,8 @@ export async function askLeaveAssistant(
 				data: { answer, model }
 			};
 		} catch (err) {
-			lastError = err instanceof Error ? err.message : String(err);
+			console.error(`[ai-assistant] Gemini model ${model} request error:`, err);
+			lastError = 'AI assistant service is temporarily unavailable. Please try again later.';
 		}
 	}
 

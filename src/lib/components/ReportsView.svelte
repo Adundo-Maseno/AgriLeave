@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { api, type LeaveApplication, type StaffMember } from '$lib/api';
+	import { api, ApiError, type LeaveApplication, type StaffMember } from '$lib/api';
 	import { formatDate, formatDays, statusBadgeClass } from '$lib/format';
 	import { notifySuccess } from '$lib/toast.svelte';
 
@@ -10,6 +10,7 @@
 	const yearOptions = [currentYear, currentYear - 1, currentYear - 2];
 
 	let loading = $state(true);
+	let loadError = $state<string | null>(null);
 	let refreshing = $state(false);
 	let staffList = $state<StaffMember[]>([]);
 	let applications = $state<LeaveApplication[]>([]);
@@ -22,6 +23,7 @@
 	let appStatusFilter = $state<string>('all');
 
 	async function loadReports(isRefresh = false) {
+		loadError = null;
 		if (isRefresh) {
 			refreshing = true;
 		} else {
@@ -37,8 +39,8 @@
 			if (isRefresh) {
 				notifySuccess('Report data refreshed.');
 			}
-		} catch {
-			// handled by apiFetch
+		} catch (err) {
+			loadError = err instanceof ApiError ? err.message : 'Failed to load report data.';
 		} finally {
 			loading = false;
 			refreshing = false;
@@ -436,7 +438,7 @@
 				</label>
 				<div class="relative">
 					<i
-						class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+						class="fa-solid fa-magnifying-glass text-slate-600 text-xs absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
 						aria-hidden="true"
 					></i>
 					<input
@@ -444,7 +446,7 @@
 						type="search"
 						bind:value={searchQuery}
 						placeholder="Name, email, department, type…"
-						class="w-full min-h-[44px] pl-9 pr-3.5 py-2 border border-slate-200 rounded-xl text-xs font-medium bg-white text-slate-800 placeholder:text-slate-400 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
+						class="w-full min-h-[44px] pl-9 pr-3.5 py-2 border border-slate-200 rounded-xl text-xs font-medium bg-white text-slate-800 placeholder:text-slate-500 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
 					/>
 				</div>
 			</div>
@@ -516,6 +518,21 @@
 			<div class="bg-white rounded-2xl border border-slate-200/80 h-64"></div>
 			<div class="bg-white rounded-2xl border border-slate-200/80 h-64"></div>
 		</div>
+	{:else if loadError}
+		<div role="alert" class="bg-white rounded-2xl border border-rose-200/90 p-10 text-center text-sm text-slate-600 shadow-xs space-y-3">
+			<div class="bg-transparent text-rose-700 flex items-center justify-center mx-auto" aria-hidden="true">
+				<i class="fa-solid fa-circle-exclamation text-2xl"></i>
+			</div>
+			<p class="font-semibold text-rose-900">Unable to load report data</p>
+			<p class="text-xs text-rose-800">{loadError}</p>
+			<button
+				type="button"
+				onclick={() => loadReports(false)}
+				class="min-h-[44px] px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
+			>
+				Retry
+			</button>
+		</div>
 	{:else if reportType === 'trends'}
 		<!-- Monthly Leave Trends -->
 		<section class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs">
@@ -526,7 +543,14 @@
 				{#each monthlyTrends as row (row.monthIndex)}
 					<div class="grid grid-cols-12 items-center gap-3 text-xs">
 						<span class="col-span-3 sm:col-span-2 font-semibold text-slate-700">{row.label}</span>
-						<div class="col-span-5 sm:col-span-7 bg-slate-100 rounded-full h-2.5 overflow-hidden">
+						<div
+							class="col-span-5 sm:col-span-7 bg-slate-100 rounded-full h-2.5 overflow-hidden"
+							role="progressbar"
+							aria-label="{row.label} approved leave utilization"
+							aria-valuenow={Math.round(row.pct)}
+							aria-valuemin={0}
+							aria-valuemax={100}
+						>
 							<div
 								class="bg-emerald-600 h-full rounded-full transition-all duration-300"
 								style="width: {row.pct}%"
@@ -534,7 +558,7 @@
 						</div>
 						<div class="col-span-4 sm:col-span-3 text-right tabular-nums text-slate-700 font-medium">
 							{formatDays(row.approvedDays)} d
-							<span class="text-slate-400">({row.approvedCount} app)</span>
+							<span class="text-slate-600">({row.approvedCount} app)</span>
 						</div>
 					</div>
 				{/each}
@@ -553,7 +577,7 @@
 					<select
 						id="app-status-filter"
 						bind:value={appStatusFilter}
-						class="min-h-[40px] px-3 py-1.5 border border-slate-200 rounded-xl text-xs font-medium bg-white text-slate-800"
+						class="min-h-[44px] px-3 py-1.5 border border-slate-200 rounded-xl text-xs font-medium bg-white text-slate-800"
 					>
 						<option value="all">All Statuses</option>
 						<option value="Approved">Approved</option>
@@ -569,13 +593,13 @@
 				<table class="w-full text-left border-collapse text-xs">
 					<thead>
 						<tr class="border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[11px]">
-							<th class="py-3 px-3 font-semibold">Staff</th>
-							<th class="py-3 px-3 font-semibold">Department</th>
-							<th class="py-3 px-3 font-semibold">Type</th>
-							<th class="py-3 px-3 font-semibold">Dates</th>
-							<th class="py-3 px-3 font-semibold text-right">Days</th>
-							<th class="py-3 px-3 font-semibold">Status</th>
-							<th class="py-3 px-3 font-semibold">Processed By</th>
+							<th scope="col" class="py-3 px-3 font-semibold">Staff</th>
+							<th scope="col" class="py-3 px-3 font-semibold">Department</th>
+							<th scope="col" class="py-3 px-3 font-semibold">Type</th>
+							<th scope="col" class="py-3 px-3 font-semibold">Dates</th>
+							<th scope="col" class="py-3 px-3 font-semibold text-right">Days</th>
+							<th scope="col" class="py-3 px-3 font-semibold">Status</th>
+							<th scope="col" class="py-3 px-3 font-semibold">Processed By</th>
 						</tr>
 					</thead>
 					<tbody class="divide-y divide-slate-100">
@@ -623,11 +647,11 @@
 					<table class="w-full text-left border-collapse text-xs">
 						<thead>
 							<tr class="border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[11px]">
-								<th class="py-2.5 px-2 font-semibold">Department</th>
-								<th class="py-2.5 px-2 font-semibold text-right">Staff</th>
-								<th class="py-2.5 px-2 font-semibold text-right">Approved</th>
-								<th class="py-2.5 px-2 font-semibold text-right">Available</th>
-								<th class="py-2.5 px-2 font-semibold text-right">Deficit</th>
+								<th scope="col" class="py-2.5 px-2 font-semibold">Department</th>
+								<th scope="col" class="py-2.5 px-2 font-semibold text-right">Staff</th>
+								<th scope="col" class="py-2.5 px-2 font-semibold text-right">Approved</th>
+								<th scope="col" class="py-2.5 px-2 font-semibold text-right">Available</th>
+								<th scope="col" class="py-2.5 px-2 font-semibold text-right">Deficit</th>
 							</tr>
 						</thead>
 						<tbody class="divide-y divide-slate-100">
@@ -649,7 +673,7 @@
 										<td
 											class="py-2.5 px-2 text-right tabular-nums font-semibold {dept.deficitDays > 0
 												? 'text-rose-700'
-												: 'text-slate-400'}"
+												: 'text-slate-600'}"
 										>
 											{dept.deficitDays > 0 ? `${formatDays(dept.deficitDays)} d` : '—'}
 										</td>
@@ -680,7 +704,14 @@
 										{formatDays(item.days)} d ({item.count} {item.count === 1 ? 'request' : 'requests'})
 									</span>
 								</div>
-								<div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+								<div
+									class="w-full bg-slate-100 rounded-full h-2 overflow-hidden"
+									role="progressbar"
+									aria-label="{item.leaveType} leave utilization"
+									aria-valuenow={Math.round(item.pct)}
+									aria-valuemin={0}
+									aria-valuemax={100}
+								>
 									<div
 										class="bg-[#0b5f9e] h-full rounded-full transition-all duration-300"
 										style="width: {item.pct}%"
@@ -709,7 +740,7 @@
 						<select
 							id="staff-balance-filter"
 							bind:value={deficitFilter}
-							class="min-h-[40px] px-3 py-1.5 border border-slate-200 rounded-xl text-xs font-medium bg-white text-slate-800"
+							class="min-h-[44px] px-3 py-1.5 border border-slate-200 rounded-xl text-xs font-medium bg-white text-slate-800"
 						>
 							<option value="all">All Staff</option>
 							<option value="deficit">In Deficit Only</option>
@@ -723,16 +754,16 @@
 				<table class="w-full text-left border-collapse text-xs">
 					<thead>
 						<tr class="border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[11px]">
-							<th class="py-3 px-3 font-semibold">Staff</th>
-							<th class="py-3 px-3 font-semibold">Department</th>
-							<th class="py-3 px-3 font-semibold text-right">Accrued</th>
-							<th class="py-3 px-3 font-semibold text-right">Used</th>
-							<th class="py-3 px-3 font-semibold text-right">Annual Avail.</th>
-							<th class="py-3 px-3 font-semibold text-right">Deficit</th>
-							<th class="py-3 px-3 font-semibold text-right">B/Fwd</th>
-							<th class="py-3 px-3 font-semibold text-right">TOIL</th>
-							<th class="py-3 px-3 font-semibold text-right">Sick Avail.</th>
-							<th class="py-3 px-3 font-semibold text-right">Total Avail.</th>
+							<th scope="col" class="py-3 px-3 font-semibold">Staff</th>
+							<th scope="col" class="py-3 px-3 font-semibold">Department</th>
+							<th scope="col" class="py-3 px-3 font-semibold text-right">Accrued</th>
+							<th scope="col" class="py-3 px-3 font-semibold text-right">Used</th>
+							<th scope="col" class="py-3 px-3 font-semibold text-right">Annual Avail.</th>
+							<th scope="col" class="py-3 px-3 font-semibold text-right">Deficit</th>
+							<th scope="col" class="py-3 px-3 font-semibold text-right">B/Fwd</th>
+							<th scope="col" class="py-3 px-3 font-semibold text-right">TOIL</th>
+							<th scope="col" class="py-3 px-3 font-semibold text-right">Sick Avail.</th>
+							<th scope="col" class="py-3 px-3 font-semibold text-right">Total Avail.</th>
 						</tr>
 					</thead>
 					<tbody class="divide-y divide-slate-100">
@@ -763,7 +794,7 @@
 									<td
 										class="py-3 px-3 text-right tabular-nums font-semibold {deficit > 0
 											? 'text-rose-700'
-											: 'text-slate-400'}"
+											: 'text-slate-600'}"
 									>
 										{deficit > 0 ? `-${formatDays(deficit)}` : '—'}
 									</td>

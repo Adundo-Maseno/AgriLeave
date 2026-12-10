@@ -5,6 +5,7 @@
 	import { formatDate, formatDays, statusBadgeClass } from '$lib/format';
 
 	let loading = $state(true);
+	let loadError = $state('');
 	let balances = $state<LeaveBalances | null>(null);
 	let recentApplications = $state<LeaveApplication[]>([]);
 	let upcomingHolidays = $state<GazettedHoliday[]>([]);
@@ -16,6 +17,8 @@
 	);
 	const isAdminOrHR = $derived(['hr', 'admin'].includes((user?.role || '').toLowerCase()));
 	const pendingApprovalsCount = $derived(appState.bootstrap?.dashboard?.pendingApprovalsCount ?? 0);
+	const config = $derived(appState.bootstrap?.dashboard?.config ?? {});
+	const showCompensation = $derived(config.feature_compensation_leave !== 'false');
 
 	const todayFormatted = new Date().toLocaleDateString('en-KE', {
 		weekday: 'long',
@@ -45,6 +48,7 @@
 
 	async function loadDashboard() {
 		loading = true;
+		loadError = '';
 		try {
 			const data = await api.getDashboard();
 			balances = data.balances;
@@ -54,7 +58,8 @@
 			if (appState.bootstrap) {
 				appState.bootstrap.dashboard = data;
 			}
-		} catch {
+		} catch (err) {
+			loadError = err instanceof Error ? err.message : 'Unable to refresh dashboard data.';
 			balances = appState.bootstrap?.dashboard?.balances ?? null;
 			upcomingHolidays = appState.bootstrap?.holidays ?? [];
 			absenceDigest = appState.bootstrap?.dashboard?.absenceDigest ?? [];
@@ -110,7 +115,7 @@
 				class="min-h-[44px] px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 active:scale-[0.98] text-slate-700 border border-slate-200/80 text-sm font-semibold transition-[background-color,border-color,transform] duration-150 ease-out inline-flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
 			>
 				<i class="fa-solid fa-handshake text-xs text-slate-600" aria-hidden="true"></i>
-				<span>Handover &amp; TOIL</span>
+				<span>{showCompensation ? 'Handover & TOIL' : 'Handover'}</span>
 			</button>
 			{#if isSupervisorOrAbove}
 				<button
@@ -129,6 +134,26 @@
 			{/if}
 		</div>
 	</header>
+
+	{#if loadError}
+		<div
+			role="alert"
+			class="bg-rose-50/90 border border-rose-200/80 rounded-2xl p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-xs"
+		>
+			<div class="flex items-center gap-3 text-rose-800 text-sm">
+				<i class="fa-solid fa-circle-exclamation shrink-0" aria-hidden="true"></i>
+				<span>{loadError}</span>
+			</div>
+			<button
+				type="button"
+				onclick={loadDashboard}
+				class="min-h-[44px] px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold transition-colors cursor-pointer shrink-0 inline-flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 focus-visible:ring-offset-2"
+			>
+				<i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+				<span>Retry</span>
+			</button>
+		</div>
+	{/if}
 
 	{#if isSupervisorOrAbove && pendingApprovalsCount > 0}
 		<aside
@@ -190,7 +215,10 @@
 	{/if}
 
 	{#if balances}
-		<section aria-label="Leave Balances" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+		<section
+			aria-label="Leave Balances"
+			class="grid grid-cols-1 sm:grid-cols-2 {showCompensation ? 'lg:grid-cols-5' : 'lg:grid-cols-4'} gap-4"
+		>
 			<!-- Annual Leave -->
 			<article class="bg-white shade-card-emerald rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between">
 				<div>
@@ -255,26 +283,28 @@
 				</p>
 			</article>
 
-			<!-- Compensation / TOIL -->
-			<article class="bg-white shade-card-slate rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between">
-				<div>
-					<div class="flex items-center justify-between gap-2">
-						<span class="text-xs font-semibold uppercase tracking-wider text-slate-600">Compensation (TOIL)</span>
-						<span class="w-8 h-8 rounded-full bg-transparent ring-1 ring-slate-900/15 text-slate-700 flex items-center justify-center shrink-0">
-							<i class="fa-solid fa-clock-rotate-left text-xs" aria-hidden="true"></i>
-						</span>
+			{#if showCompensation}
+				<!-- Compensation / TOIL -->
+				<article class="bg-white shade-card-slate rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between">
+					<div>
+						<div class="flex items-center justify-between gap-2">
+							<span class="text-xs font-semibold uppercase tracking-wider text-slate-600">Compensation (TOIL)</span>
+							<span class="w-8 h-8 rounded-full bg-transparent ring-1 ring-slate-900/15 text-slate-700 flex items-center justify-center shrink-0">
+								<i class="fa-solid fa-clock-rotate-left text-xs" aria-hidden="true"></i>
+							</span>
+						</div>
+						<div class="mt-3 flex items-baseline gap-1.5">
+							<span class="text-3xl font-extrabold text-slate-900 tabular-nums tracking-tight">
+								{formatDays(balances.compensation.balance)}
+							</span>
+							<span class="text-xs font-medium text-slate-600">days</span>
+						</div>
 					</div>
-					<div class="mt-3 flex items-baseline gap-1.5">
-						<span class="text-3xl font-extrabold text-slate-900 tabular-nums tracking-tight">
-							{formatDays(balances.compensation.balance)}
-						</span>
-						<span class="text-xs font-medium text-slate-600">days</span>
-					</div>
-				</div>
-				<p class="text-xs text-slate-600 mt-3.5 tabular-nums">
-					Earned YTD: <strong class="text-slate-800">{formatDays(balances.compensation.earnedYtd)}</strong> • Never expires
-				</p>
-			</article>
+					<p class="text-xs text-slate-600 mt-3.5 tabular-nums">
+						Earned YTD: <strong class="text-slate-800">{formatDays(balances.compensation.earnedYtd)}</strong> • Never expires
+					</p>
+				</article>
+			{/if}
 
 			<!-- Sick Leave -->
 			<article class="bg-white shade-card-amber rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between">
@@ -372,8 +402,28 @@
 				</button>
 			</header>
 
+	{#if loadError}
+		<div
+			role="alert"
+			class="bg-rose-50/90 border border-rose-200/80 rounded-2xl p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-xs"
+		>
+			<div class="flex items-center gap-3 text-rose-800 text-sm">
+				<i class="fa-solid fa-circle-exclamation shrink-0" aria-hidden="true"></i>
+				<span>{loadError}</span>
+			</div>
+			<button
+				type="button"
+				onclick={loadDashboard}
+				class="min-h-[44px] px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold transition-colors cursor-pointer shrink-0 inline-flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 focus-visible:ring-offset-2"
+			>
+				<i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+				<span>Retry</span>
+			</button>
+		</div>
+	{/if}
+
 			{#if loading && recentApplications.length === 0}
-				<div class="p-8 text-center text-sm text-slate-600">
+				<div role="status" aria-live="polite" class="p-8 text-center text-sm text-slate-600">
 					<i class="fa-solid fa-circle-notch fa-spin mr-2 text-emerald-700" aria-hidden="true"></i>Loading applications...
 				</div>
 			{:else if recentApplications.length === 0}
@@ -433,6 +483,26 @@
 					</span>
 				</header>
 
+	{#if loadError}
+		<div
+			role="alert"
+			class="bg-rose-50/90 border border-rose-200/80 rounded-2xl p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-xs"
+		>
+			<div class="flex items-center gap-3 text-rose-800 text-sm">
+				<i class="fa-solid fa-circle-exclamation shrink-0" aria-hidden="true"></i>
+				<span>{loadError}</span>
+			</div>
+			<button
+				type="button"
+				onclick={loadDashboard}
+				class="min-h-[44px] px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold transition-colors cursor-pointer shrink-0 inline-flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 focus-visible:ring-offset-2"
+			>
+				<i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+				<span>Retry</span>
+			</button>
+		</div>
+	{/if}
+
 				<div class="divide-y divide-slate-100 max-h-72 overflow-y-auto">
 					{#if absenceDigest.length === 0}
 						<div class="p-6 text-center text-xs text-slate-600">
@@ -484,6 +554,26 @@
 					</button>
 				{/if}
 			</header>
+
+	{#if loadError}
+		<div
+			role="alert"
+			class="bg-rose-50/90 border border-rose-200/80 rounded-2xl p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-xs"
+		>
+			<div class="flex items-center gap-3 text-rose-800 text-sm">
+				<i class="fa-solid fa-circle-exclamation shrink-0" aria-hidden="true"></i>
+				<span>{loadError}</span>
+			</div>
+			<button
+				type="button"
+				onclick={loadDashboard}
+				class="min-h-[44px] px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold transition-colors cursor-pointer shrink-0 inline-flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 focus-visible:ring-offset-2"
+			>
+				<i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+				<span>Retry</span>
+			</button>
+		</div>
+	{/if}
 
 			<div class="divide-y divide-slate-100 flex-1 overflow-y-auto max-h-96">
 				{#if upcomingHolidays.length === 0}

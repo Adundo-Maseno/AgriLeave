@@ -78,6 +78,14 @@
 	}
 </script>
 
+<svelte:window
+	onkeydown={(e) => {
+		if (e.key === 'Escape' && showForceChangeModal && !changingPassword) {
+			showForceChangeModal = false;
+		}
+	}}
+/>
+
 <div class="relative min-h-screen bg-[#f4f7f5] flex flex-col justify-center items-center p-4 sm:p-6 overflow-hidden">
 	<!-- Eased Top-Down Botanical Slate Backdrop -->
 	<div
@@ -87,7 +95,11 @@
 
 	<!-- Toast Notifications -->
 	{#if toastState.items.length > 0}
-		<div class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full">
+		<div
+			role="status"
+			aria-live="polite"
+			class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full"
+		>
 			{#each toastState.items as t (t.id)}
 				<div
 					class="flex items-start gap-3 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium animate-slide-up {t.kind === 'success'
@@ -100,7 +112,7 @@
 					<button
 						type="button"
 						onclick={() => dismissToast(t.id)}
-						class="w-7 h-7 -mr-1 -mt-0.5 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-black/5 transition-ui cursor-pointer"
+						class="min-w-[44px] min-h-[44px] -mr-2 -my-1.5 rounded-lg flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-black/5 transition-ui cursor-pointer"
 						aria-label="Dismiss"
 					>
 						<i class="fa-solid fa-xmark text-xs"></i>
@@ -140,8 +152,8 @@
 			</div>
 
 			{#if errorMsg}
-				<div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200/80 text-rose-700 text-sm flex items-start gap-2.5">
-					<i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0"></i>
+				<div role="alert" class="p-3.5 rounded-xl bg-rose-50 border border-rose-200/80 text-rose-700 text-sm flex items-start gap-2.5">
+					<i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0" aria-hidden="true"></i>
 					<span class="text-pretty">{errorMsg}</span>
 				</div>
 			{/if}
@@ -154,7 +166,7 @@
 					Work Email
 				</label>
 				<div class="relative">
-					<i class="fa-solid fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-[#0d1914]/35 text-sm pointer-events-none"></i>
+					<i class="fa-solid fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-600 text-sm pointer-events-none" aria-hidden="true"></i>
 					<input
 						id="login-email"
 						type="email"
@@ -162,7 +174,7 @@
 						required
 						autocomplete="email"
 						placeholder="name@agri-experience.com"
-						class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#0d1914]/14 bg-[#f8faf9]/60 text-sm text-[#0d1914] placeholder:text-[#0d1914]/35 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#3f9a44]/25 focus:border-[#2f7d32] transition-ui"
+						class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#0d1914]/14 bg-[#f8faf9]/60 text-sm text-[#0d1914] placeholder:text-slate-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#3f9a44]/25 focus:border-[#2f7d32] transition-ui"
 					/>
 				</div>
 			</div>
@@ -175,7 +187,7 @@
 					Password
 				</label>
 				<div class="relative">
-					<i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-[#0d1914]/35 text-sm pointer-events-none"></i>
+					<i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-600 text-sm pointer-events-none" aria-hidden="true"></i>
 					<input
 						id="login-password"
 						type={showPassword ? 'text' : 'password'}
@@ -183,12 +195,12 @@
 						required
 						autocomplete="current-password"
 						placeholder="Enter your password"
-						class="w-full pl-10 pr-12 py-2.5 rounded-xl border border-[#0d1914]/14 bg-[#f8faf9]/60 text-sm text-[#0d1914] placeholder:text-[#0d1914]/35 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#3f9a44]/25 focus:border-[#2f7d32] transition-ui"
+						class="w-full pl-10 pr-12 py-2.5 rounded-xl border border-[#0d1914]/14 bg-[#f8faf9]/60 text-sm text-[#0d1914] placeholder:text-slate-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#3f9a44]/25 focus:border-[#2f7d32] transition-ui"
 					/>
 					<button
 						type="button"
 						onclick={() => (showPassword = !showPassword)}
-						class="absolute right-1 top-1/2 -translate-y-1/2 w-10 h-10 rounded-lg flex items-center justify-center text-[#0d1914]/45 hover:text-[#0d1914]/80 transition-ui cursor-pointer"
+						class="absolute right-0.5 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] w-11 h-11 rounded-lg flex items-center justify-center text-slate-600 hover:text-[#0d1914] transition-ui cursor-pointer"
 						aria-label={showPassword ? 'Hide password' : 'Show password'}
 					>
 						<i class="fa-solid {showPassword ? 'fa-eye-slash' : 'fa-eye'} text-sm"></i>
@@ -199,7 +211,7 @@
 			<button
 				type="submit"
 				disabled={submitting}
-				class="w-full py-2.5 px-4 rounded-xl bg-[#2f7d32] hover:bg-[#256428] disabled:opacity-60 text-white font-semibold text-sm shadow-sm shadow-[#2f7d32]/20 transition-ui pressable flex items-center justify-center gap-2 cursor-pointer"
+				class="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-[#2f7d32] hover:bg-[#256428] disabled:opacity-60 text-white font-semibold text-sm shadow-sm shadow-[#2f7d32]/20 transition-ui pressable flex items-center justify-center gap-2 cursor-pointer"
 			>
 				{#if submitting}
 					<i class="fa-solid fa-circle-notch fa-spin"></i>
@@ -212,7 +224,7 @@
 
 			<div class="relative flex items-center py-0.5">
 				<div class="flex-grow border-t border-[#0d1914]/10"></div>
-				<span class="mx-3 shrink-0 text-[11px] font-semibold uppercase tracking-wider text-[#0d1914]/40">
+				<span class="mx-3 shrink-0 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
 					or
 				</span>
 				<div class="flex-grow border-t border-[#0d1914]/10"></div>
@@ -220,7 +232,7 @@
 
 			<a
 				href="/api/auth/google"
-				class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-[#f8faf9] border border-[#0d1914]/14 hover:border-[#0d1914]/25 text-[#0d1914] font-semibold text-sm shadow-2xs transition-ui pressable flex items-center justify-center gap-2.5"
+				class="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-white hover:bg-[#f8faf9] border border-[#0d1914]/14 hover:border-[#0d1914]/25 text-[#0d1914] font-semibold text-sm shadow-2xs transition-ui pressable flex items-center justify-center gap-2.5"
 			>
 				<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
 					<path
@@ -244,7 +256,7 @@
 			</a>
 		</form>
 
-		<div class="px-7 sm:px-8 py-4 bg-[#f8faf9] border-t border-[#0d1914]/8 text-center text-xs text-[#0d1914]/55">
+		<div class="px-7 sm:px-8 py-4 bg-[#f8faf9] border-t border-[#0d1914]/8 text-center text-xs text-slate-600">
 			Need access or password reset? Contact HR or System Administration.
 		</div>
 	</div>
@@ -252,15 +264,20 @@
 
 <!-- Forced Password Change Modal -->
 {#if showForceChangeModal}
-	<div class="fixed inset-0 z-50 flex items-center justify-center bg-[#0d1914]/70 backdrop-blur-sm p-4">
-		<div class="bg-white rounded-2xl shadow-2xl border border-[#0d1914]/10 max-w-md w-full overflow-hidden animate-slide-up">
+	<div
+		role="dialog"
+		aria-modal="true"
+		aria-labelledby="force-pw-title"
+		class="fixed inset-0 z-50 flex items-center justify-center bg-[#0d1914]/70 backdrop-blur-sm p-4"
+	>
+		<div class="bg-white rounded-2xl shadow-2xl border border-[#0d1914]/10 max-w-md w-full max-h-[90vh] overflow-y-auto animate-slide-up">
 			<div class="px-6 py-5 bg-amber-50/70 border-b border-amber-200/80 flex items-start gap-3">
 				<div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
-					<i class="fa-solid fa-shield-halved"></i>
+					<i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
 				</div>
 				<div>
-					<h3 class="text-base font-bold text-[#0d1914]">Password Change Required</h3>
-					<p class="text-xs text-[#0d1914]/65 mt-0.5">
+					<h3 id="force-pw-title" class="text-base font-bold text-[#0d1914]">Password Change Required</h3>
+					<p class="text-xs text-slate-600 mt-0.5">
 						For your security, please set a personal password before continuing.
 					</p>
 				</div>
@@ -268,7 +285,7 @@
 
 			<form onsubmit={handleForcePasswordChange} class="p-6 space-y-4">
 				{#if changeError}
-					<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
+					<div role="alert" class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
 						{changeError}
 					</div>
 				{/if}
@@ -304,7 +321,7 @@
 				<button
 					type="submit"
 					disabled={changingPassword}
-					class="w-full py-2.5 px-4 rounded-xl bg-[#2f7d32] hover:bg-[#256428] disabled:opacity-60 text-white font-semibold text-sm transition-ui pressable cursor-pointer"
+					class="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-[#2f7d32] hover:bg-[#256428] disabled:opacity-60 text-white font-semibold text-sm transition-ui pressable cursor-pointer"
 				>
 					{changingPassword ? 'Updating Password...' : 'Update Password & Continue'}
 				</button>

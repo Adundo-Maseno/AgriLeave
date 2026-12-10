@@ -24,6 +24,25 @@
 	let attachmentName = $state<string | null>(null);
 	let uploadingFile = $state(false);
 
+	const config = $derived(appState.bootstrap?.dashboard?.config ?? {});
+	const allowHourlyLeave = $derived(config.feature_hourly_leave !== 'false');
+	const allowCompensationLeave = $derived(config.feature_compensation_leave !== 'false');
+	const allowHandoverTasks = $derived(config.feature_handover_tasks !== 'false');
+	const availableLeaveTypes = $derived(
+		allowCompensationLeave
+			? LEAVE_TYPES
+			: LEAVE_TYPES.filter((t) => t !== 'Compensation Leave')
+	);
+
+	$effect(() => {
+		if (!allowHourlyLeave && leaveMode === 'Hourly') {
+			leaveMode = 'Daily';
+		}
+		if (!allowCompensationLeave && leaveType === 'Compensation Leave') {
+			leaveType = 'Annual Leave';
+		}
+	});
+
 	const colleagues = $derived(
 		(appState.bootstrap?.colleagues ?? []).filter(
 			(c) => c.email !== appState.bootstrap?.user?.email
@@ -189,38 +208,40 @@
 	<form onsubmit={handleSubmit} class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
 		<div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-6">
 			<section aria-label="Leave Mode and Dates" class="space-y-5">
-				<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-100">
-					<div>
-						<span class="text-xs font-semibold uppercase tracking-wider text-slate-600">Leave Mode</span>
-						<p class="text-xs text-slate-500 mt-0.5">Choose full business days or partial-day hours</p>
-					</div>
-					<div
-						class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200/70 self-start sm:self-auto"
-						role="group"
-						aria-label="Leave mode selection"
-					>
-						<button
-							type="button"
-							aria-pressed={leaveMode === 'Daily'}
-							onclick={() => (leaveMode = 'Daily')}
-							class="min-h-[44px] px-4 py-2 rounded-lg text-xs font-semibold transition-[background-color,color,box-shadow] duration-150 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 {leaveMode === 'Daily'
-								? 'bg-white text-emerald-700 shadow-2xs'
-								: 'text-slate-600 hover:text-slate-900'}"
+				{#if allowHourlyLeave}
+					<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-100">
+						<div>
+							<span class="text-xs font-semibold uppercase tracking-wider text-slate-600">Leave Mode</span>
+							<p class="text-xs text-slate-600 mt-0.5">Choose full business days or partial-day hours</p>
+						</div>
+						<div
+							class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200/70 self-start sm:self-auto"
+							role="group"
+							aria-label="Leave mode selection"
 						>
-							Daily
-						</button>
-						<button
-							type="button"
-							aria-pressed={leaveMode === 'Hourly'}
-							onclick={() => (leaveMode = 'Hourly')}
-							class="min-h-[44px] px-4 py-2 rounded-lg text-xs font-semibold transition-[background-color,color,box-shadow] duration-150 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 {leaveMode === 'Hourly'
-								? 'bg-white text-emerald-700 shadow-2xs'
-								: 'text-slate-600 hover:text-slate-900'}"
-						>
-							Hourly
-						</button>
+							<button
+								type="button"
+								aria-pressed={leaveMode === 'Daily'}
+								onclick={() => (leaveMode = 'Daily')}
+								class="min-h-[44px] px-4 py-2 rounded-lg text-xs font-semibold transition-[background-color,color,box-shadow] duration-150 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 {leaveMode === 'Daily'
+									? 'bg-white text-emerald-700 shadow-2xs'
+									: 'text-slate-600 hover:text-slate-900'}"
+							>
+								Daily
+							</button>
+							<button
+								type="button"
+								aria-pressed={leaveMode === 'Hourly'}
+								onclick={() => (leaveMode = 'Hourly')}
+								class="min-h-[44px] px-4 py-2 rounded-lg text-xs font-semibold transition-[background-color,color,box-shadow] duration-150 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 {leaveMode === 'Hourly'
+									? 'bg-white text-emerald-700 shadow-2xs'
+									: 'text-slate-600 hover:text-slate-900'}"
+							>
+								Hourly
+							</button>
+						</div>
 					</div>
-				</div>
+				{/if}
 
 				<div>
 					<label for="leave-type" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
@@ -231,7 +252,7 @@
 						bind:value={leaveType}
 						class="min-h-[42px] w-full px-3.5 py-2.5 rounded-xl border border-slate-200/80 text-sm text-slate-900 bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus-visible:border-emerald-600 transition-[border-color,box-shadow] duration-150"
 					>
-						{#each LEAVE_TYPES as type}
+						{#each availableLeaveTypes as type}
 							<option value={type}>{type}</option>
 						{/each}
 					</select>
@@ -358,7 +379,7 @@
 							class="block w-full text-xs text-slate-700 file:mr-3 file:min-h-[38px] file:py-2 file:px-3.5 file:rounded-lg file:border file:border-slate-200/80 file:text-xs file:font-semibold file:bg-white file:text-slate-700 hover:file:bg-slate-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 rounded-lg"
 						/>
 						{#if uploadingFile}
-							<span class="text-xs text-emerald-700 font-medium shrink-0 flex items-center gap-1.5">
+							<span role="status" aria-live="polite" class="text-xs text-emerald-700 font-medium shrink-0 flex items-center gap-1.5">
 								<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Uploading...
 							</span>
 						{/if}
@@ -402,48 +423,50 @@
 					</div>
 				</div>
 
-				<div>
-					<label for="handover-task-input" class="block text-xs font-semibold text-slate-600 mb-1.5">Handover Task Checklist</label>
-					<div class="flex gap-2">
-						<input
-							id="handover-task-input"
-							type="text"
-							bind:value={newTaskTitle}
-							placeholder="Add a task to hand over..."
-							onkeydown={(e) => {
-								if (e.key === 'Enter') {
-									e.preventDefault();
-									addTask();
-								}
-							}}
-							class="min-h-[42px] flex-1 px-3.5 py-2 rounded-xl border border-slate-200/80 text-sm text-slate-900 placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus-visible:border-emerald-600 transition-[border-color,box-shadow] duration-150"
-						/>
-						<button
-							type="button"
-							onclick={addTask}
-							class="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-[0.98] text-slate-700 border border-slate-200/80 text-xs font-semibold transition-[background-color,transform] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-1"
-						>
-							Add
-						</button>
+				{#if allowHandoverTasks}
+					<div>
+						<label for="handover-task-input" class="block text-xs font-semibold text-slate-600 mb-1.5">Handover Task Checklist</label>
+						<div class="flex gap-2">
+							<input
+								id="handover-task-input"
+								type="text"
+								bind:value={newTaskTitle}
+								placeholder="Add a task to hand over..."
+								onkeydown={(e) => {
+									if (e.key === 'Enter') {
+										e.preventDefault();
+										addTask();
+									}
+								}}
+								class="min-h-[42px] flex-1 px-3.5 py-2 rounded-xl border border-slate-200/80 text-sm text-slate-900 placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus-visible:border-emerald-600 transition-[border-color,box-shadow] duration-150"
+							/>
+							<button
+								type="button"
+								onclick={addTask}
+								class="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-[0.98] text-slate-700 border border-slate-200/80 text-xs font-semibold transition-[background-color,transform] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-1"
+							>
+								Add
+							</button>
+						</div>
+						{#if handoverTasks.length > 0}
+							<ul class="mt-3 space-y-1.5">
+								{#each handoverTasks as task, idx (task.id)}
+									<li class="flex items-center justify-between px-3.5 py-2 rounded-xl bg-slate-50/80 border border-slate-200/80 text-xs">
+										<span class="text-slate-800">{task.title}</span>
+										<button
+											type="button"
+											onclick={() => removeTask(idx)}
+											class="min-w-[44px] min-h-[44px] -mr-1.5 rounded-lg text-rose-600 hover:text-rose-800 hover:bg-rose-50 flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600"
+											aria-label="Remove task"
+										>
+											<i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+										</button>
+									</li>
+								{/each}
+							</ul>
+						{/if}
 					</div>
-					{#if handoverTasks.length > 0}
-						<ul class="mt-3 space-y-1.5">
-							{#each handoverTasks as task, idx (task.id)}
-								<li class="flex items-center justify-between px-3.5 py-2 rounded-xl bg-slate-50/80 border border-slate-200/80 text-xs">
-									<span class="text-slate-800">{task.title}</span>
-									<button
-										type="button"
-										onclick={() => removeTask(idx)}
-										class="min-w-[36px] min-h-[36px] -mr-1.5 rounded-lg text-rose-600 hover:text-rose-800 hover:bg-rose-50 flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600"
-										aria-label="Remove task"
-									>
-										<i class="fa-solid fa-trash-can" aria-hidden="true"></i>
-									</button>
-								</li>
-							{/each}
-						</ul>
-					{/if}
-				</div>
+				{/if}
 			</section>
 
 			<div class="pt-5 border-t border-slate-100 flex items-center justify-end gap-3">
@@ -485,7 +508,7 @@
 				</header>
 
 				{#if checking}
-					<div class="py-6 text-center text-xs text-slate-600">
+					<div role="status" aria-live="polite" class="py-6 text-center text-xs text-slate-600">
 						<i class="fa-solid fa-circle-notch fa-spin mr-1.5 text-emerald-700" aria-hidden="true"></i>Calculating business days...
 					</div>
 				{:else if previewError}
@@ -529,10 +552,12 @@
 							4-Tier Deduction Waterfall
 						</p>
 						<div class="space-y-2 text-xs">
-							<div class="flex justify-between items-center">
-								<span class="text-slate-600">1. Compensation (TOIL)</span>
-								<strong class="tabular-nums text-slate-900">{formatDays(preview.deductions.compensation)} d</strong>
-							</div>
+							{#if allowCompensationLeave}
+								<div class="flex justify-between items-center">
+									<span class="text-slate-600">1. Compensation (TOIL)</span>
+									<strong class="tabular-nums text-slate-900">{formatDays(preview.deductions.compensation)} d</strong>
+								</div>
+							{/if}
 							<div class="flex justify-between items-center">
 								<span class="text-slate-600">2. Brought Forward</span>
 								<strong class="tabular-nums text-slate-900">{formatDays(preview.deductions.broughtForward)} d</strong>

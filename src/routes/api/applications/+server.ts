@@ -19,7 +19,14 @@ export const GET: RequestHandler = async (event) => {
 	const department = url.searchParams.get('department') || undefined;
 	const email = url.searchParams.get('email') || undefined;
 	const limitParam = url.searchParams.get('limit');
-	const limit = limitParam ? Number(limitParam) : undefined;
+	let limit: number | undefined;
+	if (limitParam !== null && limitParam !== '') {
+		const parsed = Number(limitParam);
+		if (!Number.isFinite(parsed) || parsed < 1) {
+			return fail('limit must be a positive number', 400);
+		}
+		limit = Math.min(Math.floor(parsed), 500);
+	}
 
 	if (scope === 'all') {
 		if (!isAdminOrHR(auth.user)) {

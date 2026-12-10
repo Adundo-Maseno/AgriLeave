@@ -18,6 +18,7 @@
 	);
 	const isAdminOrHR = $derived(['hr', 'admin'].includes(role));
 	const isAdmin = $derived(role === 'admin');
+	const config = $derived(appState.bootstrap?.dashboard?.config ?? {});
 
 	type NavSection = 'Overview' | 'Leave & Coverage' | 'Management';
 	type NavItem = {
@@ -54,7 +55,7 @@
 			},
 			{
 				id: 'handover',
-				label: 'Handover & TOIL',
+				label: config.feature_compensation_leave === 'false' ? 'Handover' : 'Handover & TOIL',
 				icon: 'fa-handshake',
 				section: 'Leave & Coverage',
 				badge: appState.bootstrap?.dashboard?.pendingHandoversCount || 0,
@@ -113,6 +114,7 @@
 	const activeNavItem = $derived(navItems.find((n) => n.id === appState.activeView));
 
 	let initializing = false;
+	let initError = $state('');
 
 	async function initSession() {
 		if (isLoginPage) {
@@ -121,6 +123,7 @@
 		}
 		if (initializing) return;
 		initializing = true;
+		initError = '';
 		appState.loading = true;
 		try {
 			appState.bootstrap = await api.getBootstrap();
@@ -130,6 +133,11 @@
 		} catch (err) {
 			if (err instanceof ApiError && err.status === 401) {
 				await goto('/login');
+			} else {
+				initError =
+					err instanceof ApiError
+						? err.message
+						: 'Unable to load your workspace. Please check your connection and try again.';
 			}
 		} finally {
 			appState.loading = false;
@@ -138,7 +146,7 @@
 	}
 
 	$effect(() => {
-		if (!isLoginPage && !appState.bootstrap && !initializing) {
+		if (!isLoginPage && !appState.bootstrap && !initializing && !initError) {
 			initSession();
 		} else if (isLoginPage) {
 			appState.loading = false;
@@ -157,12 +165,24 @@
 	}
 </script>
 
+<svelte:window
+	onkeydown={(e) => {
+		if (e.key === 'Escape' && appState.sidebarOpen) {
+			appState.sidebarOpen = false;
+		}
+	}}
+/>
+
 {#if isLoginPage}
 	{@render children()}
 {:else}
 	<!-- Global Toasts -->
 	{#if toastState.items.length > 0}
-		<div class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full">
+		<div
+			role="status"
+			aria-live="polite"
+			class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full"
+		>
 			{#each toastState.items as t (t.id)}
 				<div
 					class="flex items-start gap-3 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium animate-slide-up {t.kind === 'success'
@@ -177,7 +197,7 @@
 					<button
 						type="button"
 						onclick={() => dismissToast(t.id)}
-						class="w-7 h-7 -mr-1 -mt-0.5 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-black/5 transition-ui cursor-pointer"
+						class="min-w-[44px] min-h-[44px] -mr-2 -my-1.5 rounded-lg flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-black/5 transition-ui cursor-pointer"
 						aria-label="Dismiss"
 					>
 						<i class="fa-solid fa-xmark text-xs"></i>
@@ -237,7 +257,7 @@
 			<nav class="relative z-10 flex-1 px-3 py-4 space-y-5 overflow-y-auto" aria-label="Primary navigation">
 				{#each navGroups as group (group.section)}
 					<div>
-						<p class="px-3 mb-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#0d1914]/55">
+						<p class="px-3 mb-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-600">
 							{group.section}
 						</p>
 						<div class="space-y-1">
@@ -311,7 +331,7 @@
 					<button
 						type="button"
 						onclick={() => (appState.sidebarOpen = true)}
-						class="lg:hidden w-10 h-10 rounded-xl border border-[#0d1914]/10 text-[#0d1914]/75 hover:bg-[#0d1914]/4 flex items-center justify-center transition-ui cursor-pointer"
+						class="lg:hidden min-w-[44px] min-h-[44px] w-11 h-11 rounded-xl border border-[#0d1914]/10 text-[#0d1914]/75 hover:bg-[#0d1914]/4 flex items-center justify-center transition-ui cursor-pointer"
 						aria-label="Open menu"
 					>
 						<i class="fa-solid fa-bars"></i>
@@ -332,7 +352,7 @@
 					<div class="flex items-center gap-3 shrink-0">
 						<div class="hidden md:flex flex-col items-end leading-tight">
 							<span class="text-xs font-semibold text-[#0d1914]">{user.name}</span>
-							<span class="text-[11px] text-[#0d1914]/55">{user.email}</span>
+							<span class="text-[11px] text-slate-600">{user.email}</span>
 						</div>
 
 						<div class="flex items-center gap-2 pl-2 pr-2.5 py-1 rounded-full bg-[#f8faf9] border border-[#0d1914]/10">
@@ -355,9 +375,30 @@
 
 			<main class="relative z-10 flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
 				{#if appState.loading && !appState.bootstrap}
-					<div class="py-20 text-center text-sm text-[#0d1914]/60">
-						<i class="fa-solid fa-circle-notch fa-spin text-2xl text-[#2f7d32] block mb-3"></i>
+					<div role="status" aria-live="polite" class="py-20 text-center text-sm text-slate-600">
+						<i class="fa-solid fa-circle-notch fa-spin text-2xl text-[#2f7d32] block mb-3" aria-hidden="true"></i>
 						Loading AgriLeave workspace...
+					</div>
+				{:else if initError && !appState.bootstrap}
+					<div
+						role="alert"
+						class="max-w-md mx-auto my-16 p-6 bg-white rounded-2xl border border-rose-200/80 shadow-xs text-center space-y-4"
+					>
+						<div class="w-12 h-12 rounded-full bg-rose-50 text-rose-700 flex items-center justify-center mx-auto">
+							<i class="fa-solid fa-triangle-exclamation text-lg" aria-hidden="true"></i>
+						</div>
+						<div>
+							<h2 class="text-base font-bold text-slate-900">Unable to Load Workspace</h2>
+							<p class="text-xs text-slate-600 mt-1">{initError}</p>
+						</div>
+						<button
+							type="button"
+							onclick={() => initSession()}
+							class="min-h-[44px] px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition-ui cursor-pointer inline-flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+						>
+							<i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+							<span>Retry</span>
+						</button>
 					</div>
 				{:else}
 					{@render children()}
@@ -366,7 +407,7 @@
 		</div>
 	</div>
 
-	{#if user}
+	{#if user && config.feature_ai_assistant !== 'false'}
 		<AiAssistantWidget />
 	{/if}
 {/if}

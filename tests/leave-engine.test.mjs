@@ -46,6 +46,7 @@ let nextId = 1;
 function resetStore() {
 	store = createEmptyStore();
 	nextId = 1;
+	globalThis.__integrationCalls = [];
 }
 
 const { MySqlDialect } = await import('drizzle-orm/mysql-core');
@@ -386,7 +387,21 @@ function createMockDb() {
 						if (row.createdAt == null) row.createdAt = new Date();
 						store[key].push(row);
 					}
-					return Promise.resolve({ insertId: nextId - 1 });
+					const p = Promise.resolve({ insertId: nextId - 1 });
+					p.onDuplicateKeyUpdate = ({ set }) => {
+						if (key === 'systemConfig') {
+							for (const item of items) {
+								const existing = store[key].filter((r) => r.configKey === item.configKey);
+								if (existing.length > 1) {
+									// Remove the newly pushed duplicate and update the original
+									store[key].pop();
+									Object.assign(existing[0], set);
+								}
+							}
+						}
+						return Promise.resolve({ affectedRows: items.length });
+					};
+					return p;
 				}
 			};
 		},
@@ -459,18 +474,26 @@ registerHooks({
 				format: 'module',
 				shortCircuit: true,
 				source: `
-					const noop = async () => ({ success: true });
-					export const notifyApplicationSubmitted = noop;
-					export const notifyApplicationApproved = noop;
-					export const notifyApplicationDeclined = noop;
-					export const notifyHandoverNominated = noop;
-					export const notifyHandoverResponded = noop;
-					export const notifyHREndorsementRequired = noop;
-					export const notifyHRDecision = noop;
-					export const syncLeaveToCalendar = async () => 'mock-cal-evt-1';
-					export const removeLeaveFromCalendar = noop;
-					export const configureVacationResponder = noop;
-					export const disableVacationResponder = noop;
+					const record = (name) => async (...args) => {
+						if (!globalThis.__integrationCalls) globalThis.__integrationCalls = [];
+						globalThis.__integrationCalls.push({ name, args });
+						return { success: true };
+					};
+					export const notifyApplicationSubmitted = record('notifyApplicationSubmitted');
+					export const notifyApplicationApproved = record('notifyApplicationApproved');
+					export const notifyApplicationDeclined = record('notifyApplicationDeclined');
+					export const notifyHandoverNominated = record('notifyHandoverNominated');
+					export const notifyHandoverResponded = record('notifyHandoverResponded');
+					export const notifyHREndorsementRequired = record('notifyHREndorsementRequired');
+					export const notifyHRDecision = record('notifyHRDecision');
+					export const syncLeaveToCalendar = async (...args) => {
+						if (!globalThis.__integrationCalls) globalThis.__integrationCalls = [];
+						globalThis.__integrationCalls.push({ name: 'syncLeaveToCalendar', args });
+						return 'mock-cal-evt-1';
+					};
+					export const removeLeaveFromCalendar = record('removeLeaveFromCalendar');
+					export const configureVacationResponder = record('configureVacationResponder');
+					export const disableVacationResponder = record('disableVacationResponder');
 				`
 			};
 		}
@@ -491,7 +514,18 @@ const {
 	amendLeaveDates,
 	cancelApplication,
 	processMonthlyAccrual,
-	processYearEndRollover
+	processYearEndRollover,
+	submitCompensationClaim,
+	processCompensationClaim,
+	awardCompensationLeave,
+	respondToHandover,
+	toggleHandoverTask,
+	triggerDailyHeartbeat,
+	reconcileStaffBalances,
+	exportApplicationsCsv,
+	getSystemConfig,
+	saveSystemConfig,
+	updateStaff
 } = await import('../src/lib/server/leave-engine.ts');
 
 const { normalizeRole, hashPassword, verifyPassword } = await import('../src/lib/server/auth.ts');
@@ -1003,5 +1037,472 @@ describe('Leave Engine: 4-tier waterfall, approvals, amend, cancel, accrual, rol
 		for (const field of expectedMappings) {
 			assert.ok(source.includes(field), `Expected JSON importer to map legacy field: ${field}`);
 		}
+	});
+
+	test('Hourly leave: validates NaN/weekends, preserves Hourly mode on amend, and respects feature_hourly_leave', async () => {
+		const sup = seedStaff({ email: 'sup-hr@agri-experience.com', role: 'supervisor' });
+		const emp = seedStaff({
+			email: 'emp-hr@agri-experience.com',
+			role: 'staff',
+			supervisorEmail: sup.email,
+			accruedYearToDate: '5.000',
+			workingHoursPerDay: '8.000'
+		});
+
+		const { startDate } = nextWeekdayRange(1);
+		const nextDayRange = nextWeekdayRange(2);
+		const secondWeekday = nextDayRange.endDate;
+
+		// NaN hours rejected
+		const nanRes = await submitLeaveApplication(toSessionUser(emp), {
+			leaveType: LEAVE_TYPES.ANNUAL,
+			leaveMode: 'Hourly',
+			hourlyDate: startDate,
+			hours: Number.NaN,
+			reason: 'Medical appointment in town'
+		});
+		assert.equal(nanRes.success, false);
+
+		// Weekend hourly leave rejected (find next Saturday)
+		const sat = parseLocalDate(startDate);
+		while (sat.getDay() !== 6) sat.setDate(sat.getDate() + 1);
+		const wkndRes = await submitLeaveApplication(toSessionUser(emp), {
+			leaveType: LEAVE_TYPES.ANNUAL,
+			leaveMode: 'Hourly',
+			hourlyDate: formatLocalDate(sat),
+			hours: 4,
+			reason: 'Weekend hourly leave attempt'
+		});
+		assert.equal(wkndRes.success, false);
+		assert.match(wkndRes.error, /weekends or public holidays/);
+
+		// Valid 4-hour leave = 0.500 days
+		const ok = await submitLeaveApplication(toSessionUser(emp), {
+			leaveType: LEAVE_TYPES.ANNUAL,
+			leaveMode: 'Hourly',
+			hourlyDate: startDate,
+			hours: 4,
+			reason: 'Dentist appointment for half day'
+		});
+		assert.equal(ok.success, true);
+		assert.equal(ok.data.duration, 0.5);
+
+		await processApplicationDecision(toSessionUser(sup), ok.data.applicationId, 'approve', 'OK');
+		assert.equal(emp.usedYearToDate, '0.500');
+
+		// Amend date preserves Hourly mode and 0.500 duration
+		const amended = await amendLeaveDates(
+			toSessionUser(emp),
+			ok.data.applicationId,
+			secondWeekday,
+			secondWeekday,
+			'Rescheduled dentist'
+		);
+		assert.equal(amended.success, true);
+		assert.equal(amended.data.duration, 0.5);
+		const storedApp = store.leaveApplications.find((a) => a.appId === ok.data.applicationId);
+		assert.equal(storedApp.leaveMode, 'Hourly');
+		assert.equal(emp.usedYearToDate, '0.500');
+	});
+
+	test('TOIL claims & awards: submit, approve, award, and feature_compensation_leave enforcement', async () => {
+		const sup = seedStaff({ email: 'sup-toil@agri-experience.com', role: 'supervisor' });
+		const emp = seedStaff({
+			email: 'emp-toil@agri-experience.com',
+			role: 'staff',
+			supervisorEmail: sup.email,
+			accruedYearToDate: '0.000',
+			annualDeficitAmount: '-1.000',
+			annualDeficitInitialCarried: '-1.000',
+			annualDeficitFromYear: 2025,
+			compBalance: '0.000'
+		});
+
+		const todayStr = formatLocalDate(new Date());
+		const claim = await submitCompensationClaim(toSessionUser(emp), {
+			dateWorked: todayStr,
+			hoursWorked: 8,
+			reason: 'Weekend harvest dispatch'
+		});
+		assert.equal(claim.success, true);
+		assert.equal(claim.data.daysEarned, 1);
+
+		const proc = await processCompensationClaim(toSessionUser(sup), claim.data.claimId, 'approve', 'Verified');
+		assert.equal(proc.success, true);
+		assert.equal(proc.data.deficitOffset, 1);
+		assert.equal(emp.annualDeficitAmount, '0.000');
+
+		const award = await awardCompensationLeave(toSessionUser(sup), {
+			email: emp.email,
+			days: 2,
+			reason: 'Field audit overtime'
+		});
+		assert.equal(award.success, true);
+		assert.equal(emp.compBalance, '2.000');
+
+		// Disable feature_compensation_leave and verify enforcement
+		const admin = seedStaff({ email: 'admin-toil@agri-experience.com', role: 'admin' });
+		await saveSystemConfig(toSessionUser(admin), { feature_compensation_leave: 'false' });
+
+		const blockedAward = await awardCompensationLeave(toSessionUser(sup), {
+			email: emp.email,
+			days: 1,
+			reason: 'Should fail'
+		});
+		assert.equal(blockedAward.success, false);
+		assert.match(blockedAward.error, /disabled by policy/);
+	});
+
+	test('Handover tasks: respondToHandover, toggleHandoverTask, and feature_handover_tasks enforcement', async () => {
+		const emp = seedStaff({ email: 'emp-ho@agri-experience.com', role: 'staff' });
+		const colleague = seedStaff({ email: 'colleague-ho@agri-experience.com', role: 'staff' });
+		const { startDate, endDate } = nextWeekdayRange(2);
+
+		const sub = await submitLeaveApplication(toSessionUser(emp), {
+			leaveType: LEAVE_TYPES.ANNUAL,
+			startDate,
+			endDate,
+			reason: 'Family travel with handover',
+			handoverEmail: colleague.email,
+			handoverTasks: ['Cover morning standup', 'Monitor inbox']
+		});
+		assert.equal(sub.success, true);
+
+		const resp = await respondToHandover(toSessionUser(colleague), sub.data.applicationId, 'accept', 'Happy to cover');
+		assert.equal(resp.success, true);
+		assert.equal(resp.data.handoverStatus, 'Accepted');
+
+		const toggle = await toggleHandoverTask(toSessionUser(colleague), sub.data.applicationId, 'ht_1', true);
+		assert.equal(toggle.success, true);
+		assert.equal(toggle.data.completed, true);
+
+		// Disable feature_handover_tasks
+		const admin = seedStaff({ email: 'admin-ho@agri-experience.com', role: 'admin' });
+		await saveSystemConfig(toSessionUser(admin), { feature_handover_tasks: 'false' });
+
+		const blockedToggle = await toggleHandoverTask(toSessionUser(colleague), sub.data.applicationId, 'ht_2', true);
+		assert.equal(blockedToggle.success, false);
+		assert.match(blockedToggle.error, /disabled by policy/);
+	});
+
+	test('Acting supervisor: can approve and amend direct-report applications', async () => {
+		const today = new Date();
+		const yesterday = new Date(today);
+		yesterday.setDate(today.getDate() - 1);
+		const nextWeek = new Date(today);
+		nextWeek.setDate(today.getDate() + 7);
+
+		const sup = seedStaff({
+			email: 'primary-sup@agri-experience.com',
+			role: 'supervisor',
+			actingSupervisorActive: true,
+			actingSupervisorEmail: 'acting-sup@agri-experience.com',
+			actingSupervisorStartDate: formatLocalDate(yesterday),
+			actingSupervisorEndDate: formatLocalDate(nextWeek)
+		});
+		const acting = seedStaff({
+			email: 'acting-sup@agri-experience.com',
+			role: 'staff'
+		});
+		const emp = seedStaff({
+			email: 'emp-act@agri-experience.com',
+			role: 'staff',
+			supervisorEmail: sup.email,
+			accruedYearToDate: '10.000'
+		});
+
+		const { startDate, endDate } = nextWeekdayRange(2);
+		const sub = await submitLeaveApplication(toSessionUser(emp), {
+			leaveType: LEAVE_TYPES.ANNUAL,
+			startDate,
+			endDate,
+			reason: 'Short leave while supervisor away'
+		});
+		assert.equal(sub.success, true);
+
+		const dec = await processApplicationDecision(toSessionUser(acting), sub.data.applicationId, 'approve', 'Acting OK');
+		assert.equal(dec.success, true);
+		assert.match(dec.data.processedBy, /Acting Supervisor/);
+
+		const range3 = nextWeekdayRange(3);
+		const amend = await amendLeaveDates(
+			toSessionUser(acting),
+			sub.data.applicationId,
+			range3.startDate,
+			range3.endDate,
+			'Extended by acting supervisor'
+		);
+		assert.equal(amend.success, true);
+		assert.equal(amend.data.duration, 3);
+	});
+
+	test('Overlapping applications & concurrent pending approvals borrowing cap guard', async () => {
+		const sup = seedStaff({ email: 'sup-ov@agri-experience.com', role: 'supervisor' });
+		const hr = seedStaff({ email: 'hr-ov@agri-experience.com', role: 'hr' });
+		const emp = seedStaff({
+			email: 'emp-ov@agri-experience.com',
+			role: 'staff',
+			supervisorEmail: sup.email,
+			accruedYearToDate: '0.000',
+			monthlyAccrualRate: '1.750' // 6-month borrowing cap = 10.5 days
+		});
+
+		// Range 1: 6 days (valid, borrows 6 days)
+		const r1 = nextWeekdayRange(6);
+		const sub1 = await submitLeaveApplication(toSessionUser(emp), {
+			leaveType: LEAVE_TYPES.ANNUAL,
+			startDate: r1.startDate,
+			endDate: r1.endDate,
+			reason: 'First long leave request'
+		});
+		assert.equal(sub1.success, true);
+
+		// Overlapping submission blocked
+		const ovRes = await submitLeaveApplication(toSessionUser(emp), {
+			leaveType: LEAVE_TYPES.ANNUAL,
+			startDate: r1.startDate,
+			endDate: r1.endDate,
+			reason: 'Duplicate overlapping request'
+		});
+		assert.equal(ovRes.success, false);
+		assert.match(ovRes.error, /overlaps/);
+
+		// Non-overlapping Range 2: another 6 days (6 + 6 = 12 > 10.5 cap)
+		const r2Start = parseLocalDate(r1.endDate);
+		r2Start.setDate(r2Start.getDate() + 1);
+		while (r2Start.getDay() === 0 || r2Start.getDay() === 6) r2Start.setDate(r2Start.getDate() + 1);
+		const r2End = new Date(r2Start);
+		let added = 1;
+		while (added < 6) {
+			r2End.setDate(r2End.getDate() + 1);
+			if (r2End.getDay() !== 0 && r2End.getDay() !== 6) added++;
+		}
+		const sub2 = await submitLeaveApplication(toSessionUser(emp), {
+			leaveType: LEAVE_TYPES.ANNUAL,
+			startDate: formatLocalDate(r2Start),
+			endDate: formatLocalDate(r2End),
+			reason: 'Second pending request before first approved'
+		});
+		assert.equal(sub2.success, true);
+
+		// Approve first (6 days) -> succeeds
+		const app1 = await processApplicationDecision(toSessionUser(hr), sub1.data.applicationId, 'approve', 'Approved 1');
+		assert.equal(app1.success, true);
+
+		// Approve second (6 days) -> must fail on re-checked borrowing cap (6 + 6 = 12 > 10.5)
+		const app2 = await processApplicationDecision(toSessionUser(hr), sub2.data.applicationId, 'approve', 'Approved 2');
+		assert.equal(app2.success, false);
+		assert.match(app2.error, /Cannot borrow more than 10\.500 days ahead/);
+	});
+
+	test('triggerDailyHeartbeat expires BFW & zeroes bfwDays; rollback skips expired BFW & decrements leaveHistoryJson', async () => {
+		const emp = seedStaff({
+			email: 'bfw-exp@agri-experience.com',
+			bfwDays: '5.000',
+			bfwYearEarned: 2020,
+			bfwExpiryDate: '2021-04-04',
+			bfwIsExpired: false,
+			accruedYearToDate: '10.000',
+			usedYearToDate: '0.000'
+		});
+
+		const hb = await triggerDailyHeartbeat('system');
+		assert.equal(hb.success, true);
+		assert.equal(hb.data.expiredBfwUpdated, 1);
+		assert.equal(emp.bfwIsExpired, true);
+		assert.equal(emp.bfwDays, '0.000');
+
+		// Check future startDate past Easter also skips BFW
+		const futureEmp = seedStaff({
+			email: 'bfw-future@agri-experience.com',
+			bfwDays: '4.000',
+			bfwExpiryDate: '2026-04-05',
+			bfwIsExpired: false,
+			accruedYearToDate: '10.000'
+		});
+		const balFuture = await checkLeaveBalance(
+			futureEmp.email,
+			LEAVE_TYPES.ANNUAL,
+			3,
+			false,
+			undefined,
+			'2099-05-01'
+		);
+		assert.equal(balFuture.success, true);
+		assert.equal(balFuture.data.deductions.broughtForward, 0);
+		assert.equal(balFuture.data.deductions.annual, 3);
+
+		// Approve a leave that used BFW, then expire BFW, then cancel -> BFW must NOT be refunded & leaveHistoryJson decremented
+		const hr = seedStaff({ email: 'hr-bfw@agri-experience.com', role: 'hr' });
+		const emp2 = seedStaff({
+			email: 'bfw-cancel@agri-experience.com',
+			bfwDays: '2.000',
+			bfwExpiryDate: '2099-04-05',
+			bfwIsExpired: false,
+			accruedYearToDate: '10.000'
+		});
+		const { startDate, endDate } = nextWeekdayRange(3);
+		const sub = await submitLeaveApplication(toSessionUser(emp2), {
+			leaveType: LEAVE_TYPES.ANNUAL,
+			startDate,
+			endDate,
+			reason: 'Using BFW before Easter'
+		});
+		assert.equal(sub.success, true);
+		await processApplicationDecision(toSessionUser(hr), sub.data.applicationId, 'approve', 'OK');
+		assert.equal(emp2.bfwDays, '0.000');
+		assert.equal(emp2.usedYearToDate, '1.000');
+		const yr = String(new Date().getFullYear());
+		assert.equal(emp2.leaveHistoryJson[yr].totalUsed, 3);
+
+		// Expire BFW before cancel
+		emp2.bfwIsExpired = true;
+		const cancel = await cancelApplication(toSessionUser(emp2), sub.data.applicationId, 'Plans changed');
+		assert.equal(cancel.success, true);
+		assert.equal(emp2.bfwDays, '0.000'); // Not refunded!
+		assert.equal(emp2.usedYearToDate, '0.000'); // Annual portion refunded
+		assert.equal(emp2.leaveHistoryJson[yr].totalUsed, 0);
+	});
+
+	test('reconcileStaffBalances aligns with annualDeficitFromYear guard', async () => {
+		const admin = seedStaff({ email: 'admin-rec@agri-experience.com', role: 'admin' });
+		const emp = seedStaff({
+			email: 'emp-rec@agri-experience.com',
+			accruedYearToDate: '8.000',
+			usedYearToDate: '2.000',
+			availableBalance: '99.000', // stale
+			annualDeficitFromYear: null,
+			annualDeficitInitialCarried: '-5.000' // should be ignored when annualDeficitFromYear is null
+		});
+
+		const res = await reconcileStaffBalances(toSessionUser(admin), emp.email);
+		assert.equal(res.success, true);
+		assert.equal(res.data.updatedCount, 1);
+		assert.equal(emp.availableBalance, '6.000');
+		assert.equal(emp.annualDeficitAmount, '0.000');
+	});
+
+	test('CSV formula escaping neutralizes leading =, +, -, @, \\t, \\r', async () => {
+		const emp = seedStaff({
+			email: 'csv@agri-experience.com',
+			name: '=CMD("calc")'
+		});
+		store.leaveApplications.push({
+			id: 1,
+			appId: 'APP-CSV-1',
+			staffId: emp.id,
+			email: emp.email,
+			name: emp.name,
+			department: '+Operations',
+			role: 'staff',
+			leaveType: LEAVE_TYPES.ANNUAL,
+			leaveMode: 'Daily',
+			startDate: '2026-07-06',
+			endDate: '2026-07-07',
+			duration: '2.000',
+			reason: '@SUM(A1:A2)',
+			status: 'Pending',
+			approvalStage: 'pending_single',
+			dateApplied: '2026-07-01',
+			processedBy: '-admin',
+			createdAt: new Date()
+		});
+		store.leaveApplications.push({
+			id: 2,
+			appId: 'APP-CSV-2',
+			staffId: emp.id,
+			email: emp.email,
+			name: '\tinjected',
+			department: '\rinjected',
+			role: 'staff',
+			leaveType: LEAVE_TYPES.ANNUAL,
+			leaveMode: 'Daily',
+			startDate: '2026-07-08',
+			endDate: '2026-07-09',
+			duration: '2.000',
+			reason: 'Normal reason',
+			status: 'Pending',
+			approvalStage: 'pending_single',
+			dateApplied: '2026-07-01',
+			processedBy: 'admin',
+			createdAt: new Date()
+		});
+
+		const csv = await exportApplicationsCsv();
+		assert.ok(csv.includes("'=CMD"));
+		assert.ok(csv.includes("'+Operations"));
+		assert.ok(csv.includes("'@SUM(A1:A2)"));
+		assert.ok(csv.includes("'-admin"));
+		assert.ok(csv.includes("'\tinjected"));
+		assert.ok(csv.includes('"\'\rinjected"'));
+	});
+
+	test('Governance toggles, attachmentUrl validation, updateStaff bounds, and amendLeaveDates policy guards', async () => {
+		const admin = seedStaff({ email: 'admin-gov@agri-experience.com', role: 'admin' });
+		const sup = seedStaff({ email: 'sup-gov@agri-experience.com', role: 'supervisor' });
+		const emp = seedStaff({
+			email: 'emp-gov@agri-experience.com',
+			role: 'staff',
+			supervisorEmail: sup.email,
+			accruedYearToDate: '20.000'
+		});
+
+		// feature_ai_assistant in getConfigMap defaults
+		const cfgRes = await getSystemConfig();
+		assert.equal(cfgRes.success, true);
+		assert.equal(cfgRes.data.feature_ai_assistant, 'true');
+
+		// updateStaff rejects workingHoursPerDay <= 0 or NaN
+		const badHours = await updateStaff(toSessionUser(admin), emp.email, { workingHoursPerDay: 0 });
+		assert.equal(badHours.success, false);
+		const nanHours = await updateStaff(toSessionUser(admin), emp.email, { workingHoursPerDay: Number.NaN });
+		assert.equal(nanHours.success, false);
+
+		// attachmentUrl validation rejects javascript: URI
+		const { startDate, endDate } = nextWeekdayRange(2);
+		const badAtt = await submitLeaveApplication(toSessionUser(emp), {
+			leaveType: LEAVE_TYPES.ANNUAL,
+			startDate,
+			endDate,
+			reason: 'Testing attachment validation',
+			attachmentUrl: 'javascript:alert(1)'
+		});
+		assert.equal(badAtt.success, false);
+		assert.match(badAtt.error, /Invalid attachment URL/);
+
+		// Disable calendar sync, vacation responder, and applicant alert; approve leave -> integrations skipped
+		await saveSystemConfig(toSessionUser(admin), {
+			feature_calendar_sync: 'false',
+			feature_vacation_responder: 'false',
+			alert_applicant_status: 'false'
+		});
+		const sub = await submitLeaveApplication(toSessionUser(emp), {
+			leaveType: LEAVE_TYPES.ANNUAL,
+			startDate,
+			endDate,
+			reason: 'Testing governance toggles',
+			attachmentUrl: '/api/uploads/doc.pdf'
+		});
+		assert.equal(sub.success, true);
+
+		globalThis.__integrationCalls = [];
+		const dec = await processApplicationDecision(toSessionUser(sup), sub.data.applicationId, 'approve', 'OK');
+		assert.equal(dec.success, true);
+		const callNames = globalThis.__integrationCalls.map((c) => c.name);
+		assert.ok(!callNames.includes('syncLeaveToCalendar'));
+		assert.ok(!callNames.includes('configureVacationResponder'));
+		assert.ok(!callNames.includes('notifyApplicationApproved'));
+
+		// Owner cannot amend <=5 day approved leave to >5 days without HR/Admin approval
+		const range7 = nextWeekdayRange(7);
+		const blockedAmend = await amendLeaveDates(
+			toSessionUser(emp),
+			sub.data.applicationId,
+			range7.startDate,
+			range7.endDate,
+			'Trying to bypass HR'
+		);
+		assert.equal(blockedAmend.success, false);
+		assert.match(blockedAmend.error, /HR\/Admin approval/);
 	});
 });

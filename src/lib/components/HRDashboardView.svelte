@@ -1,10 +1,13 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { api, ApiError, type LeaveApplication } from '$lib/api';
+	import { appState } from '$lib/nav.svelte';
 	import { formatDate, formatDays, statusBadgeClass } from '$lib/format';
 	import { notifySuccess, notifyError } from '$lib/toast.svelte';
 
 	let loading = $state(true);
+	let loadError = $state<string | null>(null);
+	let endorsingId = $state<string | null>(null);
 	let tier2Queue = $state<LeaveApplication[]>([]);
 	let upcomingApproved = $state<LeaveApplication[]>([]);
 	let activeStaffCount = $state(0);
@@ -119,6 +122,7 @@
 
 	async function loadHR() {
 		loading = true;
+		loadError = null;
 		try {
 			const [dash, liability] = await Promise.all([
 				api.getHRDashboard(),
@@ -130,8 +134,8 @@
 			totalLiabilityDays = liability.totalLiabilityDays ?? 0;
 			departmentalSummary = liability.departmentalSummary ?? [];
 			staffRecords = liability.staffRecords ?? [];
-		} catch {
-			// handled by apiFetch
+		} catch (err) {
+			loadError = err instanceof ApiError ? err.message : 'Failed to load HR dashboard data.';
 		} finally {
 			loading = false;
 		}
@@ -139,13 +143,25 @@
 
 	onMount(loadHR);
 
+	async function refreshBootstrap() {
+		try {
+			appState.bootstrap = await api.getBootstrap();
+		} catch {
+			// non-fatal background sync
+		}
+	}
+
 	async function endorse(appId: string, decision: 'Approved' | 'Declined') {
+		if (endorsingId) return;
+		endorsingId = appId;
 		try {
 			const res = await api.processDecision(appId, decision, 'HR Tier-2 Review');
 			notifySuccess(res.message || `Application ${decision.toLowerCase()}.`);
-			await loadHR();
+			await Promise.all([loadHR(), refreshBootstrap()]);
 		} catch (err) {
 			notifyError(err instanceof ApiError ? err.message : 'Failed to process HR decision.');
+		} finally {
+			endorsingId = null;
 		}
 	}
 </script>
@@ -268,6 +284,21 @@
 		<div class="bg-white rounded-2xl border border-slate-200/80 p-12 text-center text-sm text-slate-600 shadow-xs" role="status" aria-live="polite">
 			<i class="fa-solid fa-circle-notch fa-spin mr-2 text-emerald-700" aria-hidden="true"></i>Loading HR insights...
 		</div>
+	{:else if loadError}
+		<div role="alert" class="bg-white rounded-2xl border border-rose-200/90 p-10 text-center text-sm text-slate-600 shadow-xs space-y-3">
+			<div class="bg-transparent text-rose-700 flex items-center justify-center mx-auto" aria-hidden="true">
+				<i class="fa-solid fa-circle-exclamation text-2xl"></i>
+			</div>
+			<p class="font-semibold text-rose-900">Unable to load HR insights</p>
+			<p class="text-xs text-rose-800">{loadError}</p>
+			<button
+				type="button"
+				onclick={loadHR}
+				class="min-h-[44px] px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
+			>
+				Retry
+			</button>
+		</div>
 	{:else if activeTab === 'queue'}
 		<section aria-label="HR Endorsement Queue" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
 			{#if tier2Queue.length === 0}
@@ -298,7 +329,7 @@
 											href={app.attachmentUrl}
 											target="_blank"
 											rel="noopener noreferrer"
-											class="min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-emerald-800 hover:text-emerald-900 text-xs font-semibold inline-flex items-center gap-2 transition-[background-color,color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+											class="min-h-[44px] px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-emerald-800 hover:text-emerald-900 text-xs font-semibold inline-flex items-center gap-2 transition-[background-color,color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
 										>
 											<i class="fa-solid fa-paperclip bg-transparent text-emerald-700 shrink-0" aria-hidden="true"></i>
 											<span>View Supporting Document</span>
@@ -310,16 +341,18 @@
 							<div class="flex items-center gap-2 shrink-0">
 								<button
 									type="button"
+									disabled={endorsingId === app.id}
 									onclick={() => endorse(app.id, 'Approved')}
-									class="min-h-[44px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 inline-flex items-center gap-1.5"
+									class="min-h-[44px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 inline-flex items-center gap-1.5"
 								>
-									<i class="fa-solid fa-check" aria-hidden="true"></i>
-									<span>Endorse &amp; Approve</span>
+									<i class="fa-solid {endorsingId === app.id ? 'fa-circle-notch fa-spin' : 'fa-check'}" aria-hidden="true"></i>
+									<span>{endorsingId === app.id ? 'Processing...' : 'Endorse & Approve'}</span>
 								</button>
 								<button
 									type="button"
+									disabled={endorsingId === app.id}
 									onclick={() => endorse(app.id, 'Declined')}
-									class="min-h-[44px] px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 inline-flex items-center gap-1.5"
+									class="min-h-[44px] px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 inline-flex items-center gap-1.5"
 								>
 									<i class="fa-solid fa-xmark" aria-hidden="true"></i>
 									<span>Decline</span>
@@ -446,15 +479,19 @@
 					<h2 id="dept-liability-heading" class="text-sm font-bold text-slate-900 text-balance">Department Liability</h2>
 				</div>
 				<div class="p-6 space-y-1">
-					{#each departmentalSummary as d}
-						<div class="flex items-center justify-between text-xs py-2.5 border-b border-slate-200/60 last:border-0 gap-3">
-							<span class="font-semibold text-slate-800 truncate">{d.department}</span>
-							<span class="text-slate-600 tabular-nums shrink-0 text-right">
-								{d.staffCount} staff <span class="text-slate-300 mx-1" aria-hidden="true">•</span>
-								<strong class="text-slate-900">{formatDays(d.liabilityDays)} d</strong>
-							</span>
-						</div>
-					{/each}
+					{#if departmentalSummary.length === 0}
+						<p class="text-xs text-slate-600 py-8 text-center">No departmental liability records available.</p>
+					{:else}
+						{#each departmentalSummary as d}
+							<div class="flex items-center justify-between text-xs py-2.5 border-b border-slate-200/60 last:border-0 gap-3">
+								<span class="font-semibold text-slate-800 truncate">{d.department}</span>
+								<span class="text-slate-600 tabular-nums shrink-0 text-right">
+									{d.staffCount} staff <span class="text-slate-300 mx-1" aria-hidden="true">•</span>
+									<strong class="text-slate-900">{formatDays(d.liabilityDays)} d</strong>
+								</span>
+							</div>
+						{/each}
+					{/if}
 				</div>
 			</section>
 		</div>

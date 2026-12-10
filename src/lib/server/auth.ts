@@ -57,7 +57,12 @@ export function setSessionCookie(cookies: Cookies, sessionId: string): void {
 }
 
 export function clearSessionCookie(cookies: Cookies): void {
-	cookies.delete(SESSION_COOKIE_NAME, { path: '/' });
+	cookies.delete(SESSION_COOKIE_NAME, {
+		path: '/',
+		httpOnly: true,
+		sameSite: 'lax',
+		secure: process.env.NODE_ENV === 'production'
+	});
 }
 
 export async function getSessionUser(cookies: Cookies): Promise<SessionUser | null> {
@@ -168,7 +173,7 @@ export async function authenticateUser(
 	}
 
 	if (!row.passwordHash) {
-		return { success: false, error: 'Account password is not set. Please contact HR or Admin.' };
+		return { success: false, error: 'Invalid email or password' };
 	}
 
 	const valid = await verifyPassword(password, row.passwordHash);
@@ -202,6 +207,9 @@ export async function changeUserPassword(
 	if (!newPassword || newPassword.length < 8) {
 		return { success: false, error: 'New password must be at least 8 characters long' };
 	}
+	if (newPassword.length > 72 || Buffer.byteLength(newPassword, 'utf8') > 72) {
+		return { success: false, error: 'New password must be 72 characters or fewer' };
+	}
 
 	const rows = await db
 		.select({
@@ -230,6 +238,7 @@ export async function changeUserPassword(
 		.update(staff)
 		.set({ passwordHash: newHash, mustChangePassword: false })
 		.where(eq(staff.id, staffId));
+	await db.delete(sessions).where(eq(sessions.staffId, staffId));
 
 	return { success: true };
 }

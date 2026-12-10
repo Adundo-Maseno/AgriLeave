@@ -1,11 +1,17 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { api, ApiError, type BlackoutPeriod, type GazettedHoliday, type SystemHealth } from '$lib/api';
+	import { appState } from '$lib/nav.svelte';
 	import { DEPARTMENTS, formatDate } from '$lib/format';
 	import { notifySuccess, notifyError } from '$lib/toast.svelte';
 
-	let activeTab = $state<'operations' | 'holidays' | 'blackouts' | 'config' | 'audit'>('operations');
+	type AdminTab = 'operations' | 'holidays' | 'blackouts' | 'config' | 'audit';
+
+	let activeTab = $state<AdminTab>('operations');
 	let loading = $state(true);
+	let loadError = $state<string | null>(null);
+	let deletingHolidayId = $state<string | null>(null);
+	let deletingBlackoutId = $state<string | null>(null);
 
 	let runningAccrual = $state(false);
 	let runningHeartbeat = $state(false);
@@ -75,6 +81,18 @@
 	const generalConfigKeys = $derived(
 		Object.keys(config).filter((k) => !GOVERNANCE_TOGGLE_KEYS.has(k))
 	);
+	const blackoutsEnabled = $derived(
+		(config.feature_blackout_periods ?? appState.bootstrap?.dashboard?.config?.feature_blackout_periods) !== 'false'
+	);
+	const visibleTabs = $derived<{ id: AdminTab; label: string }[]>(
+		[
+			{ id: 'operations', label: 'Operations' },
+			{ id: 'holidays', label: 'Holidays' },
+			...(blackoutsEnabled ? [{ id: 'blackouts' as const, label: 'Blackouts' }] : []),
+			{ id: 'config', label: 'Configuration' },
+			{ id: 'audit', label: 'Audit Logs' }
+		]
+	);
 	let health = $state<SystemHealth | null>(null);
 	let checkingHealth = $state(false);
 
@@ -91,11 +109,12 @@
 
 	async function loadAdmin() {
 		loading = true;
+		loadError = null;
 		try {
 			const [h, b, c, a, sysHealth] = await Promise.all([
 				api.getHolidays(),
 				api.getBlackouts(),
-				api.getSystemConfig().catch(() => ({})),
+				api.getSystemConfig().catch(() => ({} as Record<string, string>)),
 				api.getAuditLogs(100).catch(() => []),
 				api.getSystemHealth().catch(() => null)
 			]);
@@ -104,8 +123,14 @@
 			config = c;
 			auditLogs = a;
 			health = sysHealth;
-		} catch {
-			// handled by apiFetch
+			if (
+				activeTab === 'blackouts' &&
+				(c.feature_blackout_periods ?? appState.bootstrap?.dashboard?.config?.feature_blackout_periods) === 'false'
+			) {
+				activeTab = 'operations';
+			}
+		} catch (err) {
+			loadError = err instanceof ApiError ? err.message : 'Failed to load administration data.';
 		} finally {
 			loading = false;
 		}
@@ -224,12 +249,17 @@
 	}
 
 	async function removeHoliday(holidayId: string) {
+		if (deletingHolidayId) return;
+		if (!confirm('Delete this custom gazetted holiday?')) return;
+		deletingHolidayId = holidayId;
 		try {
 			await api.deleteHoliday(holidayId);
 			notifySuccess('Holiday removed.');
 			holidays = await api.getHolidays();
 		} catch (err) {
 			notifyError(err instanceof ApiError ? err.message : 'Failed to remove holiday.');
+		} finally {
+			deletingHolidayId = null;
 		}
 	}
 
@@ -272,12 +302,25 @@
 	}
 
 	async function removeBlackout(periodId: string) {
+		if (deletingBlackoutId) return;
+		if (!confirm('Delete this blackout period?')) return;
+		deletingBlackoutId = periodId;
 		try {
 			await api.deleteBlackout(periodId);
 			notifySuccess('Blackout period deleted.');
 			blackouts = await api.getBlackouts();
 		} catch (err) {
 			notifyError(err instanceof ApiError ? err.message : 'Failed to delete blackout period.');
+		} finally {
+			deletingBlackoutId = null;
+		}
+	}
+
+	async function refreshBootstrap() {
+		try {
+			appState.bootstrap = await api.getBootstrap();
+		} catch {
+			// non-fatal background sync
 		}
 	}
 
@@ -286,6 +329,10 @@
 		savingConfig = true;
 		try {
 			await api.saveSystemConfig(config);
+			await refreshBootstrap();
+			if (activeTab === 'blackouts' && config.feature_blackout_periods === 'false') {
+				activeTab = 'config';
+			}
 			notifySuccess('System configuration saved.');
 		} catch (err) {
 			notifyError(err instanceof ApiError ? err.message : 'Failed to save configuration.');
@@ -365,18 +412,12 @@
 		aria-label="System Administration Sections"
 		class="inline-flex flex-wrap p-1 rounded-xl bg-slate-100/90 border border-slate-200/80 gap-1"
 	>
-		{#each [
-			{ id: 'operations', label: 'Operations' },
-			{ id: 'holidays', label: 'Holidays' },
-			{ id: 'blackouts', label: 'Blackouts' },
-			{ id: 'config', label: 'Configuration' },
-			{ id: 'audit', label: 'Audit Logs' }
-		] as tab}
+		{#each visibleTabs as tab (tab.id)}
 			<button
 				type="button"
 				role="tab"
 				aria-selected={activeTab === tab.id}
-				onclick={() => (activeTab = tab.id as typeof activeTab)}
+				onclick={() => (activeTab = tab.id)}
 				class="min-h-[44px] px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-[background-color,color,box-shadow] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 {activeTab === tab.id
 					? 'bg-white text-slate-900 shadow-xs border border-slate-200/70'
 					: 'text-slate-600 hover:text-slate-900 border border-transparent'}"
@@ -389,6 +430,21 @@
 	{#if loading}
 		<div class="bg-white rounded-2xl border border-slate-200/80 p-12 text-center text-sm text-slate-600 shadow-xs" role="status" aria-live="polite">
 			<i class="fa-solid fa-circle-notch fa-spin mr-2 text-emerald-700" aria-hidden="true"></i>Loading administration controls...
+		</div>
+	{:else if loadError}
+		<div role="alert" class="bg-white rounded-2xl border border-rose-200/90 p-10 text-center text-sm text-slate-600 shadow-xs space-y-3">
+			<div class="bg-transparent text-rose-700 flex items-center justify-center mx-auto" aria-hidden="true">
+				<i class="fa-solid fa-circle-exclamation text-2xl"></i>
+			</div>
+			<p class="font-semibold text-rose-900">Unable to load administration controls</p>
+			<p class="text-xs text-rose-800">{loadError}</p>
+			<button
+				type="button"
+				onclick={loadAdmin}
+				class="min-h-[44px] px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
+			>
+				Retry
+			</button>
 		</div>
 	{:else if activeTab === 'operations'}
 		<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -682,7 +738,7 @@
 							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 					</div>
-					<label class="flex items-center gap-2.5 min-h-[36px] text-xs text-slate-800 cursor-pointer select-none py-1">
+					<label class="flex items-center gap-2.5 min-h-[44px] text-xs text-slate-800 cursor-pointer select-none py-1">
 						<input type="checkbox" bind:checked={holRecurring} class="w-4 h-4 rounded border-slate-300 text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 cursor-pointer" />
 						<span>Recurring annually</span>
 					</label>
@@ -708,36 +764,44 @@
 						type="button"
 						disabled={recalibrating}
 						onclick={recalibrate}
-						class="min-h-[40px] px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300/80 text-xs font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
+						class="min-h-[44px] px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300/80 text-xs font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
 					>
 						<i class="fa-solid fa-arrows-rotate {recalibrating ? 'fa-spin' : ''} mr-1.5" aria-hidden="true"></i>
 						{recalibrating ? 'Recalibrating...' : 'Recalibrate Overlapping Leaves'}
 					</button>
 				</div>
 				<div class="divide-y divide-slate-200/60 max-h-[480px] overflow-y-auto">
-					{#each holidays as h (h.id)}
-						<article class="px-6 py-3.5 flex items-center justify-between gap-3 text-xs hover:bg-slate-50/50 transition-[background-color] duration-150 ease-out">
-							<div class="min-w-0">
-								<p class="font-bold text-slate-900">{h.name}</p>
-								<p class="text-slate-600 mt-0.5 tabular-nums">{formatDate(h.date)} {h.description ? `• ${h.description}` : ''}</p>
-							</div>
-							{#if h.isCustom}
-								<button
-									type="button"
-									onclick={() => removeHoliday(h.id)}
-									class="min-h-[36px] px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200/80 text-rose-800 font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 shrink-0"
-								>
-									Delete
-								</button>
-							{:else}
-								<span class="px-2.5 py-1 rounded-md bg-slate-100 border border-slate-200/80 text-slate-700 font-medium shrink-0">Statutory</span>
-							{/if}
-						</article>
-					{/each}
+					{#if holidays.length === 0}
+						<div class="p-10 text-center text-xs text-slate-600">
+							<p class="font-semibold text-slate-800">No gazetted holidays configured</p>
+							<p class="mt-0.5">Add a holiday using the form to exclude it from leave day counts.</p>
+						</div>
+					{:else}
+						{#each holidays as h (h.id)}
+							<article class="px-6 py-3.5 flex items-center justify-between gap-3 text-xs hover:bg-slate-50/50 transition-[background-color] duration-150 ease-out">
+								<div class="min-w-0">
+									<p class="font-bold text-slate-900">{h.name}</p>
+									<p class="text-slate-600 mt-0.5 tabular-nums">{formatDate(h.date)} {h.description ? `• ${h.description}` : ''}</p>
+								</div>
+								{#if h.isCustom}
+									<button
+										type="button"
+										disabled={deletingHolidayId === h.id}
+										onclick={() => removeHoliday(h.id)}
+										class="min-h-[44px] px-3.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 disabled:opacity-50 border border-rose-200/80 text-rose-800 font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 shrink-0"
+									>
+										{deletingHolidayId === h.id ? 'Deleting...' : 'Delete'}
+									</button>
+								{:else}
+									<span class="px-2.5 py-1 rounded-md bg-slate-100 border border-slate-200/80 text-slate-700 font-medium shrink-0">Statutory</span>
+								{/if}
+							</article>
+						{/each}
+					{/if}
 				</div>
 			</section>
 		</div>
-	{:else if activeTab === 'blackouts'}
+	{:else if activeTab === 'blackouts' && blackoutsEnabled}
 		<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
 			<section aria-labelledby="add-blackout-heading" class="bg-white shade-card-amber rounded-2xl border border-slate-200/80 p-6 shadow-xs">
 				<form onsubmit={saveBlackout} class="space-y-3.5">
@@ -840,28 +904,36 @@
 					</span>
 				</div>
 				<div class="divide-y divide-slate-200/60">
-					{#each blackouts as b (b.id)}
-						<article class="px-6 py-4 flex items-center justify-between gap-3 text-xs hover:bg-slate-50/50 transition-[background-color] duration-150 ease-out">
-							<div class="min-w-0">
-								<div class="flex items-center gap-2">
-									<span class="font-bold text-slate-900">{b.name}</span>
-									<span class="px-2.5 py-0.5 rounded-full font-semibold {b.severity === 'strict' ? 'bg-rose-50 text-rose-800 border border-rose-200/80' : 'bg-amber-50 text-amber-800 border border-amber-200/80'}">
-										{b.severity}
-									</span>
+					{#if blackouts.length === 0}
+						<div class="p-10 text-center text-xs text-slate-600">
+							<p class="font-semibold text-slate-800">No blackout periods configured</p>
+							<p class="mt-0.5">Add a blackout period to enforce minimum staffing or restrict leave during critical dates.</p>
+						</div>
+					{:else}
+						{#each blackouts as b (b.id)}
+							<article class="px-6 py-4 flex items-center justify-between gap-3 text-xs hover:bg-slate-50/50 transition-[background-color] duration-150 ease-out">
+								<div class="min-w-0">
+									<div class="flex items-center gap-2">
+										<span class="font-bold text-slate-900">{b.name}</span>
+										<span class="px-2.5 py-0.5 rounded-full font-semibold {b.severity === 'strict' ? 'bg-rose-50 text-rose-800 border border-rose-200/80' : 'bg-amber-50 text-amber-800 border border-amber-200/80'}">
+											{b.severity}
+										</span>
+									</div>
+									<p class="text-slate-600 mt-1 tabular-nums">
+										{b.department} • {formatDate(b.startDate)} → {formatDate(b.endDate)} • Min staff: {b.minimumStaffing}
+									</p>
 								</div>
-								<p class="text-slate-600 mt-1 tabular-nums">
-									{b.department} • {formatDate(b.startDate)} → {formatDate(b.endDate)} • Min staff: {b.minimumStaffing}
-								</p>
-							</div>
-							<button
-								type="button"
-								onclick={() => removeBlackout(b.id)}
-								class="min-h-[36px] px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200/80 text-rose-800 font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 shrink-0"
-							>
-								Delete
-							</button>
-						</article>
-					{/each}
+								<button
+									type="button"
+									disabled={deletingBlackoutId === b.id}
+									onclick={() => removeBlackout(b.id)}
+									class="min-h-[44px] px-3.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 disabled:opacity-50 border border-rose-200/80 text-rose-800 font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 shrink-0"
+								>
+									{deletingBlackoutId === b.id ? 'Deleting...' : 'Delete'}
+								</button>
+							</article>
+						{/each}
+					{/if}
 				</div>
 			</section>
 		</div>
@@ -1011,21 +1083,28 @@
 				</span>
 			</div>
 			<div class="divide-y divide-slate-200/60 max-h-[520px] overflow-y-auto text-xs">
-				{#each auditLogs as log (log.id)}
-					{@const formattedDetails = formatAuditDetails(log.details)}
-					<article class="px-6 py-3.5 space-y-2 hover:bg-slate-50/50 transition-[background-color] duration-150 ease-out">
-						<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-							<div class="min-w-0">
-								<span class="font-bold text-slate-900">{log.action}</span>
-								<span class="text-slate-600 ml-2">by {log.performedBy || 'System'}</span>
+				{#if auditLogs.length === 0}
+					<div class="p-10 text-center text-xs text-slate-600">
+						<p class="font-semibold text-slate-800">No audit logs recorded</p>
+						<p class="mt-0.5">Administrative actions and configuration changes will appear here.</p>
+					</div>
+				{:else}
+					{#each auditLogs as log (log.id)}
+						{@const formattedDetails = formatAuditDetails(log.details)}
+						<article class="px-6 py-3.5 space-y-2 hover:bg-slate-50/50 transition-[background-color] duration-150 ease-out">
+							<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+								<div class="min-w-0">
+									<span class="font-bold text-slate-900">{log.action}</span>
+									<span class="text-slate-600 ml-2">by {log.performedBy || 'System'}</span>
+								</div>
+								<span class="text-slate-600 tabular-nums shrink-0">{log.createdAt}</span>
 							</div>
-							<span class="text-slate-600 tabular-nums shrink-0">{log.createdAt}</span>
-						</div>
-						{#if formattedDetails}
-							<pre class="bg-slate-50 border border-slate-200/80 rounded-lg px-3 py-2 text-[11px] font-mono text-slate-700 whitespace-pre-wrap break-words overflow-x-auto">{formattedDetails}</pre>
-						{/if}
-					</article>
-				{/each}
+							{#if formattedDetails}
+								<pre class="bg-slate-50 border border-slate-200/80 rounded-lg px-3 py-2 text-[11px] font-mono text-slate-700 whitespace-pre-wrap break-words overflow-x-auto">{formattedDetails}</pre>
+							{/if}
+						</article>
+					{/each}
+				{/if}
 			</div>
 		</section>
 	{/if}

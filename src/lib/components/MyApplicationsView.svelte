@@ -1,11 +1,13 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { api, ApiError, type LeaveApplication } from '$lib/api';
+	import { appState } from '$lib/nav.svelte';
 	import { formatDate, formatDays, statusBadgeClass } from '$lib/format';
 	import { notifySuccess, notifyError } from '$lib/toast.svelte';
 
 	let applications = $state<LeaveApplication[]>([]);
 	let loading = $state(true);
+	let loadError = $state('');
 	let statusFilter = $state('All');
 	let searchQuery = $state('');
 
@@ -62,10 +64,11 @@
 
 	async function loadApplications() {
 		loading = true;
+		loadError = '';
 		try {
 			applications = await api.getApplications({ scope: 'mine' });
-		} catch {
-			// handled by apiFetch
+		} catch (err) {
+			loadError = err instanceof ApiError ? err.message : 'Failed to load your leave applications.';
 		} finally {
 			loading = false;
 		}
@@ -89,6 +92,11 @@
 			notifySuccess(res.message || 'Leave dates amended.');
 			amendApp = null;
 			await loadApplications();
+			try {
+				appState.bootstrap = await api.getBootstrap();
+			} catch {
+				// ignore bootstrap refresh error
+			}
 		} catch (err) {
 			notifyError(err instanceof ApiError ? err.message : 'Failed to amend dates.');
 		} finally {
@@ -106,6 +114,11 @@
 			cancelApp = null;
 			cancelReason = '';
 			await loadApplications();
+			try {
+				appState.bootstrap = await api.getBootstrap();
+			} catch {
+				// ignore bootstrap refresh error
+			}
 		} catch (err) {
 			notifyError(err instanceof ApiError ? err.message : 'Failed to cancel application.');
 		} finally {
@@ -118,6 +131,15 @@
 		return isPendingApp(app) || s === 'approved';
 	}
 </script>
+
+<svelte:window
+	onkeydown={(e) => {
+		if (e.key !== 'Escape') return;
+		if (cancelApp && !cancelling) cancelApp = null;
+		else if (amendApp && !amending) amendApp = null;
+		else if (selectedApp) selectedApp = null;
+	}}
+/>
 
 <section class="space-y-6 animate-fade-in" aria-label="My Leave Applications">
 	<header class="bg-white shade-card-slate rounded-2xl border border-slate-200/80 p-6 shadow-xs flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
@@ -164,8 +186,26 @@
 
 	<section aria-label="Applications List" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
 		{#if loading}
-			<div class="p-10 text-center text-sm text-slate-600">
+			<div role="status" aria-live="polite" class="p-10 text-center text-sm text-slate-600">
 				<i class="fa-solid fa-circle-notch fa-spin mr-2 text-emerald-700" aria-hidden="true"></i>Loading your applications...
+			</div>
+		{:else if loadError}
+			<div role="alert" class="p-10 text-center space-y-3">
+				<div class="w-12 h-12 rounded-full bg-rose-50 text-rose-700 flex items-center justify-center mx-auto">
+					<i class="fa-solid fa-triangle-exclamation text-lg" aria-hidden="true"></i>
+				</div>
+				<div>
+					<p class="text-sm font-semibold text-slate-900">Unable to load applications</p>
+					<p class="text-xs text-slate-600 mt-1">{loadError}</p>
+				</div>
+				<button
+					type="button"
+					onclick={loadApplications}
+					class="min-h-[44px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+				>
+					<i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+					<span>Retry</span>
+				</button>
 			</div>
 		{:else if filtered.length === 0}
 			<div class="p-12 text-center">
@@ -253,12 +293,12 @@
 				<table class="w-full text-left border-collapse">
 					<thead>
 						<tr class="bg-slate-50/80 border-b border-slate-200/80 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
-							<th class="px-5 py-3.5">Leave Type</th>
-							<th class="px-5 py-3.5">Dates</th>
-							<th class="px-5 py-3.5">Duration</th>
-							<th class="px-5 py-3.5">Status</th>
-							<th class="px-5 py-3.5">Handover</th>
-							<th class="px-5 py-3.5 text-right">Actions</th>
+							<th scope="col" class="px-5 py-3.5">Leave Type</th>
+							<th scope="col" class="px-5 py-3.5">Dates</th>
+							<th scope="col" class="px-5 py-3.5">Duration</th>
+							<th scope="col" class="px-5 py-3.5">Status</th>
+							<th scope="col" class="px-5 py-3.5">Handover</th>
+							<th scope="col" class="px-5 py-3.5 text-right">Actions</th>
 						</tr>
 					</thead>
 					<tbody class="divide-y divide-slate-100 text-sm">
@@ -303,7 +343,7 @@
 										<button
 											type="button"
 											onclick={() => (selectedApp = app)}
-											class="min-h-[40px] px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 active:scale-[0.97] text-slate-800 text-xs font-semibold transition-[background-color,transform] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+											class="min-h-[44px] px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 active:scale-[0.97] text-slate-800 text-xs font-semibold transition-[background-color,transform] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
 										>
 											Details
 										</button>
@@ -311,7 +351,7 @@
 											<button
 												type="button"
 												onclick={() => openAmend(app)}
-												class="min-h-[40px] px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 active:scale-[0.97] text-[#0b5f9e] border border-sky-200/80 text-xs font-semibold transition-[background-color,transform] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b5f9e]"
+												class="min-h-[44px] px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 active:scale-[0.97] text-[#0b5f9e] border border-sky-200/80 text-xs font-semibold transition-[background-color,transform] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b5f9e]"
 											>
 												Amend
 											</button>
@@ -321,7 +361,7 @@
 													cancelApp = app;
 													cancelReason = '';
 												}}
-												class="min-h-[40px] px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 active:scale-[0.97] text-rose-700 border border-rose-200/80 text-xs font-semibold transition-[background-color,transform] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600"
+												class="min-h-[44px] px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 active:scale-[0.97] text-rose-700 border border-rose-200/80 text-xs font-semibold transition-[background-color,transform] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600"
 											>
 												Cancel
 											</button>
@@ -344,7 +384,7 @@
 		aria-modal="true"
 		aria-labelledby="details-modal-title"
 	>
-		<div class="bg-white rounded-2xl shadow-2xl border border-slate-200/80 max-w-lg w-full overflow-hidden animate-slide-up">
+		<div class="bg-white rounded-2xl shadow-2xl border border-slate-200/80 max-w-lg w-full max-h-[90vh] overflow-y-auto animate-slide-up">
 			<header class="px-6 py-4 bg-[#0d1914] text-white flex items-center justify-between gap-3">
 				<div>
 					<h2 id="details-modal-title" class="text-base font-bold">{selectedApp.leaveType}</h2>
@@ -436,7 +476,7 @@
 		aria-modal="true"
 		aria-labelledby="amend-modal-title"
 	>
-		<div class="bg-white rounded-2xl shadow-2xl border border-slate-200/80 max-w-md w-full overflow-hidden animate-slide-up">
+		<div class="bg-white rounded-2xl shadow-2xl border border-slate-200/80 max-w-md w-full max-h-[90vh] overflow-y-auto animate-slide-up">
 			<header class="px-6 py-4 shade-card-blue border-b border-slate-200/70 flex items-center justify-between gap-3">
 				<h2 id="amend-modal-title" class="text-base font-bold text-slate-900">Amend Leave Dates</h2>
 				<button
@@ -491,7 +531,7 @@
 		aria-modal="true"
 		aria-labelledby="cancel-modal-title"
 	>
-		<div class="bg-white rounded-2xl shadow-2xl border border-slate-200/80 max-w-md w-full overflow-hidden animate-slide-up">
+		<div class="bg-white rounded-2xl shadow-2xl border border-slate-200/80 max-w-md w-full max-h-[90vh] overflow-y-auto animate-slide-up">
 			<header class="px-6 py-4 shade-card-rose border-b border-slate-200/70 flex items-center justify-between gap-3">
 				<h2 id="cancel-modal-title" class="text-base font-bold text-rose-700">Cancel Leave Application</h2>
 				<button

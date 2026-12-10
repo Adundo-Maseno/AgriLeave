@@ -7,6 +7,7 @@
 
 	let pending = $state<LeaveApplication[]>([]);
 	let loading = $state(true);
+	let loadError = $state<string | null>(null);
 	let selectedIds = $state<Set<string>>(new Set());
 	let processing = $state(false);
 	let comments = $state<Record<string, string>>({});
@@ -29,6 +30,7 @@
 
 	async function loadTeam() {
 		loading = true;
+		loadError = null;
 		try {
 			const [apps, acting] = await Promise.all([
 				api.getPendingTeamApplications(),
@@ -43,14 +45,22 @@
 				actingEndDate = acting.endDate ? acting.endDate.slice(0, 10) : '';
 				actingNotes = acting.notes || '';
 			}
-		} catch {
-			// handled by apiFetch
+		} catch (err) {
+			loadError = err instanceof ApiError ? err.message : 'Failed to load pending team approvals.';
 		} finally {
 			loading = false;
 		}
 	}
 
 	onMount(loadTeam);
+
+	async function refreshBootstrap() {
+		try {
+			appState.bootstrap = await api.getBootstrap();
+		} catch {
+			// non-fatal background sync
+		}
+	}
 
 	function toggleSelect(appId: string) {
 		const next = new Set(selectedIds);
@@ -72,7 +82,7 @@
 		try {
 			const res = await api.processDecision(appId, decision, comments[appId] || '');
 			notifySuccess(res.message || `Application ${decision.toLowerCase()}.`);
-			await loadTeam();
+			await Promise.all([loadTeam(), refreshBootstrap()]);
 		} catch (err) {
 			notifyError(err instanceof ApiError ? err.message : 'Failed to process decision.');
 		} finally {
@@ -91,7 +101,7 @@
 			}));
 			const res = await api.batchDecision(items);
 			notifySuccess(`Batch processed: ${res.processed} succeeded, ${res.failed} failed.`);
-			await loadTeam();
+			await Promise.all([loadTeam(), refreshBootstrap()]);
 		} catch (err) {
 			notifyError(err instanceof ApiError ? err.message : 'Batch processing failed.');
 		} finally {
@@ -228,6 +238,21 @@
 		{#if loading}
 			<div class="p-12 text-center text-sm text-slate-600" role="status" aria-live="polite">
 				<i class="fa-solid fa-circle-notch fa-spin mr-2 text-emerald-700" aria-hidden="true"></i>Loading pending approvals...
+			</div>
+		{:else if loadError}
+			<div role="alert" class="p-12 text-center text-sm text-slate-600 space-y-3">
+				<div class="bg-transparent text-rose-700 flex items-center justify-center mx-auto" aria-hidden="true">
+					<i class="fa-solid fa-circle-exclamation text-2xl"></i>
+				</div>
+				<p class="font-semibold text-rose-900">Unable to load pending approvals</p>
+				<p class="text-xs text-rose-800">{loadError}</p>
+				<button
+					type="button"
+					onclick={loadTeam}
+					class="min-h-[44px] px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
+				>
+					Retry
+				</button>
 			</div>
 		{:else if pending.length === 0}
 			<div class="p-12 text-center text-sm text-slate-600">

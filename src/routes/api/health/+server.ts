@@ -2,7 +2,8 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { pool } from '$lib/server/db';
 
-export const GET: RequestHandler = async () => {
+export const GET: RequestHandler = async (event) => {
+	const isAdmin = event.locals.user?.role === 'admin';
 	const checks: Record<string, unknown> = {
 		ok: false,
 		dbHostConfigured: Boolean(process.env.DB_HOST),
@@ -28,7 +29,7 @@ export const GET: RequestHandler = async () => {
 		checks.hasStaffTable = tableNames.includes('staff');
 		checks.hasSessionsTable = tableNames.includes('sessions');
 
-		if (checks.hasStaffTable) {
+		if (isAdmin && checks.hasStaffTable) {
 			const [admins] = await pool.query(
 				`SELECT COUNT(*) AS cnt FROM staff WHERE role = 'admin' AND active = 1`
 			);
@@ -36,8 +37,17 @@ export const GET: RequestHandler = async () => {
 		}
 
 		checks.ok = Boolean(checks.dbConnected && checks.hasStaffTable && checks.hasSessionsTable);
+		if (!isAdmin) {
+			return json(
+				{ ok: checks.ok, dbConnected: Boolean(checks.dbConnected) },
+				{ status: checks.ok ? 200 : 503 }
+			);
+		}
 		return json(checks, { status: checks.ok ? 200 : 503 });
 	} catch (err) {
+		if (!isAdmin) {
+			return json({ ok: false, dbConnected: false }, { status: 503 });
+		}
 		const e = err as { code?: string; message?: string };
 		checks.dbConnected = false;
 		checks.errorCode = e?.code || 'UNKNOWN';

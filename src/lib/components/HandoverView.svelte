@@ -9,6 +9,9 @@
 	let claims = $state<CompensationClaim[]>([]);
 	let pendingTeamClaims = $state<CompensationClaim[]>([]);
 	let loading = $state(true);
+	let loadError = $state<string | null>(null);
+	let respondingHandoverId = $state<string | null>(null);
+	let decidingClaimId = $state<string | null>(null);
 
 	let dateWorked = $state('');
 	let hoursWorked = $state<number>(8);
@@ -17,6 +20,9 @@
 	let submittingClaim = $state(false);
 
 	const user = $derived(appState.bootstrap?.user);
+	const config = $derived(appState.bootstrap?.dashboard?.config);
+	const compensationEnabled = $derived(config?.feature_compensation_leave !== 'false');
+	const handoverTasksEnabled = $derived(config?.feature_handover_tasks !== 'false');
 	const isSupervisorOrAbove = $derived(
 		['supervisor', 'hr', 'admin'].includes((user?.role || '').toLowerCase())
 	);
@@ -25,20 +31,22 @@
 
 	async function loadData() {
 		loading = true;
+		loadError = null;
 		try {
 			const canReviewClaims = ['supervisor', 'hr', 'admin'].includes(
 				(appState.bootstrap?.user?.role || '').toLowerCase()
 			);
+			const toilEnabled = appState.bootstrap?.dashboard?.config?.feature_compensation_leave !== 'false';
 			const [h, mine, pending] = await Promise.all([
 				api.getHandovers(),
-				api.getCompensationClaims('mine'),
-				canReviewClaims ? api.getCompensationClaims('pending') : Promise.resolve([])
+				toilEnabled ? api.getCompensationClaims('mine') : Promise.resolve([]),
+				toilEnabled && canReviewClaims ? api.getCompensationClaims('pending') : Promise.resolve([])
 			]);
 			handovers = h;
 			claims = mine;
 			pendingTeamClaims = pending.filter((c) => c.email !== appState.bootstrap?.user?.email);
-		} catch {
-			// handled by apiFetch
+		} catch (err) {
+			loadError = err instanceof ApiError ? err.message : 'Failed to load handover and TOIL data.';
 		} finally {
 			loading = false;
 		}
@@ -46,13 +54,25 @@
 
 	onMount(loadData);
 
+	async function refreshBootstrap() {
+		try {
+			appState.bootstrap = await api.getBootstrap();
+		} catch {
+			// non-fatal background sync
+		}
+	}
+
 	async function respondHandover(appId: string, status: 'Accepted' | 'Declined') {
+		if (respondingHandoverId) return;
+		respondingHandoverId = appId;
 		try {
 			await api.respondToHandover(appId, status);
 			notifySuccess(`Handover request ${status.toLowerCase()}.`);
-			await loadData();
+			await Promise.all([loadData(), refreshBootstrap()]);
 		} catch (err) {
 			notifyError(err instanceof ApiError ? err.message : 'Failed to respond to handover.');
+		} finally {
+			respondingHandoverId = null;
 		}
 	}
 
@@ -82,7 +102,7 @@
 			hoursWorked = 8;
 			location = '';
 			reason = '';
-			await loadData();
+			await Promise.all([loadData(), refreshBootstrap()]);
 		} catch (err) {
 			notifyError(err instanceof ApiError ? err.message : 'Failed to submit TOIL claim.');
 		} finally {
@@ -91,12 +111,16 @@
 	}
 
 	async function decideClaim(claimId: string, decision: 'Approved' | 'Declined') {
+		if (decidingClaimId) return;
+		decidingClaimId = claimId;
 		try {
 			await api.processCompensationClaim(claimId, decision);
 			notifySuccess(`Claim ${decision.toLowerCase()}.`);
-			await loadData();
+			await Promise.all([loadData(), refreshBootstrap()]);
 		} catch (err) {
 			notifyError(err instanceof ApiError ? err.message : 'Failed to process claim.');
+		} finally {
+			decidingClaimId = null;
 		}
 	}
 </script>
@@ -112,16 +136,40 @@
 		</span>
 		<div>
 			<h1 id="handover-page-heading" class="text-xl font-bold tracking-tight text-slate-900 text-balance">
-				Handover Requests &amp; TOIL Claims
+				{compensationEnabled ? 'Handover Requests & TOIL Claims' : 'Handover Requests'}
 			</h1>
 			<p class="text-sm text-slate-600 text-pretty mt-0.5">
-				Manage colleague coverage requests, track handover tasks, and claim Time Off In Lieu.
+				{compensationEnabled
+					? 'Manage colleague coverage requests, track handover tasks, and claim Time Off In Lieu.'
+					: 'Manage colleague coverage requests and track handover tasks.'}
 			</p>
 		</div>
 	</section>
 
+	{#if loadError}
+		<div
+			role="alert"
+			class="bg-rose-50 border border-rose-200/90 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-sm text-rose-900"
+		>
+			<div class="flex items-start gap-3">
+				<i class="fa-solid fa-circle-exclamation text-rose-700 mt-0.5 shrink-0" aria-hidden="true"></i>
+				<div>
+					<p class="font-semibold">Unable to load handover data</p>
+					<p class="text-xs text-rose-800 mt-0.5">{loadError}</p>
+				</div>
+			</div>
+			<button
+				type="button"
+				onclick={loadData}
+				class="min-h-[44px] px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold cursor-pointer shrink-0 transition-[background-color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
+			>
+				Retry
+			</button>
+		</div>
+	{/if}
+
 	<!-- Two-Section Structured Layout -->
-	<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+	<div class="grid grid-cols-1 {compensationEnabled ? 'lg:grid-cols-2' : ''} gap-6 items-start">
 		<!-- Section 1: Incoming Handover Coverage -->
 		<section
 			aria-labelledby="incoming-handovers-heading"
@@ -144,6 +192,17 @@
 			{#if loading}
 				<div class="p-10 text-center text-sm text-slate-600" role="status" aria-live="polite">
 					<i class="fa-solid fa-circle-notch fa-spin mr-2 text-emerald-700" aria-hidden="true"></i>Loading handovers...
+				</div>
+			{:else if loadError}
+				<div class="p-10 text-center text-sm text-slate-600 space-y-3">
+					<p class="font-semibold text-rose-800">Failed to load incoming handovers.</p>
+					<button
+						type="button"
+						onclick={loadData}
+						class="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200/80 text-slate-800 text-xs font-semibold cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
+					>
+						Retry
+					</button>
 				</div>
 			{:else if handovers.length === 0}
 				<div class="p-10 text-center text-sm text-slate-600">
@@ -175,12 +234,12 @@
 								</span>
 							</div>
 
-							{#if h.handoverTasks && h.handoverTasks.length > 0}
+							{#if handoverTasksEnabled && h.handoverTasks && h.handoverTasks.length > 0}
 								<div class="space-y-1.5 pt-1">
 									<p class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Task Checklist</p>
 									<div class="space-y-1.5">
 										{#each h.handoverTasks as task (task.id)}
-											<label class="flex items-center gap-2.5 min-h-[40px] px-3 py-2 rounded-lg border border-slate-200/70 bg-slate-50/50 hover:bg-slate-100/70 text-xs text-slate-800 cursor-pointer transition-[background-color] duration-150 ease-out">
+											<label class="flex items-center gap-2.5 min-h-[44px] px-3 py-2 rounded-lg border border-slate-200/70 bg-slate-50/50 hover:bg-slate-100/70 text-xs text-slate-800 cursor-pointer transition-[background-color] duration-150 ease-out">
 												<input
 													type="checkbox"
 													checked={task.completed}
@@ -198,16 +257,18 @@
 								<div class="flex flex-wrap items-center gap-2 pt-1">
 									<button
 										type="button"
+										disabled={respondingHandoverId === h.id}
 										onclick={() => respondHandover(h.id, 'Accepted')}
-										class="min-h-[44px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 inline-flex items-center gap-1.5"
+										class="min-h-[44px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 inline-flex items-center gap-1.5"
 									>
-										<i class="fa-solid fa-check" aria-hidden="true"></i>
-										<span>Accept Coverage</span>
+										<i class="fa-solid {respondingHandoverId === h.id ? 'fa-circle-notch fa-spin' : 'fa-check'}" aria-hidden="true"></i>
+										<span>{respondingHandoverId === h.id ? 'Saving...' : 'Accept Coverage'}</span>
 									</button>
 									<button
 										type="button"
+										disabled={respondingHandoverId === h.id}
 										onclick={() => respondHandover(h.id, 'Declined')}
-										class="min-h-[44px] px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200/90 text-rose-800 text-xs font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
+										class="min-h-[44px] px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 disabled:opacity-50 border border-rose-200/90 text-rose-800 text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
 									>
 										Decline
 									</button>
@@ -220,6 +281,7 @@
 		</section>
 
 		<!-- Section 2: TOIL / Compensation Claims -->
+		{#if compensationEnabled}
 		<div class="space-y-6">
 			<section
 				aria-labelledby="toil-form-heading"
@@ -351,15 +413,17 @@
 										</span>
 										<button
 											type="button"
+											disabled={decidingClaimId === c.claimId}
 											onclick={() => decideClaim(c.claimId, 'Approved')}
-											class="min-h-[44px] px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+											class="min-h-[44px] px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
 										>
-											Approve
+											{decidingClaimId === c.claimId ? 'Saving...' : 'Approve'}
 										</button>
 										<button
 											type="button"
+											disabled={decidingClaimId === c.claimId}
 											onclick={() => decideClaim(c.claimId, 'Declined')}
-											class="min-h-[44px] px-3.5 py-2 rounded-lg bg-rose-700 hover:bg-rose-800 text-white font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
+											class="min-h-[44px] px-3.5 py-2 rounded-lg bg-rose-700 hover:bg-rose-800 disabled:opacity-50 text-white font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
 										>
 											Decline
 										</button>
@@ -401,15 +465,17 @@
 									{#if isSupervisorOrAbove && c.status === 'Pending' && c.email !== user?.email}
 										<button
 											type="button"
+											disabled={decidingClaimId === c.claimId}
 											onclick={() => decideClaim(c.claimId, 'Approved')}
-											class="min-h-[36px] px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+											class="min-h-[44px] px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
 										>
-											Approve
+											{decidingClaimId === c.claimId ? 'Saving...' : 'Approve'}
 										</button>
 										<button
 											type="button"
+											disabled={decidingClaimId === c.claimId}
 											onclick={() => decideClaim(c.claimId, 'Declined')}
-											class="min-h-[36px] px-3 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-800 text-white font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
+											class="min-h-[44px] px-3.5 py-2 rounded-lg bg-rose-700 hover:bg-rose-800 disabled:opacity-50 text-white font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
 										>
 											Decline
 										</button>
@@ -421,5 +487,6 @@
 				{/if}
 			</section>
 		</div>
+		{/if}
 	</div>
 </div>
