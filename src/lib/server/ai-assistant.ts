@@ -1,7 +1,13 @@
 import { db } from '$lib/server/db';
 import { systemConfig } from '$lib/server/schema';
 import type { SessionUser } from '$lib/server/auth';
-import { getDashboardData, getSystemConfig } from '$lib/server/leave-engine';
+import {
+	getBlackoutPeriods,
+	getDashboardData,
+	getHRDashboard,
+	getPendingApplications,
+	getSystemConfig
+} from '$lib/server/leave-engine';
 
 const MAX_QUESTION_LENGTH = 2000;
 const MAX_HISTORY_ITEMS = 12;
@@ -52,6 +58,138 @@ const modelCacheState: {
 	availableModels: null,
 	notFoundModels: new Map()
 };
+
+export interface PolicyChunk {
+	id: string;
+	category: string;
+	title: string;
+	keywords: string[];
+	content: string;
+}
+
+export const POLICY_KNOWLEDGE_CHUNKS: PolicyChunk[] = [
+	{
+		id: 'annual_leave_accrual',
+		category: 'Annual Leave',
+		title: 'Annual Leave Entitlement, Accrual & Borrowing Cap',
+		keywords: ['annual', 'leave', 'days', 'balance', 'accrual', 'rate', 'allocation', 'month', 'monthly', 'earn', 'borrow', 'deficit'],
+		content:
+			'Full-time staff earn 21 working days of Annual Leave per year (1.75 days/month accrual). Staff may take partial-day or hourly leave (1–8 hours when enabled). Deduction waterfall for Annual Leave: (1) Compensation/TOIL -> (2) Brought Forward -> (3) Annual Accrual -> (4) Borrowing ahead up to 6 months accrual (10.5 days max deficit).'
+	},
+	{
+		id: 'sick_leave_policy',
+		category: 'Sick Leave',
+		title: 'Sick Leave Entitlement & Medical Certificates',
+		keywords: ['sick', 'illness', 'doctor', 'certificate', 'medical', 'hospital', 'health', 'unwell', 'note', 'upload', 'attachment'],
+		content:
+			'Staff are allocated 7 working days of paid Sick Leave per calendar year (resets Jan 1). Sick leave for 2 or more consecutive days should be supported by an uploaded medical certificate.'
+	},
+	{
+		id: 'carry_forward_policy',
+		category: 'Carry Forward',
+		title: 'Brought Forward Leave & Easter Sunday Expiry',
+		keywords: ['carry', 'forward', 'brought', 'forfeit', 'expire', 'unused', 'year', 'balance', 'easter', 'bfw'],
+		content:
+			'Up to 21 unutilized annual leave days may be carried forward into the new year as Brought Forward (BFW) leave. All Brought Forward leave expires on Easter Sunday of the new year (computed dynamically each year). Unused BFW days after Easter Sunday are forfeited automatically.'
+	},
+	{
+		id: 'year_end_processing_policy',
+		category: 'Year-End Processing',
+		title: 'Automatic Year-End Rollover & Daily Scheduler',
+		keywords: ['year-end', 'year', 'end', 'processing', 'reset', 'rollover', 'january', 'scheduler', 'automatic', 'cron', 'heartbeat'],
+		content:
+			'AgriLeave runs an automatic daily scheduler: (1) Year-End Rollover runs automatically in January (carries up to 21 BFW days with Easter expiry, carries negative annual deficit into the new year for monthly recovery, resets sick leave to 7 days, preserves TOIL); (2) Monthly Accrual credits 1.75 days when due; (3) Daily Heartbeat expires past-Easter BFW balances.'
+	},
+	{
+		id: 'compensation_leave',
+		category: 'Compensation Leave',
+		title: 'Compensation Leave (TOIL) & Overtime Claims',
+		keywords: ['compensation', 'comp', 'toil', 'overtime', 'claim', 'weekend', 'holiday', 'hours', 'extra'],
+		content:
+			'Staff working approved weekends or public holidays can submit a Compensation/TOIL claim under Handover & TOIL specifying date, hours worked, and reason. Once approved, TOIL days are credited and never expire at year-end.'
+	},
+	{
+		id: 'maternity_paternity_leave',
+		category: 'Parental Leave',
+		title: 'Maternity & Paternity Leave',
+		keywords: ['maternity', 'paternity', 'baby', 'child', 'birth', 'delivery', 'mother', 'father', 'parental'],
+		content:
+			'Maternity Leave provides up to 90 calendar days; Paternity Leave provides up to 14 calendar days. Both require dual-tier approval (Supervisor endorsement + HR final approval).'
+	},
+	{
+		id: 'compassionate_leave',
+		category: 'Compassionate Leave',
+		title: 'Compassionate (Bereavement) Leave',
+		keywords: ['compassionate', 'bereavement', 'death', 'funeral', 'family', 'mourning', 'loss'],
+		content: 'Staff may request up to 5 working days of paid Compassionate Leave for immediate family bereavement.'
+	},
+	{
+		id: 'study_leave',
+		category: 'Study Leave',
+		title: 'Study & Examination Leave',
+		keywords: ['study', 'exam', 'examination', 'school', 'course', 'training', 'professional'],
+		content: 'Study Leave requires Supervisor endorsement followed by HR final approval (dual-tier).'
+	},
+	{
+		id: 'handover_protocol',
+		category: 'Handover',
+		title: 'Handover Colleague Protocol & Tasks',
+		keywords: ['handover', 'colleague', 'delegate', 'responsibilities', 'tasks', 'coverage', 'replacement', 'acting'],
+		content:
+			'Staff can nominate a Handover Colleague and checklist tasks on their leave application. The colleague accepts or declines from Handover & TOIL. Supervisors can also delegate an Acting Supervisor for a date range in Team Approvals.'
+	},
+	{
+		id: 'cancellation_amendment',
+		category: 'Cancellation & Amendment',
+		title: 'Cancelling or Amending Leave Applications',
+		keywords: ['cancel', 'cancellation', 'amend', 'modify', 'dates', 'revoke', 'withdraw', 'change', 'refund'],
+		content:
+			'Pending or upcoming Approved applications can be amended (dates adjusted with automatic balance delta) or cancelled (restoring deducted days) from My Applications. Expanding an approved leave beyond 5 days requires HR/Admin approval.'
+	},
+	{
+		id: 'blackout_periods',
+		category: 'Blackout Periods',
+		title: 'Departmental Blackout Periods & Minimum Staffing',
+		keywords: ['blackout', 'restricted', 'freeze', 'peak', 'busy', 'prohibited', 'staffing', 'clash'],
+		content:
+			'Strict blackout periods block leave submissions in affected departments; warning blackouts display an advisory notice. Supervisors can check team leave clashes before approving.'
+	},
+	{
+		id: 'gazetted_holidays',
+		category: 'Holidays',
+		title: 'Kenya Gazetted Public Holidays',
+		keywords: ['holiday', 'public', 'gazetted', 'calendar', 'national', 'christmas', 'easter', 'eid', 'jamhuri', 'madaraka', 'mashujaa'],
+		content:
+			'Weekends and Kenya Gazetted Public Holidays (including Sunday-to-Monday observed holidays, Good Friday, Easter Monday, and HR-added holidays) are excluded from Daily leave duration.'
+	}
+];
+
+export function getRelevantPolicyChunks(question: string, maxChunks = 4): string {
+	const tokens = (question || '')
+		.toLowerCase()
+		.split(/[^a-z0-9]+/)
+		.filter((w) => w.length > 2);
+
+	if (tokens.length === 0) {
+		return POLICY_KNOWLEDGE_CHUNKS.slice(0, maxChunks)
+			.map((c) => `[${c.category} - ${c.title}]\n${c.content}`)
+			.join('\n\n');
+	}
+
+	const scored = POLICY_KNOWLEDGE_CHUNKS.map((chunk) => {
+		const haystack = `${chunk.title} ${chunk.category} ${chunk.keywords.join(' ')} ${chunk.content}`.toLowerCase();
+		let matches = 0;
+		for (const t of tokens) {
+			if (haystack.includes(t)) matches++;
+		}
+		return { chunk, score: matches / tokens.length };
+	}).sort((a, b) => b.score - a.score);
+
+	return scored
+		.slice(0, maxChunks)
+		.map((s) => `[${s.chunk.category} - ${s.chunk.title}]\n${s.chunk.content}`)
+		.join('\n\n');
+}
 
 export function resetGeminiModelCacheForTest(): void {
 	modelCacheState.workingModel = null;
@@ -247,25 +385,56 @@ export async function askLeaveAssistant(
 	}
 
 	let dashData: Record<string, unknown> | null = null;
+	let blackoutLines = '';
+	let roleQueueLines = '';
 	if (!deps?.skipDashboard) {
-		const dashRes = await getDashboardData(user);
+		const [dashRes, blackoutRes] = await Promise.all([getDashboardData(user), getBlackoutPeriods()]);
 		dashData = dashRes.success ? (dashRes.data as Record<string, unknown>) : null;
+		const blackouts = (blackoutRes.success && Array.isArray(blackoutRes.data)
+			? blackoutRes.data
+			: []) as Array<{ name?: string; department?: string; startDate?: string; endDate?: string; severity?: string }>;
+		const todayIso = new Date().toISOString().slice(0, 10);
+		const upcomingBlackouts = blackouts.filter((b) => (b.endDate || '') >= todayIso).slice(0, 5);
+		if (upcomingBlackouts.length > 0) {
+			blackoutLines = `Active/Upcoming Blackout Periods: ${JSON.stringify(upcomingBlackouts)}`;
+		}
+
+		const roleLower = user.role.toLowerCase();
+		if (['supervisor', 'hr', 'admin'].includes(roleLower)) {
+			const teamRes = await getPendingApplications(user);
+			const teamPending = teamRes.success && Array.isArray(teamRes.data) ? teamRes.data : [];
+			roleQueueLines += `Pending Team Approvals Count: ${teamPending.length}`;
+		}
+		if (['hr', 'admin'].includes(roleLower)) {
+			const hrRes = await getHRDashboard(user);
+			const hrData = hrRes.success ? (hrRes.data as { tier2Queue?: unknown[]; activeStaffCount?: number }) : null;
+			if (hrData) {
+				roleQueueLines += `\nHR Tier-2 Endorsement Queue: ${hrData.tier2Queue?.length ?? 0}, Active Staff: ${hrData.activeStaffCount ?? 0}`;
+			}
+			if (cfg.last_daily_automation_date) {
+				roleQueueLines += `\nLast Daily Scheduler Run: ${cfg.last_daily_automation_date}`;
+			}
+		}
 	}
+
+	const relevantPolicy = getRelevantPolicyChunks(cleanQuestion, 4);
 
 	const systemInstruction = [
 		'You are AgriLeave AI, the helpful HR & Leave Policy assistant for Agri Experience Limited (Kenya).',
-		'Answer concisely, accurately, and politely using ONLY the live user context and AgriLeave policy rules below.',
-		'AgriLeave Policy Summary:',
-		'- Annual Leave: 21 working days/year (1.75 days/month accrual).',
-		'- Deduction Waterfall: Compensation Leave (TOIL) -> Brought Forward (expires Easter Sunday) -> Annual Accrual -> Borrowing ahead (up to 6 months accrual = 10.5 days max deficit).',
-		'- Sick Leave: 7 days/year; Maternity: 90 calendar days; Paternity: 14 calendar days; Compassionate: 5 working days.',
-		'- Dual-Tier Approval: Leaves > 5 business days or Study/Maternity/Paternity require Supervisor endorsement followed by HR final approval.',
-		'- Weekends and Kenya Gazetted Public Holidays are excluded from Daily leave duration.',
+		'Answer concisely, accurately, and politely using ONLY the retrieved policy sections and live user context below.',
+		'',
+		'Relevant AgriLeave Policy Sections:',
+		relevantPolicy,
 		'',
 		`Current User: ${user.name} (${user.email}), Role: ${user.role}, Department: ${user.department}`,
 		dashData ? `Live Balances: ${JSON.stringify(dashData.balances)}` : 'Live Balances: unavailable',
 		dashData ? `Upcoming Kenya Holidays: ${JSON.stringify(dashData.upcomingHolidays)}` : '',
-		dashData ? `Recent Applications: ${JSON.stringify(dashData.recentApplications)}` : ''
+		dashData && Array.isArray(dashData.absenceDigest) && dashData.absenceDigest.length > 0
+			? `Who Is Away Today: ${JSON.stringify(dashData.absenceDigest)}`
+			: '',
+		dashData ? `Recent Applications: ${JSON.stringify(dashData.recentApplications)}` : '',
+		blackoutLines,
+		roleQueueLines
 	]
 		.filter(Boolean)
 		.join('\n');
