@@ -20,6 +20,9 @@
 	let preview = $state<BalanceCheckResult | null>(null);
 	let previewError = $state('');
 	let submitting = $state(false);
+	let attachmentUrl = $state<string | null>(null);
+	let attachmentName = $state<string | null>(null);
+	let uploadingFile = $state(false);
 
 	const colleagues = $derived(
 		(appState.bootstrap?.colleagues ?? []).filter(
@@ -28,7 +31,7 @@
 	);
 
 	const canSubmit = $derived.by(() => {
-		if (submitting || checking) return false;
+		if (submitting || checking || uploadingFile) return false;
 		if (!startDate) return false;
 		if (leaveMode === 'Daily' && !endDate) return false;
 		if (leaveMode === 'Hourly' && (!hours || hours <= 0 || hours > 8)) return false;
@@ -94,6 +97,42 @@
 		handoverTasks = handoverTasks.filter((_, i) => i !== idx);
 	}
 
+	async function handleFileSelect(e: Event) {
+		const input = e.currentTarget as HTMLInputElement;
+		const file = input.files?.[0];
+		if (!file) return;
+
+		const ext = file.name.split('.').pop()?.toLowerCase() || '';
+		if (!['pdf', 'jpg', 'jpeg', 'png'].includes(ext)) {
+			notifyError('Unsupported file type. Please upload PDF, JPG, JPEG, or PNG.');
+			input.value = '';
+			return;
+		}
+		if (file.size > 5 * 1024 * 1024) {
+			notifyError('File exceeds 5 MB maximum limit.');
+			input.value = '';
+			return;
+		}
+
+		uploadingFile = true;
+		try {
+			const uploaded = await api.uploadDocument(file);
+			attachmentUrl = uploaded.url;
+			attachmentName = uploaded.name;
+			notifySuccess(`Uploaded ${uploaded.name}`);
+		} catch (err) {
+			notifyError(err instanceof ApiError ? err.message : 'Failed to upload document.');
+			input.value = '';
+		} finally {
+			uploadingFile = false;
+		}
+	}
+
+	function clearAttachment() {
+		attachmentUrl = null;
+		attachmentName = null;
+	}
+
 	async function handleSubmit(e: SubmitEvent) {
 		e.preventDefault();
 		if (!canSubmit) return;
@@ -109,7 +148,9 @@
 				reason: reason.trim(),
 				handoverEmail: handoverEmail || null,
 				handoverNotes: handoverNotes.trim() || null,
-				handoverTasks: handoverTasks.length > 0 ? handoverTasks : undefined
+				handoverTasks: handoverTasks.length > 0 ? handoverTasks : undefined,
+				attachmentUrl,
+				attachmentName
 			});
 			notifySuccess(res.message || 'Leave application submitted successfully.');
 			try {
@@ -256,6 +297,49 @@
 					placeholder="Briefly describe your leave request (at least 10 characters)..."
 					class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600"
 				></textarea>
+			</div>
+
+			<div class="pt-4 border-t border-slate-100 space-y-2.5">
+				<div>
+					<label for="supporting-doc" class="block text-sm font-bold text-slate-900">
+						Supporting Document / Medical Certificate (Optional)
+					</label>
+					<p class="text-xs text-slate-500">
+						Accepted formats: PDF, JPG, JPEG, PNG (max 5 MB).
+					</p>
+				</div>
+
+				{#if attachmentName}
+					<div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs">
+						<div class="flex items-center gap-2 min-w-0">
+							<i class="fa-solid fa-paperclip text-emerald-700 shrink-0"></i>
+							<span class="font-semibold text-emerald-900 truncate">{attachmentName}</span>
+						</div>
+						<button
+							type="button"
+							onclick={clearAttachment}
+							class="text-rose-600 hover:text-rose-700 font-semibold ml-3 shrink-0 cursor-pointer"
+						>
+							Remove
+						</button>
+					</div>
+				{:else}
+					<div class="flex items-center gap-3">
+						<input
+							id="supporting-doc"
+							type="file"
+							accept=".pdf,.jpg,.jpeg,.png"
+							disabled={uploadingFile}
+							onchange={handleFileSelect}
+							class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200 cursor-pointer"
+						/>
+						{#if uploadingFile}
+							<span class="text-xs text-emerald-700 font-medium shrink-0 flex items-center gap-1.5">
+								<i class="fa-solid fa-circle-notch fa-spin"></i> Uploading...
+							</span>
+						{/if}
+					</div>
+				{/if}
 			</div>
 
 			<div class="pt-4 border-t border-slate-100 space-y-4">

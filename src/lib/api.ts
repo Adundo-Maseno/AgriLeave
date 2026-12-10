@@ -184,6 +184,22 @@ export interface DashboardPayload {
 	config?: Record<string, string>;
 }
 
+export interface SystemHealth {
+	ok: boolean;
+	dbHostConfigured: boolean;
+	dbNameConfigured: boolean;
+	dbUserConfigured: boolean;
+	googleOAuthConfigured: boolean;
+	superAdminEnvConfigured: boolean;
+	dbConnected?: boolean;
+	tablesCount?: number;
+	hasStaffTable?: boolean;
+	hasSessionsTable?: boolean;
+	activeAdminsCount?: number;
+	errorCode?: string;
+	error?: string;
+}
+
 export interface BootstrapPayload {
 	user: SessionUser;
 	dashboard: DashboardPayload;
@@ -267,6 +283,14 @@ export const api = {
 			body: JSON.stringify(payload),
 			silent: true
 		}),
+	uploadDocument: (file: File) => {
+		const formData = new FormData();
+		formData.append('file', file);
+		return apiFetch<{ url: string; name: string; size: number }>('/api/uploads', {
+			method: 'POST',
+			body: formData
+		});
+	},
 	submitApplication: (payload: {
 		leaveType: string;
 		leaveMode: 'Daily' | 'Hourly';
@@ -277,6 +301,8 @@ export const api = {
 		handoverEmail?: string | null;
 		handoverNotes?: string | null;
 		handoverTasks?: HandoverTask[];
+		attachmentUrl?: string | null;
+		attachmentName?: string | null;
 	}) =>
 		apiFetch<{ appId: string; status: string; message?: string }>('/api/applications', {
 			method: 'POST',
@@ -413,6 +439,7 @@ export const api = {
 			supervisorName?: string | null;
 			monthlyAccrualRate?: number;
 			workingHoursPerDay?: number;
+			active?: boolean;
 		}
 	) =>
 		apiFetch<{ ok?: boolean }>(`/api/staff/${encodeURIComponent(email)}`, {
@@ -422,6 +449,11 @@ export const api = {
 	deactivateStaff: (email: string) =>
 		apiFetch<{ ok?: boolean }>(`/api/staff/${encodeURIComponent(email)}`, {
 			method: 'DELETE'
+		}),
+	reconcileStaffBalances: (targetEmail?: string) =>
+		apiFetch<{ processedCount: number; updatedCount: number }>('/api/staff/reconcile', {
+			method: 'POST',
+			body: JSON.stringify(targetEmail ? { targetEmail } : {})
 		}),
 	getActingSupervisor: () =>
 		apiFetch<{
@@ -508,6 +540,10 @@ export const api = {
 			}
 		),
 	exportCsvUrl: () => '/api/admin/export',
+	getSystemHealth: async (): Promise<SystemHealth> => {
+		const res = await fetch('/api/health', { credentials: 'same-origin' });
+		return (await res.json()) as SystemHealth;
+	},
 
 	// Gemini AI Assistant
 	askAi: (question: string, history: { role: 'user' | 'model'; text: string }[] = []) =>

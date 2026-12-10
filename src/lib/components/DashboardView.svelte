@@ -14,6 +14,7 @@
 		['supervisor', 'hr', 'admin'].includes((user?.role || '').toLowerCase())
 	);
 	const isAdminOrHR = $derived(['hr', 'admin'].includes((user?.role || '').toLowerCase()));
+	const pendingApprovalsCount = $derived(appState.bootstrap?.dashboard?.pendingApprovalsCount ?? 0);
 
 	async function loadDashboard() {
 		loading = true;
@@ -87,6 +88,36 @@
 			{/if}
 		</div>
 	</div>
+
+	{#if isSupervisorOrAbove && pendingApprovalsCount > 0}
+		<div
+			class="bg-amber-50 border border-amber-200 rounded-2xl p-4 sm:px-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+			role="alert"
+		>
+			<div class="flex items-center gap-3">
+				<span class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+					<i class="fa-solid fa-bell"></i>
+				</span>
+				<div>
+					<p class="text-sm font-bold text-amber-950">
+						{pendingApprovalsCount} Pending {pendingApprovalsCount === 1 ? 'Approval' : 'Approvals'} Requiring Action
+					</p>
+					<p class="text-xs text-amber-800">
+						Team leave {pendingApprovalsCount === 1 ? 'request is' : 'requests are'} waiting for your review.
+					</p>
+				</div>
+			</div>
+			<button
+				type="button"
+				onclick={() => setActiveView('team')}
+				class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-xs transition flex items-center gap-2 shrink-0 cursor-pointer"
+			>
+				<i class="fa-solid fa-user-check"></i>
+				<span>Review Team Approvals</span>
+				<i class="fa-solid fa-arrow-right text-[11px]"></i>
+			</button>
+		</div>
+	{/if}
 
 	{#if balances}
 		<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">

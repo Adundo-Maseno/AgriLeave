@@ -8,6 +8,8 @@
 	let loading = $state(true);
 	let search = $state('');
 	let deptFilter = $state('All');
+	let showInactive = $state(false);
+	let reconciling = $state(false);
 
 	let showStaffModal = $state(false);
 	let editingEmail = $state<string | null>(null);
@@ -41,11 +43,34 @@
 	async function loadStaff() {
 		loading = true;
 		try {
-			staffList = await api.getStaff();
+			staffList = await api.getStaff(showInactive);
 		} catch {
 			// handled by apiFetch
 		} finally {
 			loading = false;
+		}
+	}
+
+	async function reconcileBalances() {
+		reconciling = true;
+		try {
+			const res = await api.reconcileStaffBalances();
+			notifySuccess(`Reconciled ${res.processedCount} staff record(s); updated ${res.updatedCount}.`);
+			await loadStaff();
+		} catch (err) {
+			notifyError(err instanceof ApiError ? err.message : 'Failed to reconcile balances.');
+		} finally {
+			reconciling = false;
+		}
+	}
+
+	async function reactivate(email: string, name: string) {
+		try {
+			await api.updateStaff(email, { active: true });
+			notifySuccess(`${name} reactivated.`);
+			await loadStaff();
+		} catch (err) {
+			notifyError(err instanceof ApiError ? err.message : 'Failed to reactivate staff.');
 		}
 	}
 
@@ -157,17 +182,28 @@
 			<p class="text-sm text-slate-500">Manage staff profiles, supervisors, roles, and compensation (TOIL) balances.</p>
 		</div>
 
-		<button
-			type="button"
-			onclick={openAdd}
-			class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-2 cursor-pointer"
-		>
-			<i class="fa-solid fa-user-plus"></i>
-			<span>Add Staff Member</span>
-		</button>
+		<div class="flex flex-wrap items-center gap-2.5">
+			<button
+				type="button"
+				onclick={reconcileBalances}
+				disabled={reconciling}
+				class="px-4 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 disabled:opacity-50 text-indigo-700 border border-indigo-200 text-xs font-semibold flex items-center gap-2 cursor-pointer"
+			>
+				<i class="fa-solid {reconciling ? 'fa-circle-notch fa-spin' : 'fa-scale-balanced'}"></i>
+				<span>{reconciling ? 'Reconciling...' : 'Reconcile Balances'}</span>
+			</button>
+			<button
+				type="button"
+				onclick={openAdd}
+				class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-2 cursor-pointer"
+			>
+				<i class="fa-solid fa-user-plus"></i>
+				<span>Add Staff Member</span>
+			</button>
+		</div>
 	</div>
 
-	<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col sm:flex-row gap-3">
+	<div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col sm:flex-row sm:items-center gap-3">
 		<input
 			type="text"
 			bind:value={search}
@@ -180,6 +216,15 @@
 				<option value={d}>{d}</option>
 			{/each}
 		</select>
+		<label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 bg-slate-50 cursor-pointer select-none">
+			<input
+				type="checkbox"
+				bind:checked={showInactive}
+				onchange={() => loadStaff()}
+				class="rounded text-emerald-600 focus:ring-emerald-500"
+			/>
+			<span>Show Inactive</span>
+		</label>
 	</div>
 
 	<div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
@@ -203,7 +248,14 @@
 						{#each filtered as s (s.email)}
 							<tr class="hover:bg-slate-50/70 {!s.active ? 'opacity-50' : ''}">
 								<td class="px-5 py-3.5">
-									<div class="font-bold text-slate-900">{s.name}</div>
+									<div class="flex items-center gap-2">
+										<span class="font-bold text-slate-900">{s.name}</span>
+										{#if !s.active}
+											<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 text-[10px] font-semibold uppercase">
+												Inactive
+											</span>
+										{/if}
+									</div>
 									<div class="text-slate-500">{s.email}</div>
 								</td>
 								<td class="px-5 py-3.5">
@@ -243,6 +295,14 @@
 											class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold cursor-pointer"
 										>
 											Deactivate
+										</button>
+									{:else}
+										<button
+											type="button"
+											onclick={() => reactivate(s.email, s.name)}
+											class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold cursor-pointer"
+										>
+											Reactivate
 										</button>
 									{/if}
 								</td>

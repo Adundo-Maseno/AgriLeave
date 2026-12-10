@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { api, ApiError, type BlackoutPeriod, type GazettedHoliday } from '$lib/api';
+	import { api, ApiError, type BlackoutPeriod, type GazettedHoliday, type SystemHealth } from '$lib/api';
 	import { DEPARTMENTS, formatDate } from '$lib/format';
 	import { notifySuccess, notifyError } from '$lib/toast.svelte';
 
@@ -37,20 +37,35 @@
 	let config = $state<Record<string, string>>({});
 	let savingConfig = $state(false);
 	let auditLogs = $state<{ id: number; action: string; performedBy: string | null; details: unknown; createdAt: string }[]>([]);
+	let health = $state<SystemHealth | null>(null);
+	let checkingHealth = $state(false);
+
+	async function refreshHealth() {
+		checkingHealth = true;
+		try {
+			health = await api.getSystemHealth();
+		} catch {
+			// ignore
+		} finally {
+			checkingHealth = false;
+		}
+	}
 
 	async function loadAdmin() {
 		loading = true;
 		try {
-			const [h, b, c, a] = await Promise.all([
+			const [h, b, c, a, sysHealth] = await Promise.all([
 				api.getHolidays(),
 				api.getBlackouts(),
 				api.getSystemConfig().catch(() => ({})),
-				api.getAuditLogs(100).catch(() => [])
+				api.getAuditLogs(100).catch(() => []),
+				api.getSystemHealth().catch(() => null)
 			]);
 			holidays = h;
 			blackouts = b;
 			config = c;
 			auditLogs = a;
+			health = sysHealth;
 		} catch {
 			// handled by apiFetch
 		} finally {
@@ -302,6 +317,71 @@
 			</div>
 
 			<div class="md:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
+				<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+					<div class="flex items-start gap-3">
+						<div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+							<i class="fa-solid fa-heart-pulse"></i>
+						</div>
+						<div>
+							<h2 class="text-base font-bold text-slate-900">System Diagnostics</h2>
+							<p class="text-xs text-slate-500 mt-0.5">
+								Live database connectivity, schema tables, active admins, and Google OAuth readiness.
+							</p>
+						</div>
+					</div>
+					<button
+						type="button"
+						disabled={checkingHealth}
+						onclick={refreshHealth}
+						class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-50 text-slate-700 text-xs font-semibold cursor-pointer inline-flex items-center gap-2 shrink-0"
+					>
+						<i class="fa-solid {checkingHealth ? 'fa-circle-notch fa-spin' : 'fa-rotate'}"></i>
+						<span>{checkingHealth ? 'Checking...' : 'Run Diagnostics'}</span>
+					</button>
+				</div>
+
+				{#if health}
+					<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+						<div class="p-3.5 rounded-xl border {health.dbConnected ? 'bg-emerald-50/70 border-emerald-200' : 'bg-rose-50/70 border-rose-200'}">
+							<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">Database</span>
+							<div class="mt-1 flex items-center gap-1.5 font-bold {health.dbConnected ? 'text-emerald-700' : 'text-rose-700'}">
+								<i class="fa-solid {health.dbConnected ? 'fa-circle-check' : 'fa-circle-xmark'}"></i>
+								<span>{health.dbConnected ? 'Connected' : 'Disconnected'}</span>
+							</div>
+						</div>
+						<div class="p-3.5 rounded-xl border {health.hasStaffTable && health.hasSessionsTable ? 'bg-emerald-50/70 border-emerald-200' : 'bg-amber-50/70 border-amber-200'}">
+							<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">Tables Status</span>
+							<div class="mt-1 font-bold text-slate-900">
+								{health.tablesCount ?? 0} tables
+								<span class="font-normal text-slate-600 block text-[11px]">
+									staff: {health.hasStaffTable ? 'OK' : 'Missing'} • sessions: {health.hasSessionsTable ? 'OK' : 'Missing'}
+								</span>
+							</div>
+						</div>
+						<div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70">
+							<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">Active Admins</span>
+							<div class="mt-1 text-base font-extrabold text-slate-900 tabular-nums">
+								{health.activeAdminsCount ?? 0}
+							</div>
+						</div>
+						<div class="p-3.5 rounded-xl border {health.googleOAuthConfigured ? 'bg-emerald-50/70 border-emerald-200' : 'bg-amber-50/70 border-amber-200'}">
+							<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block">Google OAuth</span>
+							<div class="mt-1 font-bold {health.googleOAuthConfigured ? 'text-emerald-700' : 'text-amber-700'}">
+								{health.googleOAuthConfigured ? 'Configured' : 'Not Configured'}
+							</div>
+						</div>
+					</div>
+					{#if health.error}
+						<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
+							{health.errorCode ? `[${health.errorCode}] ` : ''}{health.error}
+						</div>
+					{/if}
+				{:else}
+					<p class="text-xs text-slate-500">Diagnostics unavailable. Click "Run Diagnostics" to check system health.</p>
+				{/if}
+			</div>
+
+			<div class="md:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
 				<div class="flex items-start gap-3">
 					<div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
 						<i class="fa-solid fa-file-import"></i>
@@ -420,65 +500,6 @@
 					{/each}
 				</div>
 			</div>
-
-			<div class="md:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
-				<div class="flex items-start gap-3">
-					<div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-						<i class="fa-solid fa-file-import"></i>
-					</div>
-					<div>
-						<h2 class="text-base font-bold text-slate-900">Import Legacy JSON Data</h2>
-						<p class="text-xs text-slate-500 mt-0.5">
-							Upload <code class="font-mono text-slate-700">staff_data.json</code> and/or <code class="font-mono text-slate-700">leave_applications.json</code> to seed or update MySQL records idempotently.
-						</p>
-					</div>
-				</div>
-				<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-					<div class="p-3.5 rounded-xl border border-dashed border-slate-300 bg-slate-50/70">
-						<label for="import-staff-json" class="block text-xs font-semibold text-slate-700 mb-1.5">
-							Staff Data (<code class="font-mono">staff_data.json</code>)
-						</label>
-						<input
-							id="import-staff-json"
-							type="file"
-							accept=".json,application/json"
-							onchange={(e) => handleJsonFileSelect(e, 'staff')}
-							class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-200 file:text-slate-800 file:font-semibold hover:file:bg-slate-300 cursor-pointer"
-						/>
-						{#if staffFileName}
-							<p class="text-[11px] text-emerald-700 font-medium mt-1.5">
-								<i class="fa-solid fa-circle-check mr-1"></i>{staffFileName} ready
-							</p>
-						{/if}
-					</div>
-					<div class="p-3.5 rounded-xl border border-dashed border-slate-300 bg-slate-50/70">
-						<label for="import-apps-json" class="block text-xs font-semibold text-slate-700 mb-1.5">
-							Leave Applications (<code class="font-mono">leave_applications.json</code>)
-						</label>
-						<input
-							id="import-apps-json"
-							type="file"
-							accept=".json,application/json"
-							onchange={(e) => handleJsonFileSelect(e, 'apps')}
-							class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-200 file:text-slate-800 file:font-semibold hover:file:bg-slate-300 cursor-pointer"
-						/>
-						{#if appsFileName}
-							<p class="text-[11px] text-emerald-700 font-medium mt-1.5">
-								<i class="fa-solid fa-circle-check mr-1"></i>{appsFileName} ready
-							</p>
-						{/if}
-					</div>
-				</div>
-				<button
-					type="button"
-					disabled={importingJson || (!staffJsonPayload && !appsJsonPayload)}
-					onclick={runJsonImport}
-					class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-2"
-				>
-					<i class="fa-solid {importingJson ? 'fa-circle-notch fa-spin' : 'fa-database'}"></i>
-					<span>{importingJson ? 'Importing to MySQL...' : 'Import JSON to MySQL'}</span>
-				</button>
-			</div>
 		</div>
 	{:else if activeTab === 'blackouts'}
 		<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -557,65 +578,6 @@
 						</div>
 					{/each}
 				</div>
-			</div>
-
-			<div class="md:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
-				<div class="flex items-start gap-3">
-					<div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-						<i class="fa-solid fa-file-import"></i>
-					</div>
-					<div>
-						<h2 class="text-base font-bold text-slate-900">Import Legacy JSON Data</h2>
-						<p class="text-xs text-slate-500 mt-0.5">
-							Upload <code class="font-mono text-slate-700">staff_data.json</code> and/or <code class="font-mono text-slate-700">leave_applications.json</code> to seed or update MySQL records idempotently.
-						</p>
-					</div>
-				</div>
-				<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-					<div class="p-3.5 rounded-xl border border-dashed border-slate-300 bg-slate-50/70">
-						<label for="import-staff-json" class="block text-xs font-semibold text-slate-700 mb-1.5">
-							Staff Data (<code class="font-mono">staff_data.json</code>)
-						</label>
-						<input
-							id="import-staff-json"
-							type="file"
-							accept=".json,application/json"
-							onchange={(e) => handleJsonFileSelect(e, 'staff')}
-							class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-200 file:text-slate-800 file:font-semibold hover:file:bg-slate-300 cursor-pointer"
-						/>
-						{#if staffFileName}
-							<p class="text-[11px] text-emerald-700 font-medium mt-1.5">
-								<i class="fa-solid fa-circle-check mr-1"></i>{staffFileName} ready
-							</p>
-						{/if}
-					</div>
-					<div class="p-3.5 rounded-xl border border-dashed border-slate-300 bg-slate-50/70">
-						<label for="import-apps-json" class="block text-xs font-semibold text-slate-700 mb-1.5">
-							Leave Applications (<code class="font-mono">leave_applications.json</code>)
-						</label>
-						<input
-							id="import-apps-json"
-							type="file"
-							accept=".json,application/json"
-							onchange={(e) => handleJsonFileSelect(e, 'apps')}
-							class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-200 file:text-slate-800 file:font-semibold hover:file:bg-slate-300 cursor-pointer"
-						/>
-						{#if appsFileName}
-							<p class="text-[11px] text-emerald-700 font-medium mt-1.5">
-								<i class="fa-solid fa-circle-check mr-1"></i>{appsFileName} ready
-							</p>
-						{/if}
-					</div>
-				</div>
-				<button
-					type="button"
-					disabled={importingJson || (!staffJsonPayload && !appsJsonPayload)}
-					onclick={runJsonImport}
-					class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-2"
-				>
-					<i class="fa-solid {importingJson ? 'fa-circle-notch fa-spin' : 'fa-database'}"></i>
-					<span>{importingJson ? 'Importing to MySQL...' : 'Import JSON to MySQL'}</span>
-				</button>
 			</div>
 		</div>
 	{:else if activeTab === 'config'}

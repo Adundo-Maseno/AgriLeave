@@ -2450,6 +2450,74 @@ export async function deactivateStaff(actor: SessionUser, targetEmail: string): 
 	return { success: true, data: { email: targetEmail }, message: 'Staff member deactivated' };
 }
 
+export async function reconcileStaffBalances(
+	actor: SessionUser,
+	targetEmail?: string
+): Promise<EngineResult> {
+	if (!isAdminOrHR(actor)) return { success: false, error: 'Admin or HR access required' };
+
+	const result = await db.transaction(async (tx) => {
+		const rows = targetEmail
+			? await tx
+					.select()
+					.from(staffTable)
+					.where(sql`LOWER(${staffTable.email}) = LOWER(${targetEmail})`)
+			: await tx.select().from(staffTable);
+
+		if (targetEmail && rows.length === 0) {
+			return { notFound: true as const, processedCount: 0, updatedCount: 0 };
+		}
+
+		let processedCount = 0;
+		let updatedCount = 0;
+
+		for (const staff of rows) {
+			const accrued = Number(staff.accruedYearToDate || 0);
+			const used = Number(staff.usedYearToDate || 0);
+			const priorDeficit = Number(staff.annualDeficitInitialCarried || 0);
+			const net = round3(accrued - used + priorDeficit);
+			const availableAfter = staff.eligibleForLeave ? Math.max(0, net) : 0;
+			const deficitAfter = Math.min(0, net);
+
+			const prevAvailable = round3(Number(staff.availableBalance || 0));
+			const prevDeficit = round3(Number(staff.annualDeficitAmount || 0));
+
+			if (prevAvailable !== availableAfter || prevDeficit !== deficitAfter) {
+				await tx
+					.update(staffTable)
+					.set({
+						availableBalance: availableAfter.toFixed(3),
+						annualDeficitAmount: deficitAfter.toFixed(3)
+					})
+					.where(eq(staffTable.id, staff.id));
+				updatedCount++;
+			}
+			processedCount++;
+		}
+
+		return { notFound: false as const, processedCount, updatedCount };
+	});
+
+	if (result.notFound) {
+		return { success: false, error: 'Staff member not found' };
+	}
+
+	await insertAuditLog('RECONCILE_STAFF_BALANCES', actor.email, {
+		targetEmail: targetEmail || 'ALL',
+		processedCount: result.processedCount,
+		updatedCount: result.updatedCount
+	});
+
+	return {
+		success: true,
+		data: {
+			processedCount: result.processedCount,
+			updatedCount: result.updatedCount
+		},
+		message: `Reconciled ${result.processedCount} staff record(s); updated ${result.updatedCount}.`
+	};
+}
+
 export async function getActingSupervisorStatus(user: SessionUser): Promise<EngineResult> {
 	const rows = await db.select().from(staffTable).where(eq(staffTable.id, user.id)).limit(1);
 	const staff = rows[0];

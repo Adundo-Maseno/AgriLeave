@@ -7,6 +7,7 @@
 	let applications = $state<LeaveApplication[]>([]);
 	let loading = $state(true);
 	let statusFilter = $state('All');
+	let searchQuery = $state('');
 
 	let selectedApp = $state<LeaveApplication | null>(null);
 	let amendApp = $state<LeaveApplication | null>(null);
@@ -19,11 +20,45 @@
 	let cancelReason = $state('');
 	let cancelling = $state(false);
 
-	const filtered = $derived(
-		statusFilter === 'All'
-			? applications
-			: applications.filter((a) => (a.status || '').toLowerCase() === statusFilter.toLowerCase())
-	);
+	function isPendingApp(a: LeaveApplication): boolean {
+		const s = (a.status || '').toLowerCase();
+		const stage = (a.approvalStage || '').toLowerCase();
+		return (
+			s === 'pending' ||
+			s === 'pending hr' ||
+			s === 'pending supervisor' ||
+			stage === 'pending_single' ||
+			stage === 'pending_supervisor' ||
+			stage === 'pending_hr'
+		);
+	}
+
+	function displayStatusLabel(app: LeaveApplication): string {
+		const stage = (app.approvalStage || '').toLowerCase();
+		const s = (app.status || '').toLowerCase();
+		if (stage === 'pending_hr' || s === 'pending hr') return 'Pending HR';
+		if (stage === 'pending_supervisor' && s === 'pending') return 'Pending Supervisor';
+		return app.status;
+	}
+
+	const filtered = $derived.by(() => {
+		const q = searchQuery.trim().toLowerCase();
+		return applications.filter((a) => {
+			if (statusFilter === 'Pending') {
+				if (!isPendingApp(a)) return false;
+			} else if (statusFilter !== 'All') {
+				if ((a.status || '').toLowerCase() !== statusFilter.toLowerCase()) return false;
+			}
+			if (q) {
+				const haystack = [a.id, a.leaveType, a.reason, a.startDate, a.endDate]
+					.filter(Boolean)
+					.join(' ')
+					.toLowerCase();
+				if (!haystack.includes(q)) return false;
+			}
+			return true;
+		});
+	});
 
 	async function loadApplications() {
 		loading = true;
@@ -80,7 +115,7 @@
 
 	function canModify(app: LeaveApplication): boolean {
 		const s = (app.status || '').toLowerCase();
-		return s === 'pending' || s === 'pending hr' || s === 'approved';
+		return isPendingApp(app) || s === 'approved';
 	}
 </script>
 
@@ -91,18 +126,30 @@
 			<p class="text-sm text-slate-500">Track status, inspect deduction breakdowns, amend dates, or cancel requests.</p>
 		</div>
 
-		<div class="flex flex-wrap gap-1.5">
-			{#each ['All', 'Pending', 'Approved', 'Declined', 'Cancelled'] as tab}
-				<button
-					type="button"
-					onclick={() => (statusFilter = tab)}
-					class="px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer {statusFilter === tab
-						? 'bg-emerald-600 text-white'
-						: 'bg-slate-100 text-slate-600 hover:bg-slate-200'}"
-				>
-					{tab}
-				</button>
-			{/each}
+		<div class="flex flex-col sm:flex-row sm:items-center gap-3">
+			<div class="relative">
+				<i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+				<input
+					type="text"
+					bind:value={searchQuery}
+					placeholder="Search ID, type, reason, dates..."
+					aria-label="Search applications"
+					class="pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs bg-white w-full sm:w-56 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600"
+				/>
+			</div>
+			<div class="flex flex-wrap gap-1.5">
+				{#each ['All', 'Pending', 'Approved', 'Declined', 'Cancelled'] as tab}
+					<button
+						type="button"
+						onclick={() => (statusFilter = tab)}
+						class="px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer {statusFilter === tab
+							? 'bg-emerald-600 text-white'
+							: 'bg-slate-100 text-slate-600 hover:bg-slate-200'}"
+					>
+						{tab}
+					</button>
+				{/each}
+			</div>
 		</div>
 	</div>
 
@@ -146,8 +193,12 @@
 									{/if}
 								</td>
 								<td class="px-5 py-4">
-									<span class="px-2.5 py-1 rounded-full text-xs font-semibold border {statusBadgeClass(app.status)}">
-										{app.status}
+									<span
+										class="px-2.5 py-1 rounded-full text-xs font-semibold border {displayStatusLabel(app) === 'Pending HR'
+											? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+											: statusBadgeClass(app.status)}"
+									>
+										{displayStatusLabel(app)}
 									</span>
 								</td>
 								<td class="px-5 py-4 text-xs text-slate-600">

@@ -140,8 +140,12 @@
 			<!-- Brand -->
 			<div class="px-5 py-5 border-b border-slate-800 flex items-center justify-between">
 				<div class="flex items-center gap-3">
-					<div class="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center shadow-md shadow-emerald-950/40">
-						<i class="fa-solid fa-leaf text-sm"></i>
+					<div class="h-10 rounded-xl bg-white px-2 py-1 flex items-center justify-center shadow-md shadow-emerald-950/40 shrink-0">
+						<img
+							src="/images/agri-experience-logo.png"
+							alt="Agri Experience Limited"
+							class="h-8 w-auto object-contain"
+						/>
 					</div>
 					<div>
 						<p class="font-bold text-sm tracking-tight text-white">AgriLeave</p>

@@ -107,8 +107,12 @@
 	<div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200/80 overflow-hidden animate-slide-up">
 		<!-- Brand Header -->
 		<div class="bg-slate-900 px-8 py-7 text-center border-b border-slate-800">
-			<div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-emerald-600 text-white shadow-lg shadow-emerald-900/40 mb-3">
-				<i class="fa-solid fa-leaf text-xl"></i>
+			<div class="inline-flex items-center justify-center rounded-xl bg-white px-4 py-2.5 shadow-lg shadow-emerald-900/40 mb-3">
+				<img
+					src="/images/agri-experience-logo.png"
+					alt="Agri Experience Limited"
+					class="h-11 w-auto object-contain"
+				/>
 			</div>
 			<h1 class="text-xl font-bold text-white tracking-tight">Agri Experience Limited</h1>
 			<p class="text-xs font-medium text-emerald-400 uppercase tracking-widest mt-1">
