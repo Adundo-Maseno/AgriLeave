@@ -133,6 +133,7 @@ export async function authenticateUser(
 	email: string,
 	password: string
 ): Promise<{ success: true; user: SessionUser } | { success: false; error: string }> {
+	await ensureSuperAdminSeeded();
 	const normalizedEmail = (email || '').trim().toLowerCase();
 	if (!normalizedEmail || !password) {
 		return { success: false, error: 'Email and password are required' };
@@ -229,7 +230,66 @@ export async function changeUserPassword(
 	return { success: true };
 }
 
+let _adminSeedChecked = false;
+
+export async function ensureSuperAdminSeeded(): Promise<void> {
+	if (_adminSeedChecked) return;
+	try {
+		const existingAdmin = await db
+			.select({ id: staff.id })
+			.from(staff)
+			.where(and(eq(staff.role, 'admin'), eq(staff.active, true)))
+			.limit(1);
+
+		if (existingAdmin.length > 0) {
+			_adminSeedChecked = true;
+			return;
+		}
+
+		const email = process.env.SUPER_ADMIN_EMAIL?.trim().toLowerCase();
+		const password = process.env.SUPER_ADMIN_PASSWORD?.trim();
+		if (!email || !password) {
+			return;
+		}
+
+		const name = process.env.SUPER_ADMIN_NAME?.trim() || 'System Super Admin';
+		const passwordHash = await hashPassword(password);
+		const now = new Date();
+		const nextMonth = now.getMonth() + 2 > 12 ? 1 : now.getMonth() + 2;
+		const nextYear = now.getMonth() + 2 > 12 ? now.getFullYear() + 1 : now.getFullYear();
+
+		await db
+			.insert(staff)
+			.values({
+				email,
+				name,
+				role: 'admin',
+				department: 'Administration',
+				workingHoursPerDay: '8.000',
+				eligibleForLeave: true,
+				active: true,
+				passwordHash,
+				mustChangePassword: true,
+				monthlyAccrualRate: '1.750',
+				nextAccrualDate: `${nextYear}-${String(nextMonth).padStart(2, '0')}-01`,
+				sickResetDate: `${now.getFullYear() + 1}-01-01`
+			})
+			.onDuplicateKeyUpdate({
+				set: {
+					role: 'admin',
+					active: true,
+					passwordHash: sql`COALESCE(${staff.passwordHash}, ${passwordHash})`
+				}
+			});
+
+		_adminSeedChecked = true;
+	} catch {
+		// Non-fatal if DB is not yet migrated
+	}
+}
+
 export async function findActiveStaffByEmail(email: string): Promise<SessionUser | null> {
+	await ensureSuperAdminSeeded();
 	const normalizedEmail = (email || '').trim().toLowerCase();
 	if (!normalizedEmail) return null;
 

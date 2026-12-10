@@ -10,6 +10,7 @@
     "start": "node build",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "db:migrate": "node scripts/run-migrations.mjs",
+    "db:seed-admin": "node scripts/seed-admin.mjs",
     "db:import-json": "node scripts/migrate-from-json.mjs",
     "db:generate": "drizzle-kit generate",
     "db:push": "drizzle-kit push",
