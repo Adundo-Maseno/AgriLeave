@@ -1,6 +1,5 @@
 <script lang="ts">
 	import '../app.css';
-	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { api, ApiError } from '$lib/api';
@@ -46,11 +45,15 @@
 		return items.filter((i) => i.visible);
 	});
 
+	let initializing = false;
+
 	async function initSession() {
 		if (isLoginPage) {
 			appState.loading = false;
 			return;
 		}
+		if (initializing) return;
+		initializing = true;
 		appState.loading = true;
 		try {
 			appState.bootstrap = await api.getBootstrap();
@@ -63,10 +66,17 @@
 			}
 		} finally {
 			appState.loading = false;
+			initializing = false;
 		}
 	}
 
-	onMount(initSession);
+	$effect(() => {
+		if (!isLoginPage && !appState.bootstrap && !initializing) {
+			initSession();
+		} else if (isLoginPage) {
+			appState.loading = false;
+		}
+	});
 
 	async function handleLogout() {
 		try {

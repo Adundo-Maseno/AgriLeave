@@ -117,7 +117,9 @@ export async function deleteSession(cookies: Cookies): Promise<void> {
 
 export function normalizeRole(role?: string | null): UserRole {
 	const r = (role || 'staff').toLowerCase().trim();
-	if (r === 'admin' || r === 'hr' || r === 'supervisor') return r;
+	if (r === 'admin' || r.includes('admin')) return 'admin';
+	if (r === 'hr' || r.includes('human resource') || r.startsWith('hr ')) return 'hr';
+	if (r === 'supervisor' || r.includes('supervisor') || r.includes('manager')) return 'supervisor';
 	return 'staff';
 }
 
@@ -250,69 +252,85 @@ async function ensureSchemaTablesExist(): Promise<void> {
 export async function ensureSuperAdminSeeded(): Promise<void> {
 	if (_adminSeedChecked) return;
 	try {
-		let existingAdmin: { id: number }[];
-		try {
-			existingAdmin = await db
-				.select({ id: staff.id })
-				.from(staff)
-				.where(and(eq(staff.role, 'admin'), eq(staff.active, true)))
-				.limit(1);
-		} catch (err) {
-			const e = err as { code?: string; errno?: number };
-			if (e?.code === 'ER_NO_SUCH_TABLE' || e?.errno === 1146) {
-				await ensureSchemaTablesExist();
-				existingAdmin = await db
-					.select({ id: staff.id })
-					.from(staff)
-					.where(and(eq(staff.role, 'admin'), eq(staff.active, true)))
-					.limit(1);
-			} else {
-				throw err;
-			}
-		}
+		const email = process.env.SUPER_ADMIN_EMAIL?.trim().toLowerCase();
+		const password = process.env.SUPER_ADMIN_PASSWORD?.trim();
 
-		if (existingAdmin.length > 0) {
+		if (email && password) {
+			let targetRows: { id: number; role: string }[];
+			try {
+				targetRows = await db
+					.select({ id: staff.id, role: staff.role })
+					.from(staff)
+					.where(sql`LOWER(${staff.email}) = ${email}`)
+					.limit(1);
+			} catch (err) {
+				const e = err as { code?: string; errno?: number };
+				if (e?.code === 'ER_NO_SUCH_TABLE' || e?.errno === 1146) {
+					await ensureSchemaTablesExist();
+					targetRows = await db
+						.select({ id: staff.id, role: staff.role })
+						.from(staff)
+						.where(sql`LOWER(${staff.email}) = ${email}`)
+						.limit(1);
+				} else {
+					throw err;
+				}
+			}
+
+			if (targetRows.length > 0) {
+				if (normalizeRole(targetRows[0].role) !== 'admin') {
+					await db
+						.update(staff)
+						.set({ role: 'admin', active: true })
+						.where(eq(staff.id, targetRows[0].id));
+				}
+				_adminSeedChecked = true;
+				return;
+			}
+
+			const name = process.env.SUPER_ADMIN_NAME?.trim() || 'System Super Admin';
+			const passwordHash = await hashPassword(password);
+			const now = new Date();
+			const nextMonth = now.getMonth() + 2 > 12 ? 1 : now.getMonth() + 2;
+			const nextYear = now.getMonth() + 2 > 12 ? now.getFullYear() + 1 : now.getFullYear();
+
+			await db
+				.insert(staff)
+				.values({
+					email,
+					name,
+					role: 'admin',
+					department: 'Administration',
+					workingHoursPerDay: '8.000',
+					eligibleForLeave: true,
+					active: true,
+					passwordHash,
+					mustChangePassword: true,
+					monthlyAccrualRate: '1.750',
+					nextAccrualDate: `${nextYear}-${String(nextMonth).padStart(2, '0')}-01`,
+					sickResetDate: `${now.getFullYear() + 1}-01-01`
+				})
+				.onDuplicateKeyUpdate({
+					set: {
+						role: 'admin',
+						active: true,
+						passwordHash: sql`COALESCE(${staff.passwordHash}, ${passwordHash})`
+					}
+				});
+
 			_adminSeedChecked = true;
 			return;
 		}
 
-		const email = process.env.SUPER_ADMIN_EMAIL?.trim().toLowerCase();
-		const password = process.env.SUPER_ADMIN_PASSWORD?.trim();
-		if (!email || !password) {
-			return;
+		// Fallback if SUPER_ADMIN_EMAIL / PASSWORD are not configured
+		const existingAdmin = await db
+			.select({ id: staff.id })
+			.from(staff)
+			.where(and(eq(staff.role, 'admin'), eq(staff.active, true)))
+			.limit(1);
+		if (existingAdmin.length > 0) {
+			_adminSeedChecked = true;
 		}
-
-		const name = process.env.SUPER_ADMIN_NAME?.trim() || 'System Super Admin';
-		const passwordHash = await hashPassword(password);
-		const now = new Date();
-		const nextMonth = now.getMonth() + 2 > 12 ? 1 : now.getMonth() + 2;
-		const nextYear = now.getMonth() + 2 > 12 ? now.getFullYear() + 1 : now.getFullYear();
-
-		await db
-			.insert(staff)
-			.values({
-				email,
-				name,
-				role: 'admin',
-				department: 'Administration',
-				workingHoursPerDay: '8.000',
-				eligibleForLeave: true,
-				active: true,
-				passwordHash,
-				mustChangePassword: true,
-				monthlyAccrualRate: '1.750',
-				nextAccrualDate: `${nextYear}-${String(nextMonth).padStart(2, '0')}-01`,
-				sickResetDate: `${now.getFullYear() + 1}-01-01`
-			})
-			.onDuplicateKeyUpdate({
-				set: {
-					role: 'admin',
-					active: true,
-					passwordHash: sql`COALESCE(${staff.passwordHash}, ${passwordHash})`
-				}
-			});
-
-		_adminSeedChecked = true;
 	} catch (err) {
 		console.error('[auth] ensureSuperAdminSeeded error:', err);
 	}
