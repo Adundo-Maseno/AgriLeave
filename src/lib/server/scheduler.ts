@@ -12,8 +12,7 @@ import {
 } from './leave-engine';
 
 const LAST_RUN_CONFIG_KEY = 'last_daily_automation_date';
-const LAST_ACCRUAL_MONTH_KEY = 'last_daily_accrual_month';
-const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000; // Check every 6 hours; executes at most once per calendar day
+const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000; // Check every 6 hours; executes at most once per calendar day for heartbeat
 const STARTUP_DELAY_MS = 15_000;
 
 export interface DailyAutomationResult {
@@ -45,23 +44,9 @@ export async function runDailyAutomation(options?: {
 		const actorEmail = options?.actorEmail || 'system-scheduler';
 		const today = parseLocalDate(options?.now ?? new Date())!;
 		const todayStr = formatLocalDate(today);
-		const currentMonthStr = todayStr.slice(0, 7);
 		const cfgRes = await getSystemConfig();
 		const cfg = (cfgRes.data as Record<string, string> | undefined) ?? {};
-
-		if (
-			!options?.force &&
-			cfg[LAST_RUN_CONFIG_KEY] === todayStr &&
-			cfg[LAST_ACCRUAL_MONTH_KEY] === currentMonthStr
-		) {
-			return {
-				skipped: true,
-				date: todayStr,
-				yearEndRollover: { ran: false },
-				monthlyAccrual: { ran: false },
-				dailyHeartbeat: { ran: false }
-			};
-		}
+		const heartbeatAlreadyRanToday = !options?.force && cfg[LAST_RUN_CONFIG_KEY] === todayStr;
 
 		const result: DailyAutomationResult = {
 			skipped: false,
@@ -91,7 +76,7 @@ export async function runDailyAutomation(options?: {
 			}
 		}
 
-		// 2. Automatic Monthly Accrual (credits any active eligible staff where today >= nextAccrualDate)
+		// 2. Automatic Monthly Accrual (always check for due/unaccrued staff; idempotent and quiet when 0 due)
 		if (cfg.auto_monthly_accrual !== 'false') {
 			const accrualRes = await processMonthlyAccrual(actorEmail);
 			result.monthlyAccrual = {
@@ -101,8 +86,8 @@ export async function runDailyAutomation(options?: {
 			};
 		}
 
-		// 3. Automatic Daily Heartbeat (expires Easter Brought-Forward balances & logs today's absence digest)
-		if (cfg.auto_easter_expiry !== 'false') {
+		// 3. Automatic Daily Heartbeat (expires Easter Brought-Forward balances & logs today's absence digest once/day)
+		if (!heartbeatAlreadyRanToday && cfg.auto_easter_expiry !== 'false') {
 			const hbRes = await triggerDailyHeartbeat(actorEmail);
 			const hbData = hbRes.data as { expiredBfwUpdated?: number; awayTodayCount?: number } | undefined;
 			result.dailyHeartbeat = {
@@ -113,20 +98,17 @@ export async function runDailyAutomation(options?: {
 			};
 		}
 
-		// Record successful completion date and month
-		for (const [configKey, configValue] of [
-			[LAST_RUN_CONFIG_KEY, todayStr],
-			[LAST_ACCRUAL_MONTH_KEY, currentMonthStr]
-		] as const) {
+		// Record successful completion date when heartbeat ran
+		if (!heartbeatAlreadyRanToday) {
 			await db
 				.insert(systemConfig)
 				.values({
-					configKey,
-					configValue,
+					configKey: LAST_RUN_CONFIG_KEY,
+					configValue: todayStr,
 					updatedBy: actorEmail
 				})
 				.onDuplicateKeyUpdate({
-					set: { configValue, updatedBy: actorEmail }
+					set: { configValue: todayStr, updatedBy: actorEmail }
 				});
 		}
 
