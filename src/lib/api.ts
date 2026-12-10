@@ -3,6 +3,7 @@ import { notifyError } from './toast.svelte';
 export interface ApiResponse<T> {
 	success: boolean;
 	data?: T;
+	message?: string;
 	error?: string;
 }
 
@@ -246,7 +247,18 @@ async function apiFetch<T>(
 	}
 
 	if (payload && 'data' in payload) {
-		return payload.data as T;
+		const data = payload.data;
+		if (
+			typeof payload.message === 'string' &&
+			payload.message.trim().length > 0 &&
+			data !== null &&
+			typeof data === 'object' &&
+			!Array.isArray(data) &&
+			!('message' in data)
+		) {
+			return { ...(data as Record<string, unknown>), message: payload.message } as T;
+		}
+		return data as T;
 	}
 	return payload as unknown as T;
 }

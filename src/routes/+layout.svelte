@@ -128,7 +128,7 @@
 		try {
 			appState.bootstrap = await api.getBootstrap();
 			if (appState.bootstrap.user?.mustChangePassword) {
-				await goto('/login');
+				await goto('/login?forcePasswordChange=1');
 			}
 		} catch (err) {
 			if (err instanceof ApiError && err.status === 401) {
@@ -160,6 +160,7 @@
 			// ignore
 		}
 		appState.bootstrap = null;
+		appState.activeView = 'dashboard';
 		notifySuccess('Signed out.');
 		await goto('/login');
 	}

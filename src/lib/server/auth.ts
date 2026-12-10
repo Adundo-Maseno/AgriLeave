@@ -251,8 +251,8 @@ async function ensureSchemaTablesExist(): Promise<void> {
 	const sqlText = fs.readFileSync(migrationPath, 'utf8');
 	const statements = sqlText
 		.split(/;\s*(?:\r?\n|$)/)
-		.map((s) => s.trim())
-		.filter((s) => s.length > 0 && !s.startsWith('--'));
+		.map((s) => s.replace(/^(?:\s*--[^\r\n]*(?:\r?\n|$))+/g, '').trim())
+		.filter((s) => s.length > 0);
 	for (const stmt of statements) {
 		await pool.query(stmt);
 	}

@@ -384,7 +384,7 @@ function createMockDb() {
 							}
 						}
 						if (row.id == null) row.id = nextId++;
-						if (row.createdAt == null) row.createdAt = new Date();
+						if (row.createdAt == null || !(row.createdAt instanceof Date)) row.createdAt = new Date();
 						store[key].push(row);
 					}
 					const p = Promise.resolve({ insertId: nextId - 1 });
@@ -520,6 +520,11 @@ const {
 	awardCompensationLeave,
 	respondToHandover,
 	toggleHandoverTask,
+	getPendingApplications,
+	checkTeamLeaveClashes,
+	getMyHandoverRequests,
+	batchProcessDecisions,
+	saveBlackoutPeriod,
 	triggerDailyHeartbeat,
 	reconcileStaffBalances,
 	exportApplicationsCsv,
@@ -1627,5 +1632,311 @@ describe('Leave Engine: 4-tier waterfall, approvals, amend, cancel, accrual, rol
 		assert.equal(Number(updated.accruedYearToDate), 1.75);
 		assert.equal(Number(updated.availableBalance), 1.75);
 		assert.ok(updated.lastAccrualDate);
+	});
+
+	test('Dual-tier HR guard: supervisor and acting supervisor cannot self-finalize pending_hr applications', async () => {
+		const sup = seedStaff({
+			email: 'sup-tier2@agri-experience.com',
+			name: 'Sam Supervisor',
+			role: 'supervisor',
+			actingSupervisorActive: true,
+			actingSupervisorEmail: 'acting-tier2@agri-experience.com',
+			actingSupervisorStartDate: addDaysIso(-1),
+			actingSupervisorEndDate: addDaysIso(5)
+		});
+		const acting = seedStaff({
+			email: 'acting-tier2@agri-experience.com',
+			name: 'Alex Acting',
+			role: 'staff'
+		});
+		const hr = seedStaff({
+			email: 'hr-tier2@agri-experience.com',
+			name: 'Hannah HR',
+			role: 'hr'
+		});
+		const emp = seedStaff({
+			email: 'emp-tier2@agri-experience.com',
+			name: 'Eve Employee',
+			role: 'staff',
+			supervisorEmail: sup.email,
+			supervisorName: sup.name,
+			accruedYearToDate: '15.000'
+		});
+
+		const { startDate, endDate } = nextWeekdayRange(7);
+		const sub = await submitLeaveApplication(toSessionUser(emp), {
+			leaveType: LEAVE_TYPES.ANNUAL,
+			startDate,
+			endDate,
+			reason: 'Seven day annual leave requiring dual approval'
+		});
+		assert.equal(sub.success, true);
+		const appId = sub.data.applicationId;
+
+		// Stage 1: Primary supervisor endorses -> pending_hr
+		const stage1 = await processApplicationDecision(toSessionUser(sup), appId, 'approve', 'Endorsed');
+		assert.equal(stage1.success, true);
+		assert.equal(stage1.data.approvalStage, 'pending_hr');
+		assert.equal(stage1.data.status, LEAVE_STATUS.PENDING);
+
+		// Stage 2 bypass attempt by primary supervisor must fail
+		const supBypass = await processApplicationDecision(toSessionUser(sup), appId, 'approve', 'Self-finalizing');
+		assert.equal(supBypass.success, false);
+		assert.match(supBypass.error, /HR\/Admin/i);
+
+		// Stage 2 bypass attempt by acting supervisor must also fail
+		const actingBypass = await processApplicationDecision(toSessionUser(acting), appId, 'approve', 'Acting bypass');
+		assert.equal(actingBypass.success, false);
+		assert.match(actingBypass.error, /HR\/Admin/i);
+
+		// Application must remain Pending at pending_hr with 0 balance deducted
+		const appRow = store.leaveApplications.find((a) => a.appId === appId);
+		assert.equal(appRow.status, LEAVE_STATUS.PENDING);
+		assert.equal(appRow.approvalStage, 'pending_hr');
+		assert.equal(Number(store.staff.find((s) => s.id === emp.id).usedYearToDate), 0);
+
+		// Stage 2 by HR succeeds and finalizes approval
+		const stage2 = await processApplicationDecision(toSessionUser(hr), appId, 'approve', 'HR approved');
+		assert.equal(stage2.success, true);
+		assert.equal(stage2.data.status, LEAVE_STATUS.APPROVED);
+	});
+
+	test('getPendingApplications allows staff-role active acting supervisor to view delegated pending apps', async () => {
+		const sup = seedStaff({
+			email: 'sup-del@agri-experience.com',
+			name: 'Sam Supervisor',
+			role: 'supervisor',
+			actingSupervisorActive: true,
+			actingSupervisorEmail: 'delegate-staff@agri-experience.com',
+			actingSupervisorStartDate: addDaysIso(-2),
+			actingSupervisorEndDate: addDaysIso(5)
+		});
+		const expiredSup = seedStaff({
+			email: 'sup-exp@agri-experience.com',
+			name: 'Expired Supervisor',
+			role: 'supervisor',
+			actingSupervisorActive: true,
+			actingSupervisorEmail: 'delegate-staff@agri-experience.com',
+			actingSupervisorStartDate: addDaysIso(-10),
+			actingSupervisorEndDate: addDaysIso(-3)
+		});
+		const delegate = seedStaff({
+			email: 'delegate-staff@agri-experience.com',
+			name: 'Dana Delegate',
+			role: 'staff'
+		});
+		const regularStaff = seedStaff({
+			email: 'regular-staff@agri-experience.com',
+			name: 'Reg Staff',
+			role: 'staff'
+		});
+		const emp1 = seedStaff({
+			email: 'emp-del1@agri-experience.com',
+			name: 'Emp One',
+			role: 'staff',
+			supervisorEmail: sup.email,
+			supervisorName: sup.name
+		});
+		const emp2 = seedStaff({
+			email: 'emp-del2@agri-experience.com',
+			name: 'Emp Two',
+			role: 'staff',
+			supervisorEmail: expiredSup.email,
+			supervisorName: expiredSup.name
+		});
+
+		const { startDate, endDate } = nextWeekdayRange(2);
+		const sub1 = await submitLeaveApplication(toSessionUser(emp1), {
+			leaveType: LEAVE_TYPES.ANNUAL,
+			startDate,
+			endDate,
+			reason: 'Leave under active delegation'
+		});
+		const sub2 = await submitLeaveApplication(toSessionUser(emp2), {
+			leaveType: LEAVE_TYPES.ANNUAL,
+			startDate,
+			endDate,
+			reason: 'Leave under expired delegation'
+		});
+		assert.equal(sub1.success, true);
+		assert.equal(sub2.success, true);
+
+		// Staff-role active acting supervisor sees emp1's pending app, NOT emp2's expired delegation
+		const delPending = await getPendingApplications(toSessionUser(delegate));
+		assert.equal(delPending.success, true);
+		assert.equal(delPending.data.length, 1);
+		assert.equal(delPending.data[0].id, sub1.data.applicationId);
+
+		// Non-delegated staff still gets []
+		const regPending = await getPendingApplications(toSessionUser(regularStaff));
+		assert.equal(regPending.success, true);
+		assert.deepEqual(regPending.data, []);
+	});
+
+	test('Unpaid Leave deducts 0 from TOIL, BFW, Annual, and Deficit pools on check and approval', async () => {
+		assert.equal(LEAVE_TYPES.UNPAID, 'Unpaid Leave');
+		const sup = seedStaff({ email: 'sup-unpaid@agri-experience.com', role: 'supervisor' });
+		const emp = seedStaff({
+			email: 'emp-unpaid@agri-experience.com',
+			role: 'staff',
+			supervisorEmail: sup.email,
+			compBalance: '2.000',
+			bfwDays: '3.000',
+			bfwYearEarned: 2028,
+			bfwIsExpired: false,
+			accruedYearToDate: '5.000',
+			usedYearToDate: '0.000'
+		});
+
+		const check = await checkLeaveBalance(emp.email, LEAVE_TYPES.UNPAID, 4);
+		assert.equal(check.success, true);
+		assert.deepEqual(check.data.deductions, {
+			annual: 0,
+			broughtForward: 0,
+			sick: 0,
+			compensation: 0
+		});
+		assert.equal(check.data.willBorrow, 0);
+
+		const { startDate, endDate } = nextWeekdayRange(3);
+		const sub = await submitLeaveApplication(toSessionUser(emp), {
+			leaveType: LEAVE_TYPES.UNPAID,
+			startDate,
+			endDate,
+			reason: 'Personal unpaid leave request for three days'
+		});
+		assert.equal(sub.success, true);
+
+		const dec = await processApplicationDecision(toSessionUser(sup), sub.data.applicationId, 'approve', 'Approved');
+		assert.equal(dec.success, true);
+
+		const updatedEmp = store.staff.find((s) => s.id === emp.id);
+		assert.equal(Number(updatedEmp.compBalance), 2);
+		assert.equal(Number(updatedEmp.bfwDays), 3);
+		assert.equal(Number(updatedEmp.usedYearToDate), 0);
+		assert.equal(Number(updatedEmp.availableBalance), 10.5);
+	});
+
+	test('amendLeaveDates enforces 5-day Compassionate cap on newDuration and saveBlackoutPeriod validates dates', async () => {
+		const hr = seedStaff({ email: 'hr-cap@agri-experience.com', role: 'hr' });
+		const sup = seedStaff({ email: 'sup-cap@agri-experience.com', role: 'supervisor' });
+		const emp = seedStaff({
+			email: 'emp-cap@agri-experience.com',
+			role: 'staff',
+			supervisorEmail: sup.email
+		});
+
+		// Submit & approve a 4-day Compassionate leave
+		const range4 = nextWeekdayRange(4);
+		const sub = await submitLeaveApplication(toSessionUser(emp), {
+			leaveType: LEAVE_TYPES.COMPASSIONATE,
+			startDate: range4.startDate,
+			endDate: range4.endDate,
+			reason: 'Family bereavement compassionate leave'
+		});
+		assert.equal(sub.success, true);
+		const dec = await processApplicationDecision(toSessionUser(sup), sub.data.applicationId, 'approve', 'Approved');
+		assert.equal(dec.success, true);
+
+		// Amending to 6 business days (diff = +2, which is <= 5, but newDuration = 6 > 5) must fail even for HR
+		const range6 = nextWeekdayRange(6);
+		const badAmend = await amendLeaveDates(
+			toSessionUser(hr),
+			sub.data.applicationId,
+			range6.startDate,
+			range6.endDate,
+			'Extending beyond 5-day cap'
+		);
+		assert.equal(badAmend.success, false);
+		assert.match(badAmend.error, /Compassionate leave cannot exceed 5 working days/);
+
+		// saveBlackoutPeriod rejects invalid dates and endDate < startDate
+		const invalidDateRes = await saveBlackoutPeriod(toSessionUser(hr), {
+			name: 'Bad Dates',
+			startDate: 'not-a-date',
+			endDate: '2026-08-10'
+		});
+		assert.equal(invalidDateRes.success, false);
+
+		const reversedDateRes = await saveBlackoutPeriod(toSessionUser(hr), {
+			name: 'Reversed Dates',
+			startDate: '2026-08-15',
+			endDate: '2026-08-10'
+		});
+		assert.equal(reversedDateRes.success, false);
+		assert.match(reversedDateRes.error, /End date must be on or after start date/);
+	});
+
+	test('API contract shapes: checkTeamLeaveClashes, toggleHandoverTask, getMyHandoverRequests, batchProcessDecisions', async () => {
+		const sup = seedStaff({ email: 'sup-shape@agri-experience.com', role: 'supervisor', department: 'Agronomy' });
+		const emp = seedStaff({
+			email: 'emp-shape@agri-experience.com',
+			name: 'Eli Shape',
+			role: 'staff',
+			department: 'Agronomy',
+			supervisorEmail: sup.email
+		});
+		const colleague = seedStaff({
+			email: 'col-shape@agri-experience.com',
+			name: 'Cara Colleague',
+			role: 'staff',
+			department: 'Agronomy',
+			supervisorEmail: sup.email
+		});
+
+		const { startDate, endDate } = nextWeekdayRange(2);
+		const sub = await submitLeaveApplication(toSessionUser(emp), {
+			leaveType: LEAVE_TYPES.ANNUAL,
+			startDate,
+			endDate,
+			reason: 'Testing API response contract shapes',
+			handoverEmail: colleague.email,
+			handoverName: colleague.name,
+			handoverTasks: ['Cover field reports']
+		});
+		assert.equal(sub.success, true);
+		const appId = sub.data.applicationId;
+
+		// 1. checkTeamLeaveClashes returns { clashes, clashCount }
+		const clashRes = await checkTeamLeaveClashes('Agronomy', startDate, endDate);
+		assert.equal(clashRes.success, true);
+		assert.ok(Array.isArray(clashRes.data.clashes));
+		assert.equal(clashRes.data.clashCount, 1);
+		assert.equal(clashRes.data.clashes[0].id, appId);
+
+		// 2. getMyHandoverRequests includes name & email alongside applicantName & applicantEmail
+		const hoRes = await getMyHandoverRequests(toSessionUser(colleague));
+		assert.equal(hoRes.success, true);
+		assert.equal(hoRes.data.length, 1);
+		assert.equal(hoRes.data[0].name, emp.name);
+		assert.equal(hoRes.data[0].email, emp.email);
+		assert.equal(hoRes.data[0].applicantName, emp.name);
+		assert.equal(hoRes.data[0].applicantEmail, emp.email);
+
+		// 3. toggleHandoverTask returns handoverTasks alongside tasks
+		const taskId = hoRes.data[0].handoverTasks[0].id;
+		const toggleRes = await toggleHandoverTask(toSessionUser(colleague), appId, taskId, true);
+		assert.equal(toggleRes.success, true);
+		assert.ok(Array.isArray(toggleRes.data.handoverTasks));
+		assert.equal(toggleRes.data.handoverTasks[0].completed, true);
+		assert.deepEqual(toggleRes.data.handoverTasks, toggleRes.data.tasks);
+
+		// 4. batchProcessDecisions returns processed & clear error when succeeded === 0
+		const failBatch = await batchProcessDecisions(toSessionUser(colleague), [
+			{ appId, decision: 'approve', comment: 'Unauthorized' }
+		]);
+		assert.equal(failBatch.success, false);
+		assert.ok(failBatch.error && failBatch.error.length > 0);
+		assert.equal(failBatch.data.processed, 0);
+		assert.equal(failBatch.data.succeeded, 0);
+		assert.equal(failBatch.data.failed, 1);
+
+		const okBatch = await batchProcessDecisions(toSessionUser(sup), [
+			{ appId, decision: 'approve', comment: 'Batch OK' }
+		]);
+		assert.equal(okBatch.success, true);
+		assert.equal(okBatch.data.processed, 1);
+		assert.equal(okBatch.data.succeeded, 1);
+		assert.equal(okBatch.data.failed, 0);
 	});
 });

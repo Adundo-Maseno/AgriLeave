@@ -36,6 +36,9 @@ export const POST: RequestHandler = async (event) => {
 
 	if (isHourly) {
 		duration = Number(body.hours ?? body.duration ?? 0);
+		const whpd = Number(auth.user.workingHoursPerDay || 8);
+		businessDays = Number.isFinite(duration) && duration > 0 ? Math.round((duration / whpd) * 1000) / 1000 : 0;
+		calendarDays = Number.isFinite(duration) && duration > 0 ? 1 : 0;
 	} else if (!duration && body.startDate) {
 		const holRes = await getGazettedHolidays();
 		const customMap = new Map<string, string>();
@@ -50,7 +53,14 @@ export const POST: RequestHandler = async (event) => {
 		duration = businessDays;
 	}
 
-	const res = await checkLeaveBalance(targetEmail, leaveType, duration, isHourly);
+	const res = await checkLeaveBalance(
+		targetEmail,
+		leaveType,
+		duration,
+		isHourly,
+		undefined,
+		body.startDate
+	);
 	if (!res.success) {
 		return fail(res.error || 'Balance check failed', 400);
 	}

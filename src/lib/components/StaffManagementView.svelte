@@ -20,6 +20,7 @@
 
 	let showStaffModal = $state(false);
 	let editingEmail = $state<string | null>(null);
+	let editingOriginalDepartment = $state<string | null>(null);
 	let formEmail = $state('');
 	let formName = $state('');
 	let formRole = $state('staff');
@@ -35,6 +36,17 @@
 	let awardReason = $state('');
 	let awardMode = $state<'award' | 'adjust'>('award');
 	let awarding = $state(false);
+
+	const modalDepartmentOptions = $derived.by(() => {
+		const opts: string[] = [...DEPARTMENTS];
+		if (editingOriginalDepartment && !opts.includes(editingOriginalDepartment)) {
+			opts.push(editingOriginalDepartment);
+		}
+		if (formDepartment && !opts.includes(formDepartment)) {
+			opts.push(formDepartment);
+		}
+		return opts;
+	});
 
 	const filtered = $derived(
 		staffList.filter((s) => {
@@ -90,6 +102,7 @@
 
 	function openAdd() {
 		editingEmail = null;
+		editingOriginalDepartment = null;
 		formEmail = '';
 		formName = '';
 		formRole = 'staff';
@@ -103,6 +116,7 @@
 
 	function openEdit(s: StaffMember) {
 		editingEmail = s.email;
+		editingOriginalDepartment = s.department || null;
 		formEmail = s.email;
 		formName = s.name;
 		formRole = s.role;
@@ -475,7 +489,7 @@
 							bind:value={formDepartment}
 							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						>
-							{#each DEPARTMENTS as d}
+							{#each modalDepartmentOptions as d}
 								<option value={d}>{d}</option>
 							{/each}
 						</select>

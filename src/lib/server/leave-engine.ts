@@ -44,7 +44,8 @@ export const LEAVE_TYPES = {
 	MATERNITY: 'Maternity Leave',
 	PATERNITY: 'Paternity Leave',
 	COMPASSIONATE: 'Compassionate Leave',
-	STUDY: 'Study Leave'
+	STUDY: 'Study Leave',
+	UNPAID: 'Unpaid Leave'
 } as const;
 
 export const LEAVE_STATUS = {
@@ -566,11 +567,8 @@ export async function getDashboardData(user: SessionUser): Promise<EngineResult>
 
 	const upcomingHolidaysRes = await getGazettedHolidays();
 
-	let pendingApprovalsCount = 0;
-	if (isSupervisorOrAbove(user)) {
-		const pendingList = await getPendingApplications(user);
-		pendingApprovalsCount = Array.isArray(pendingList.data) ? pendingList.data.length : 0;
-	}
+	const pendingList = await getPendingApplications(user);
+	const pendingApprovalsCount = Array.isArray(pendingList.data) ? pendingList.data.length : 0;
 
 	const todayStr = formatLocalDate(new Date());
 	const [handoverRequests, absenceDigest] = await Promise.all([
@@ -673,8 +671,8 @@ export async function checkLeaveBalance(
 		if (effectiveDays > 5) {
 			return { success: false, error: 'Compassionate leave cannot exceed 5 working days per occurrence' };
 		}
-	} else if (leaveType === LEAVE_TYPES.STUDY) {
-		// Study leave does not deduct annual pool
+	} else if (leaveType === LEAVE_TYPES.STUDY || leaveType === LEAVE_TYPES.UNPAID) {
+		// Study leave and Unpaid leave do not deduct from paid leave pools
 	} else {
 		// 4-tier waterfall: Compensation -> Brought Forward -> Annual -> Deficit (up to 6-month cap)
 		let remaining = effectiveDays;
@@ -1171,6 +1169,8 @@ async function applyStaffLeaveDeductions(
 	tx: DbTransaction,
 	app: LeaveApplicationRow
 ): Promise<void> {
+	if (app.leaveType === LEAVE_TYPES.UNPAID) return;
+
 	const staffRows = await tx
 		.select()
 		.from(staffTable)
@@ -1350,6 +1350,13 @@ export async function processApplicationDecision(
 
 		if (!isPrimarySup && !isAdmin && !isHR && !isActing) {
 			return { success: false, error: 'You are not authorized to process this application' };
+		}
+
+		if (app.approvalStage === 'pending_hr' && !isAdminOrHR(user)) {
+			return {
+				success: false,
+				error: 'This application is awaiting final HR/Admin approval and cannot be processed by a supervisor'
+			};
 		}
 
 		const cfg = await getConfigMap(tx);
@@ -1593,9 +1600,21 @@ export async function batchProcessDecisions(
 	}
 
 	const succeeded = results.filter((r) => r.success).length;
+	const failed = items.length - succeeded;
+	if (succeeded === 0) {
+		const firstError = results.find((r) => r.error)?.error;
+		return {
+			success: false,
+			error: firstError
+				? `All ${items.length} application(s) failed to process. First error: ${firstError}`
+				: `All ${items.length} application(s) failed to process`,
+			data: { results, total: items.length, succeeded, processed: succeeded, failed },
+			message: `Processed ${succeeded} of ${items.length} applications`
+		};
+	}
 	return {
-		success: succeeded > 0,
-		data: { results, total: items.length, succeeded, failed: items.length - succeeded },
+		success: true,
+		data: { results, total: items.length, succeeded, processed: succeeded, failed },
 		message: `Processed ${succeeded} of ${items.length} applications`
 	};
 }
@@ -1822,6 +1841,16 @@ export async function amendLeaveDates(
 			}
 		}
 
+		if (app.leaveType === LEAVE_TYPES.MATERNITY && newDuration > 90) {
+			return { success: false, error: 'Maternity leave cannot exceed 90 days per occurrence' };
+		}
+		if (app.leaveType === LEAVE_TYPES.PATERNITY && newDuration > 14) {
+			return { success: false, error: 'Paternity leave cannot exceed 14 days per occurrence' };
+		}
+		if (app.leaveType === LEAVE_TYPES.COMPASSIONATE && newDuration > 5) {
+			return { success: false, error: 'Compassionate leave cannot exceed 5 working days per occurrence' };
+		}
+
 		const requiresDual =
 			isFeatureEnabled(cfg, 'feature_multi_tier_approval') &&
 			!app.requiresDualApproval &&
@@ -1918,10 +1947,6 @@ export async function amendLeaveDates(
 // =============================================
 
 export async function getPendingApplications(user: SessionUser): Promise<EngineResult> {
-	if (!isSupervisorOrAbove(user)) {
-		return { success: true, data: [] };
-	}
-
 	if (isAdminOrHR(user)) {
 		const rows = await db
 			.select()
@@ -1931,30 +1956,55 @@ export async function getPendingApplications(user: SessionUser): Promise<EngineR
 		return { success: true, data: rows.map(mapApplicationDto) };
 	}
 
-	// Supervisor: own direct reports OR active acting supervisor delegation
-	const rows = await db
-		.select({ la: leaveApplications })
-		.from(leaveApplications)
-		.leftJoin(staffTable, sql`LOWER(${staffTable.email}) = LOWER(${leaveApplications.supervisorEmail})`)
+	const today = parseLocalDate(new Date())!;
+	const delegatedSupervisors = await db
+		.select({
+			email: staffTable.email,
+			actingSupervisorStartDate: staffTable.actingSupervisorStartDate,
+			actingSupervisorEndDate: staffTable.actingSupervisorEndDate
+		})
+		.from(staffTable)
 		.where(
 			and(
-				eq(leaveApplications.status, 'Pending'),
-				or(
-					sql`${leaveApplications.approvalStage} IS NULL`,
-					inArray(leaveApplications.approvalStage, ['pending_single', 'pending_supervisor'])
-				),
-				or(
-					sql`LOWER(${leaveApplications.supervisorEmail}) = LOWER(${user.email})`,
-					and(
-						eq(staffTable.actingSupervisorActive, true),
-						sql`LOWER(${staffTable.actingSupervisorEmail}) = LOWER(${user.email})`,
-						sql`CURDATE() BETWEEN ${staffTable.actingSupervisorStartDate} AND ${staffTable.actingSupervisorEndDate}`
-					)
-				)
+				eq(staffTable.active, true),
+				eq(staffTable.actingSupervisorActive, true),
+				sql`LOWER(${staffTable.actingSupervisorEmail}) = LOWER(${user.email})`
 			)
-		)
+		);
+
+	const delegatedEmails = delegatedSupervisors
+		.filter((s) => {
+			const start = parseLocalDate(s.actingSupervisorStartDate);
+			const end = parseLocalDate(s.actingSupervisorEndDate);
+			return Boolean(start && end && today >= start && today <= end);
+		})
+		.map((s) => String(s.email).toLowerCase().trim());
+
+	const isSup = isSupervisorOrAbove(user);
+	if (!isSup && delegatedEmails.length === 0) {
+		return { success: true, data: [] };
+	}
+
+	const allowedSupervisorEmails = new Set<string>(delegatedEmails);
+	if (isSup) {
+		allowedSupervisorEmails.add(user.email.toLowerCase().trim());
+	}
+
+	const rows = await db
+		.select()
+		.from(leaveApplications)
+		.where(eq(leaveApplications.status, 'Pending'))
 		.orderBy(asc(leaveApplications.createdAt));
-	return { success: true, data: rows.map((r) => mapApplicationDto(r.la)) };
+
+	const visible = rows.filter((app) => {
+		const stage = app.approvalStage;
+		const isSupStage = !stage || stage === 'pending_single' || stage === 'pending_supervisor';
+		if (!isSupStage) return false;
+		const supEmail = String(app.supervisorEmail || '').toLowerCase().trim();
+		return Boolean(supEmail && allowedSupervisorEmails.has(supEmail));
+	});
+
+	return { success: true, data: visible.map(mapApplicationDto) };
 }
 
 export async function getMyApplications(
@@ -2002,7 +2052,7 @@ export async function checkTeamLeaveClashes(
 	endDate: string,
 	excludeAppId?: string
 ): Promise<EngineResult> {
-	if (!startDate || !endDate) return { success: true, data: [] };
+	if (!startDate || !endDate) return { success: true, data: { clashes: [], clashCount: 0 } };
 
 	const conditions = [
 		sql`LOWER(${leaveApplications.department}) = LOWER(${department})`,
@@ -2020,19 +2070,24 @@ export async function checkTeamLeaveClashes(
 		.where(and(...conditions))
 		.orderBy(asc(leaveApplications.startDate));
 
+	const clashes = rows.map((r) => ({
+		id: r.appId,
+		name: r.name,
+		email: r.email,
+		department: r.department,
+		leaveType: r.leaveType,
+		startDate: formatLocalDate(r.startDate),
+		endDate: formatLocalDate(r.endDate),
+		duration: Number(r.duration),
+		status: r.status
+	}));
+
 	return {
 		success: true,
-		data: rows.map((r) => ({
-			id: r.appId,
-			name: r.name,
-			email: r.email,
-			department: r.department,
-			leaveType: r.leaveType,
-			startDate: formatLocalDate(r.startDate),
-			endDate: formatLocalDate(r.endDate),
-			duration: Number(r.duration),
-			status: r.status
-		}))
+		data: {
+			clashes,
+			clashCount: clashes.length
+		}
 	};
 }
 
@@ -2057,6 +2112,8 @@ export async function getMyHandoverRequests(user: SessionUser): Promise<EngineRe
 		data: rows.map((r) => ({
 			id: r.appId,
 			applicationId: r.appId,
+			name: r.name,
+			email: r.email,
 			applicantName: r.name,
 			applicantEmail: r.email,
 			department: r.department,
@@ -2187,7 +2244,11 @@ export async function toggleHandoverTask(
 			.set({ handoverTasksJson: tasks })
 			.where(eq(leaveApplications.id, app.id));
 
-		return { success: true, data: { taskId, completed: target.completed, tasks }, message: 'Task status updated' };
+		return {
+			success: true,
+			data: { taskId, completed: target.completed, tasks, handoverTasks: tasks },
+			message: 'Task status updated'
+		};
 	});
 }
 
@@ -2991,9 +3052,11 @@ export async function deleteGazettedHoliday(actor: SessionUser, holidayId: strin
 	if (!isAdminOrHR(actor)) {
 		return { success: false, error: 'Only HR or System Administrators can delete public holidays' };
 	}
-	const [res] = await db
-		.delete(gazettedHolidays)
-		.where(or(eq(gazettedHolidays.holidayId, holidayId), eq(gazettedHolidays.holidayDate, holidayId)));
+	const isIsoDate = /^\d{4}-\d{2}-\d{2}$/.test(holidayId);
+	const whereClause = isIsoDate
+		? or(eq(gazettedHolidays.holidayId, holidayId), eq(gazettedHolidays.holidayDate, holidayId))
+		: eq(gazettedHolidays.holidayId, holidayId);
+	const [res] = await db.delete(gazettedHolidays).where(whereClause);
 	if (res.affectedRows === 0) {
 		return { success: false, error: 'Holiday not found' };
 	}
@@ -3065,10 +3128,11 @@ export async function recalibrateOverlappingLeaves(
 			tx
 		);
 
+		const affectedCount = affected.length;
 		return {
 			success: true,
-			data: { affectedCount: affected.length, totalDaysRefunded, affected },
-			message: `Recalibrated ${affected.length} application(s), refunding ${totalDaysRefunded} day(s)`
+			data: { affectedCount, updatedCount: affectedCount, totalDaysRefunded, affected },
+			message: `Recalibrated ${affectedCount} application(s), refunding ${totalDaysRefunded} day(s)`
 		};
 	});
 }
@@ -3108,11 +3172,18 @@ export async function saveBlackoutPeriod(
 		return { success: false, error: 'Name, startDate, and endDate are required' };
 	}
 
+	const startStr = formatLocalDate(payload.startDate);
+	const endStr = formatLocalDate(payload.endDate);
+	if (!startStr || !endStr) {
+		return { success: false, error: 'Valid startDate and endDate (YYYY-MM-DD) are required' };
+	}
+	if (endStr < startStr) {
+		return { success: false, error: 'End date must be on or after start date' };
+	}
+
 	const periodId = payload.id || `BLK-${Date.now()}`;
 	const severity = payload.severity === 'strict' ? 'strict' : 'warning';
 	const minStaff = Number(payload.minimumStaffing || 2);
-	const startStr = formatLocalDate(payload.startDate);
-	const endStr = formatLocalDate(payload.endDate);
 
 	await db
 		.insert(blackoutPeriods)

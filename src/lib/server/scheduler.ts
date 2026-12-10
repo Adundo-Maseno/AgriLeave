@@ -87,9 +87,11 @@ export async function runDailyAutomation(options?: {
 		}
 
 		// 3. Automatic Daily Heartbeat (expires Easter Brought-Forward balances & logs today's absence digest once/day)
+		let heartbeatSucceeded = false;
 		if (!heartbeatAlreadyRanToday && cfg.auto_easter_expiry !== 'false') {
 			const hbRes = await triggerDailyHeartbeat(actorEmail);
 			const hbData = hbRes.data as { expiredBfwUpdated?: number; awayTodayCount?: number } | undefined;
+			heartbeatSucceeded = Boolean(hbRes.success);
 			result.dailyHeartbeat = {
 				ran: hbRes.success,
 				message: hbRes.message || hbRes.error,
@@ -98,8 +100,8 @@ export async function runDailyAutomation(options?: {
 			};
 		}
 
-		// Record successful completion date when heartbeat ran
-		if (!heartbeatAlreadyRanToday) {
+		// Record successful completion date when heartbeat succeeded
+		if (!heartbeatAlreadyRanToday && heartbeatSucceeded) {
 			await db
 				.insert(systemConfig)
 				.values({

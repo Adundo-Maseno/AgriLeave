@@ -53,53 +53,68 @@
 		if (submitting || checking || uploadingFile) return false;
 		if (!startDate) return false;
 		if (leaveMode === 'Daily' && !endDate) return false;
-		if (leaveMode === 'Hourly' && (!hours || hours <= 0 || hours > 8)) return false;
+		if (leaveMode === 'Hourly' && (!hours || hours < 1 || hours > 8)) return false;
 		if (reason.trim().length < 10) return false;
 		if (preview && !preview.hasSufficientBalance) return false;
 		return true;
 	});
 
-	let checkTimer: ReturnType<typeof setTimeout> | null = null;
+	let previewSeq = 0;
 
-	function schedulePreview() {
-		if (checkTimer) clearTimeout(checkTimer);
-		const effectiveEnd = leaveMode === 'Hourly' ? startDate : endDate;
-		if (!startDate || !effectiveEnd) {
-			preview = null;
-			previewError = '';
-			return;
+	async function runPreview(
+		seq: number,
+		params: {
+			leaveType: string;
+			leaveMode: 'Daily' | 'Hourly';
+			startDate: string;
+			endDate: string;
+			hours: number | null;
 		}
-		checkTimer = setTimeout(runPreview, 250);
-	}
-
-	async function runPreview() {
-		const effectiveEnd = leaveMode === 'Hourly' ? startDate : endDate;
-		if (!startDate || !effectiveEnd) return;
+	) {
 		checking = true;
 		previewError = '';
 		try {
-			preview = await api.checkBalance({
-				leaveType,
-				leaveMode,
-				startDate,
-				endDate: effectiveEnd,
-				hours: leaveMode === 'Hourly' ? hours : null
-			});
+			const result = await api.checkBalance(params);
+			if (seq !== previewSeq) return;
+			preview = result;
 		} catch (err) {
+			if (seq !== previewSeq) return;
 			preview = null;
 			previewError = err instanceof ApiError ? err.message : 'Could not calculate leave preview.';
 		} finally {
-			checking = false;
+			if (seq === previewSeq) {
+				checking = false;
+			}
 		}
 	}
 
 	$effect(() => {
-		void leaveType;
-		void leaveMode;
-		void startDate;
-		void endDate;
-		void hours;
-		schedulePreview();
+		const currentLeaveType = leaveType;
+		const currentLeaveMode = leaveMode;
+		const currentStartDate = startDate;
+		const currentEndDate = endDate;
+		const currentHours = hours;
+		const effectiveEnd = currentLeaveMode === 'Hourly' ? currentStartDate : currentEndDate;
+
+		const seq = ++previewSeq;
+		if (!currentStartDate || !effectiveEnd) {
+			preview = null;
+			previewError = '';
+			checking = false;
+			return;
+		}
+
+		const timer = setTimeout(() => {
+			runPreview(seq, {
+				leaveType: currentLeaveType,
+				leaveMode: currentLeaveMode,
+				startDate: currentStartDate,
+				endDate: effectiveEnd,
+				hours: currentLeaveMode === 'Hourly' ? currentHours : null
+			});
+		}, 250);
+
+		return () => clearTimeout(timer);
 	});
 
 	function addTask() {
@@ -307,7 +322,7 @@
 							<input
 								id="hourly-hours"
 								type="number"
-								min="0.5"
+								min="1"
 								max="8"
 								step="0.5"
 								bind:value={hours}

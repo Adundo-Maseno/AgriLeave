@@ -106,7 +106,11 @@
 	const filteredApplications = $derived.by(() => {
 		const q = searchQuery.trim().toLowerCase();
 		return yearApplications.filter((app) => {
-			if (appStatusFilter !== 'all' && app.status !== appStatusFilter) return false;
+			if (appStatusFilter === 'Pending HR Approval') {
+				if (!(app.status === 'Pending' && app.approvalStage === 'pending_hr')) return false;
+			} else if (appStatusFilter !== 'all' && app.status !== appStatusFilter) {
+				return false;
+			}
 			if (q) {
 				const haystack = `${app.id} ${app.name} ${app.email} ${app.department} ${app.leaveType} ${app.status}`.toLowerCase();
 				if (!haystack.includes(q)) return false;

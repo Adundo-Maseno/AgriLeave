@@ -1,5 +1,5 @@
 import type { RequestHandler } from './$types';
-import { fail, fromEngineResult, readJsonBody, requireSupervisor } from '$lib/server/http';
+import { fail, fromEngineResult, readJsonBody, requireUser } from '$lib/server/http';
 import { processApplicationDecision } from '$lib/server/leave-engine';
 
 function normalizeDecision(val?: string): 'approve' | 'decline' | null {
@@ -10,7 +10,7 @@ function normalizeDecision(val?: string): 'approve' | 'decline' | null {
 }
 
 export const POST: RequestHandler = async (event) => {
-	const auth = requireSupervisor(event);
+	const auth = requireUser(event);
 	if (auth.response) return auth.response;
 
 	const body = await readJsonBody<{ decision?: string; comment?: string }>(event.request);

@@ -1,5 +1,5 @@
 import type { RequestHandler } from './$types';
-import { changeUserPassword } from '$lib/server/auth';
+import { changeUserPassword, createSession, setSessionCookie } from '$lib/server/auth';
 import { fail, ok, readJsonBody, requireUser } from '$lib/server/http';
 
 export const POST: RequestHandler = async (event) => {
@@ -17,6 +17,9 @@ export const POST: RequestHandler = async (event) => {
 	if (!res.success) {
 		return fail(res.error || 'Failed to change password', 400);
 	}
+
+	const sessionToken = await createSession(auth.user.id);
+	setSessionCookie(event.cookies, sessionToken);
 
 	return ok({ ok: true });
 };

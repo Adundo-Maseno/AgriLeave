@@ -15,7 +15,7 @@
 	const isSupervisorOrAbove = $derived(
 		['supervisor', 'hr', 'admin'].includes((user?.role || '').toLowerCase())
 	);
-	const isAdminOrHR = $derived(['hr', 'admin'].includes((user?.role || '').toLowerCase()));
+	const isAdmin = $derived((user?.role || '').toLowerCase() === 'admin');
 	const pendingApprovalsCount = $derived(appState.bootstrap?.dashboard?.pendingApprovalsCount ?? 0);
 	const config = $derived(appState.bootstrap?.dashboard?.config ?? {});
 	const showCompensation = $derived(config.feature_compensation_leave !== 'false');
@@ -402,26 +402,6 @@
 				</button>
 			</header>
 
-	{#if loadError}
-		<div
-			role="alert"
-			class="bg-rose-50/90 border border-rose-200/80 rounded-2xl p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-xs"
-		>
-			<div class="flex items-center gap-3 text-rose-800 text-sm">
-				<i class="fa-solid fa-circle-exclamation shrink-0" aria-hidden="true"></i>
-				<span>{loadError}</span>
-			</div>
-			<button
-				type="button"
-				onclick={loadDashboard}
-				class="min-h-[44px] px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold transition-colors cursor-pointer shrink-0 inline-flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 focus-visible:ring-offset-2"
-			>
-				<i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
-				<span>Retry</span>
-			</button>
-		</div>
-	{/if}
-
 			{#if loading && recentApplications.length === 0}
 				<div role="status" aria-live="polite" class="p-8 text-center text-sm text-slate-600">
 					<i class="fa-solid fa-circle-notch fa-spin mr-2 text-emerald-700" aria-hidden="true"></i>Loading applications...
@@ -483,33 +463,13 @@
 					</span>
 				</header>
 
-	{#if loadError}
-		<div
-			role="alert"
-			class="bg-rose-50/90 border border-rose-200/80 rounded-2xl p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-xs"
-		>
-			<div class="flex items-center gap-3 text-rose-800 text-sm">
-				<i class="fa-solid fa-circle-exclamation shrink-0" aria-hidden="true"></i>
-				<span>{loadError}</span>
-			</div>
-			<button
-				type="button"
-				onclick={loadDashboard}
-				class="min-h-[44px] px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold transition-colors cursor-pointer shrink-0 inline-flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 focus-visible:ring-offset-2"
-			>
-				<i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
-				<span>Retry</span>
-			</button>
-		</div>
-	{/if}
-
 				<div class="divide-y divide-slate-100 max-h-72 overflow-y-auto">
 					{#if absenceDigest.length === 0}
 						<div class="p-6 text-center text-xs text-slate-600">
 							Everyone is in today — no approved staff absences.
 						</div>
 					{:else}
-						{#each absenceDigest as away (away.email)}
+						{#each absenceDigest as away, idx (`${away.email}-${away.startDate}-${idx}`)}
 							<article class="px-5 py-3.5 space-y-1 hover:bg-slate-50/60 transition-colors duration-150">
 								<div class="flex items-start justify-between gap-2">
 									<p class="text-sm font-semibold text-slate-900 truncate">
@@ -544,7 +504,7 @@
 						<p class="text-[11px] text-emerald-200">Auto-excluded from leave days</p>
 					</div>
 				</div>
-				{#if isAdminOrHR}
+				{#if isAdmin}
 					<button
 						type="button"
 						onclick={() => setActiveView('admin')}
@@ -554,26 +514,6 @@
 					</button>
 				{/if}
 			</header>
-
-	{#if loadError}
-		<div
-			role="alert"
-			class="bg-rose-50/90 border border-rose-200/80 rounded-2xl p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-xs"
-		>
-			<div class="flex items-center gap-3 text-rose-800 text-sm">
-				<i class="fa-solid fa-circle-exclamation shrink-0" aria-hidden="true"></i>
-				<span>{loadError}</span>
-			</div>
-			<button
-				type="button"
-				onclick={loadDashboard}
-				class="min-h-[44px] px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold transition-colors cursor-pointer shrink-0 inline-flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 focus-visible:ring-offset-2"
-			>
-				<i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
-				<span>Retry</span>
-			</button>
-		</div>
-	{/if}
 
 			<div class="divide-y divide-slate-100 flex-1 overflow-y-auto max-h-96">
 				{#if upcomingHolidays.length === 0}

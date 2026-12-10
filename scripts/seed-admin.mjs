@@ -42,7 +42,7 @@ async function main() {
 	try {
 		const passwordHash = await bcrypt.hash(password, 10);
 		const now = new Date();
-		const nextAccrual = `${now.getFullYear()}-${String(now.getMonth() + 2 > 12 ? 1 : now.getMonth() + 2).padStart(2, '0')}-01`;
+		const nextAccrual = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
 		const sickReset = `${now.getFullYear() + 1}-01-01`;
 
 		await conn.execute(

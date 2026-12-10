@@ -168,7 +168,7 @@
 	}
 
 	async function runRollover() {
-		if (!confirm(`Execute Year-End Rollover into ${rolloverYear}? This will carry forward up to 5 annual days (expiring at Easter) and record deficit carryovers.`)) return;
+		if (!confirm(`Execute Year-End Rollover into ${rolloverYear}? This will carry forward up to 21 annual days (expiring at Easter) and record deficit carryovers.`)) return;
 		runningRollover = true;
 		try {
 			const res = await api.triggerYearEndRollover(rolloverYear);
@@ -352,15 +352,18 @@
 			notifyError('Config key name is required.');
 			return;
 		}
+		const prevConfig = { ...config };
 		const updated = { ...config, [key]: newConfigValue };
 		config = updated;
 		savingConfig = true;
 		try {
 			await api.saveSystemConfig(updated);
+			await refreshBootstrap();
 			notifySuccess(`Added configuration key "${key}".`);
 			newConfigKey = '';
 			newConfigValue = '';
 		} catch (err) {
+			config = prevConfig;
 			notifyError(err instanceof ApiError ? err.message : 'Failed to add configuration key.');
 		} finally {
 			savingConfig = false;
@@ -493,7 +496,7 @@
 						</h2>
 					</div>
 					<p class="text-xs text-slate-600 leading-relaxed text-pretty">
-						Rolls over up to 5 unused annual days into Brought Forward (expiring on Easter Sunday), preserves TOIL, and resets annual pools for the target year.
+						Rolls over up to 21 unused annual days into Brought Forward (expiring on Easter Sunday), preserves TOIL, and resets annual pools for the target year.
 					</p>
 				</div>
 				<div class="flex items-center gap-3">

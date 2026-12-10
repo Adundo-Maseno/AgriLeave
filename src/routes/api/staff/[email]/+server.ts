@@ -20,15 +20,13 @@ export const PATCH: RequestHandler = async (event) => {
 		if (requestedRole && normalizeRole(requestedRole) === 'admin') {
 			return fail('Only Admin can assign the admin role', 403);
 		}
-		if (requestedRole !== undefined) {
-			const existing = await db
-				.select({ role: staff.role })
-				.from(staff)
-				.where(sql`LOWER(${staff.email}) = ${targetEmail.trim().toLowerCase()}`)
-				.limit(1);
-			if (existing[0] && normalizeRole(existing[0].role) === 'admin') {
-				return fail('Only Admin can modify an admin account role', 403);
-			}
+		const existing = await db
+			.select({ role: staff.role })
+			.from(staff)
+			.where(sql`LOWER(${staff.email}) = ${targetEmail.trim().toLowerCase()}`)
+			.limit(1);
+		if (existing[0] && normalizeRole(existing[0].role) === 'admin') {
+			return fail('Only Admin can modify an admin account', 403);
 		}
 	}
 
