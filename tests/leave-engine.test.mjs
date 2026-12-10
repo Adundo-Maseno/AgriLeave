@@ -1577,4 +1577,35 @@ describe('Leave Engine: 4-tier waterfall, approvals, amend, cancel, accrual, rol
 		assert.equal(calls.length, 1);
 		assert.ok(calls[0].url.includes('gemini-2.5-flash:generateContent'));
 	});
+
+	test('processMonthlyAccrual skips staff whose lastAccrualDate is already in the current month even if nextAccrualDate is null', async () => {
+		const now = new Date();
+		const firstOfMonth = formatLocalDate(new Date(now.getFullYear(), now.getMonth(), 1));
+		const prevMonth = formatLocalDate(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+
+		const alreadyRun = seedStaff({
+			id: 211,
+			email: 'already@agri-experience.com',
+			lastAccrualDate: firstOfMonth,
+			nextAccrualDate: null,
+			accruedYearToDate: '5.250'
+		});
+		const dueNullNext = seedStaff({
+			id: 212,
+			email: 'duenull@agri-experience.com',
+			lastAccrualDate: prevMonth,
+			nextAccrualDate: null,
+			accruedYearToDate: '3.500'
+		});
+
+		const res = await processMonthlyAccrual('system-scheduler');
+		assert.equal(res.success, true);
+		assert.equal(res.data.processedCount, 1);
+
+		const s1 = store.staff.find((s) => s.id === alreadyRun.id);
+		const s2 = store.staff.find((s) => s.id === dueNullNext.id);
+		assert.equal(Number(s1.accruedYearToDate), 5.25);
+		assert.equal(Number(s2.accruedYearToDate), 5.25);
+		assert.equal(s2.lastAccrualDate, firstOfMonth);
+	});
 });

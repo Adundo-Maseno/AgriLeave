@@ -3174,6 +3174,9 @@ export async function processMonthlyAccrual(actorEmail: string): Promise<EngineR
 		let deficitRecovered = 0;
 
 		for (const staff of staffList) {
+			const lastAccrual = parseLocalDate(staff.lastAccrualDate);
+			if (lastAccrual && lastAccrual >= firstOfCurrentMonth) continue;
+
 			const nextAccrual = parseLocalDate(staff.nextAccrualDate);
 			if (nextAccrual && now < nextAccrual) continue;
 
@@ -3219,12 +3222,14 @@ export async function processMonthlyAccrual(actorEmail: string): Promise<EngineR
 			processedCount++;
 		}
 
-		await insertAuditLog(
-			'MONTHLY_ACCRUAL_PROCESSING',
-			actorEmail,
-			{ processedCount, totalAccrued, deficitRecovered },
-			tx
-		);
+		if (processedCount > 0 || !['system-scheduler', 'cron-job'].includes(actorEmail)) {
+			await insertAuditLog(
+				'MONTHLY_ACCRUAL_PROCESSING',
+				actorEmail,
+				{ processedCount, totalAccrued, deficitRecovered },
+				tx
+			);
+		}
 
 		return {
 			success: true,
