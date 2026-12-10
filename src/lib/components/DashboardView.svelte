@@ -81,7 +81,7 @@
 					onclick={() => setActiveView('team')}
 					class="px-4 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-sm font-semibold transition flex items-center gap-2 cursor-pointer"
 				>
-					<i class="fa-solid fa-users-check"></i>
+					<i class="fa-solid fa-user-check"></i>
 					<span>Team Approvals</span>
 				</button>
 			{/if}

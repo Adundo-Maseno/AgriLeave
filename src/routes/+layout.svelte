@@ -35,7 +35,7 @@
 			{
 				id: 'team',
 				label: 'Team Approvals',
-				icon: 'fa-users-check',
+				icon: 'fa-user-check',
 				badge: appState.bootstrap?.dashboard?.pendingApprovalsCount || 0,
 				visible: isSupervisorOrAbove
 			},

@@ -228,3 +228,47 @@ export async function changeUserPassword(
 
 	return { success: true };
 }
+
+export async function findActiveStaffByEmail(email: string): Promise<SessionUser | null> {
+	const normalizedEmail = (email || '').trim().toLowerCase();
+	if (!normalizedEmail) return null;
+
+	const rows = await db
+		.select({
+			id: staff.id,
+			email: staff.email,
+			name: staff.name,
+			role: staff.role,
+			department: staff.department,
+			supervisorEmail: staff.supervisorEmail,
+			supervisorName: staff.supervisorName,
+			workingHoursPerDay: staff.workingHoursPerDay,
+			eligibleForLeave: staff.eligibleForLeave,
+			active: staff.active,
+			mustChangePassword: staff.mustChangePassword
+		})
+		.from(staff)
+		.where(and(sql`LOWER(${staff.email}) = ${normalizedEmail}`, eq(staff.active, true)))
+		.limit(1);
+
+	const row = rows[0];
+	if (!row) return null;
+
+	return {
+		id: Number(row.id),
+		email: row.email,
+		name: row.name,
+		role: normalizeRole(row.role),
+		department: row.department,
+		supervisorEmail: row.supervisorEmail,
+		supervisorName: row.supervisorName,
+		workingHoursPerDay: Number(row.workingHoursPerDay || 8),
+		eligibleForLeave: Boolean(row.eligibleForLeave),
+		active: Boolean(row.active),
+		mustChangePassword: Boolean(row.mustChangePassword)
+	};
+}
+
+export async function clearMustChangePassword(staffId: number): Promise<void> {
+	await db.update(staff).set({ mustChangePassword: false }).where(eq(staff.id, staffId));
+}

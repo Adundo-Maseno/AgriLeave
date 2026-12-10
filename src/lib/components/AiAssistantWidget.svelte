@@ -52,7 +52,7 @@
 			class="h-13 px-4 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white shadow-xl shadow-emerald-900/25 flex items-center gap-2.5 font-semibold text-sm transition active:scale-95 cursor-pointer"
 			aria-label="Open AgriLeave AI Assistant"
 		>
-			<i class="fa-solid fa-sparkles text-emerald-200"></i>
+			<i class="fa-solid fa-wand-magic-sparkles text-emerald-200"></i>
 			<span class="hidden sm:inline">Leave AI</span>
 		</button>
 	{:else}
@@ -61,7 +61,7 @@
 			<div class="px-4 py-3.5 bg-slate-900 text-white flex items-center justify-between">
 				<div class="flex items-center gap-2.5">
 					<div class="w-8 h-8 rounded-lg bg-emerald-600 flex items-center justify-center">
-						<i class="fa-solid fa-sparkles text-xs"></i>
+						<i class="fa-solid fa-wand-magic-sparkles text-xs"></i>
 					</div>
 					<div>
 						<h3 class="text-sm font-bold leading-tight">AgriLeave AI Assistant</h3>
