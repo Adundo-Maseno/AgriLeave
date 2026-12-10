@@ -70,23 +70,23 @@
 	});
 </script>
 
-<div class="space-y-6 animate-fade-in">
-	<div class="bg-white shade-card-slate rounded-2xl border border-slate-200/80 p-6 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+<section class="space-y-6 animate-fade-in" aria-label="Employee Leave Dashboard">
+	<header class="bg-white shade-card-slate rounded-2xl border border-slate-200/80 p-6 sm:p-7 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
 		<div class="min-w-0">
 			<div class="flex flex-wrap items-center gap-2.5 text-xs font-semibold uppercase tracking-wider text-emerald-700">
 				<span class="inline-flex items-center gap-1.5">
-					<span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
+					<span class="w-1.5 h-1.5 rounded-full bg-emerald-600" aria-hidden="true"></span>
 					<span>{user?.department || 'Agri Experience'}</span>
 				</span>
-				<span class="text-slate-300">•</span>
-				<span class="text-slate-500">{(user?.role || 'staff').toUpperCase()}</span>
-				<span class="text-slate-300 hidden sm:inline">•</span>
-				<span class="text-slate-500 font-medium normal-case tracking-normal tabular-nums hidden sm:inline">{todayFormatted}</span>
+				<span class="text-slate-300" aria-hidden="true">•</span>
+				<span class="text-slate-600">{(user?.role || 'staff').toUpperCase()}</span>
+				<span class="text-slate-300 hidden sm:inline" aria-hidden="true">•</span>
+				<span class="text-slate-600 font-medium normal-case tracking-normal tabular-nums hidden sm:inline">{todayFormatted}</span>
 			</div>
-			<h1 class="text-2xl font-bold text-slate-900 mt-1.5 [text-wrap:balance]">
+			<h1 class="font-display text-2xl sm:text-3xl font-bold text-slate-900 mt-2 tracking-tight">
 				Welcome back, {user?.name || 'Team Member'}
 			</h1>
-			<p class="text-sm text-slate-500 mt-1 [text-wrap:pretty]">
+			<p class="text-sm text-slate-600 mt-1.5 max-w-2xl">
 				Overview of your statutory leave entitlements, upcoming Kenya gazetted holidays, and recent requests.
 			</p>
 		</div>
@@ -95,26 +95,26 @@
 			<button
 				type="button"
 				onclick={() => setActiveView('apply')}
-				class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-sm font-semibold shadow-xs transition-[background-color,transform,box-shadow] duration-150 ease-out flex items-center gap-2 cursor-pointer"
+				class="min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:scale-[0.98] text-white text-sm font-semibold shadow-xs transition-[background-color,transform,box-shadow] duration-150 ease-out inline-flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
 			>
-				<i class="fa-solid fa-calendar-plus text-xs"></i>
+				<i class="fa-solid fa-calendar-plus text-xs" aria-hidden="true"></i>
 				<span>Apply for Leave</span>
 			</button>
 			<button
 				type="button"
 				onclick={() => setActiveView('handover')}
-				class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 active:scale-[0.98] text-slate-700 border border-slate-200/80 text-sm font-semibold transition-[background-color,border-color,transform] duration-150 ease-out flex items-center gap-2 cursor-pointer"
+				class="min-h-[44px] px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 active:scale-[0.98] text-slate-700 border border-slate-200/80 text-sm font-semibold transition-[background-color,border-color,transform] duration-150 ease-out inline-flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
 			>
-				<i class="fa-solid fa-handshake text-xs text-slate-500"></i>
+				<i class="fa-solid fa-handshake text-xs text-slate-600" aria-hidden="true"></i>
 				<span>Handover &amp; TOIL</span>
 			</button>
 			{#if isSupervisorOrAbove}
 				<button
 					type="button"
 					onclick={() => setActiveView('team')}
-					class="px-4 py-2.5 rounded-xl bg-sky-50/80 hover:bg-sky-100/80 active:scale-[0.98] text-[#0b5f9e] border border-sky-200/80 text-sm font-semibold transition-[background-color,border-color,transform] duration-150 ease-out flex items-center gap-2 cursor-pointer"
+					class="min-h-[44px] px-4 py-2.5 rounded-xl bg-sky-50/80 hover:bg-sky-100/80 active:scale-[0.98] text-[#0b5f9e] border border-sky-200/80 text-sm font-semibold transition-[background-color,border-color,transform] duration-150 ease-out inline-flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b5f9e] focus-visible:ring-offset-2"
 				>
-					<i class="fa-solid fa-user-check text-xs"></i>
+					<i class="fa-solid fa-user-check text-xs" aria-hidden="true"></i>
 					<span>Team Approvals</span>
 					{#if pendingApprovalsCount > 0}
 						<span class="px-1.5 py-0.5 rounded-md bg-[#0b5f9e] text-white text-[11px] font-bold tabular-nums leading-none">
@@ -124,22 +124,22 @@
 				</button>
 			{/if}
 		</div>
-	</div>
+	</header>
 
 	{#if isSupervisorOrAbove && pendingApprovalsCount > 0}
-		<div
+		<aside
 			class="bg-white shade-card-amber border border-amber-200/80 rounded-2xl p-4 sm:px-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5"
 			role="alert"
 		>
 			<div class="flex items-center gap-3.5">
-				<span class="w-10 h-10 rounded-xl bg-amber-100/80 border border-amber-200/80 text-amber-800 flex items-center justify-center shrink-0">
-					<i class="fa-solid fa-bell text-sm"></i>
+				<span class="w-9 h-9 rounded-full bg-transparent ring-1 ring-amber-300/80 text-amber-800 flex items-center justify-center shrink-0">
+					<i class="fa-solid fa-bell text-sm" aria-hidden="true"></i>
 				</span>
 				<div>
 					<p class="text-sm font-bold text-amber-950 tabular-nums">
 						{pendingApprovalsCount} Pending {pendingApprovalsCount === 1 ? 'Approval' : 'Approvals'} Requiring Action
 					</p>
-					<p class="text-xs text-amber-800/90 [text-wrap:pretty]">
+					<p class="text-xs text-amber-900">
 						Team leave {pendingApprovalsCount === 1 ? 'request is' : 'requests are'} waiting for your review.
 					</p>
 				</div>
@@ -147,213 +147,228 @@
 			<button
 				type="button"
 				onclick={() => setActiveView('team')}
-				class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 active:scale-[0.98] text-white text-xs font-semibold shadow-xs transition-[background-color,transform] duration-150 ease-out flex items-center gap-2 shrink-0 cursor-pointer"
+				class="min-h-[44px] px-4 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 active:scale-[0.98] text-white text-xs font-semibold shadow-xs transition-[background-color,transform] duration-150 ease-out inline-flex items-center gap-2 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 focus-visible:ring-offset-2"
 			>
-				<i class="fa-solid fa-user-check"></i>
+				<i class="fa-solid fa-user-check" aria-hidden="true"></i>
 				<span>Review Team Approvals</span>
-				<i class="fa-solid fa-arrow-right text-[11px]"></i>
+				<i class="fa-solid fa-arrow-right text-[11px]" aria-hidden="true"></i>
 			</button>
-		</div>
+		</aside>
 	{/if}
 
 	{#if balances}
-		<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+		<section aria-label="Leave Balances" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
 			<!-- Annual Leave -->
-			<div class="bg-white shade-card-emerald rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between">
+			<article class="bg-white shade-card-emerald rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between">
 				<div>
-					<div class="flex items-center justify-between">
-						<span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Annual Leave</span>
-						<span class="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-200/70 text-emerald-700 flex items-center justify-center">
-							<i class="fa-solid fa-umbrella-beach text-xs"></i>
+					<div class="flex items-center justify-between gap-2">
+						<span class="text-xs font-semibold uppercase tracking-wider text-slate-600">Annual Leave</span>
+						<span class="w-8 h-8 rounded-full bg-transparent ring-1 ring-emerald-600/20 text-emerald-700 flex items-center justify-center shrink-0">
+							<i class="fa-solid fa-umbrella-beach text-xs" aria-hidden="true"></i>
 						</span>
 					</div>
 					<div class="mt-3 flex items-baseline gap-1.5">
 						<span class="text-3xl font-extrabold text-slate-900 tabular-nums tracking-tight">
 							{formatDays(balances.annual.available)}
 						</span>
-						<span class="text-xs font-medium text-slate-500">days</span>
+						<span class="text-xs font-medium text-slate-600">days</span>
 					</div>
 				</div>
-				<div class="mt-3 space-y-1.5">
-					<div class="w-full h-1.5 rounded-full bg-emerald-100/80 overflow-hidden">
+				<div class="mt-3.5 space-y-1.5">
+					<div
+						class="w-full h-1.5 rounded-full bg-emerald-100/90 overflow-hidden"
+						role="progressbar"
+						aria-label="Annual leave utilization"
+						aria-valuenow={annualUtilizationPct(balances)}
+						aria-valuemin={0}
+						aria-valuemax={100}
+					>
 						<div
 							class="h-full rounded-full bg-emerald-600 transition-[width] duration-300 ease-out"
 							style="width: {annualUtilizationPct(balances)}%"
 						></div>
 					</div>
-					<p class="text-xs text-slate-500 tabular-nums">
-						Accrued: <strong class="text-slate-700">{formatDays(balances.annual.accrued)}</strong> • Used:
-						<strong class="text-slate-700">{formatDays(balances.annual.used)}</strong>
+					<p class="text-xs text-slate-600 tabular-nums">
+						Accrued: <strong class="text-slate-800">{formatDays(balances.annual.accrued)}</strong> • Used:
+						<strong class="text-slate-800">{formatDays(balances.annual.used)}</strong>
 					</p>
 				</div>
-			</div>
+			</article>
 
 			<!-- Brought Forward -->
-			<div class="bg-white shade-card-blue rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between">
+			<article class="bg-white shade-card-blue rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between">
 				<div>
-					<div class="flex items-center justify-between">
-						<span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Brought Forward</span>
-						<span class="w-8 h-8 rounded-lg bg-sky-50 border border-sky-200/70 text-[#0b5f9e] flex items-center justify-center">
-							<i class="fa-solid fa-forward text-xs"></i>
+					<div class="flex items-center justify-between gap-2">
+						<span class="text-xs font-semibold uppercase tracking-wider text-slate-600">Brought Forward</span>
+						<span class="w-8 h-8 rounded-full bg-transparent ring-1 ring-[#0b5f9e]/20 text-[#0b5f9e] flex items-center justify-center shrink-0">
+							<i class="fa-solid fa-forward text-xs" aria-hidden="true"></i>
 						</span>
 					</div>
 					<div class="mt-3 flex items-baseline gap-1.5">
 						<span class="text-3xl font-extrabold text-slate-900 tabular-nums tracking-tight">
 							{formatDays(balances.broughtForward.available)}
 						</span>
-						<span class="text-xs font-medium text-slate-500">days</span>
+						<span class="text-xs font-medium text-slate-600">days</span>
 					</div>
 				</div>
-				<p class="text-xs text-slate-500 mt-3 tabular-nums">
+				<p class="text-xs text-slate-600 mt-3.5 tabular-nums">
 					{#if balances.broughtForward.isExpired}
-						<span class="text-rose-600 font-medium">Expired at Easter</span>
+						<span class="text-rose-700 font-semibold">Expired at Easter</span>
 					{:else if balances.broughtForward.expiryDate}
-						Expires: <strong class="text-slate-700">{formatDate(balances.broughtForward.expiryDate)}</strong>
+						Expires: <strong class="text-slate-800">{formatDate(balances.broughtForward.expiryDate)}</strong>
 					{:else}
 						Easter rollover pool
 					{/if}
 				</p>
-			</div>
+			</article>
 
 			<!-- Compensation / TOIL -->
-			<div class="bg-white shade-card-slate rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between">
+			<article class="bg-white shade-card-slate rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between">
 				<div>
-					<div class="flex items-center justify-between">
-						<span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Compensation (TOIL)</span>
-						<span class="w-8 h-8 rounded-lg bg-slate-100 border border-slate-200/80 text-slate-700 flex items-center justify-center">
-							<i class="fa-solid fa-clock-rotate-left text-xs"></i>
+					<div class="flex items-center justify-between gap-2">
+						<span class="text-xs font-semibold uppercase tracking-wider text-slate-600">Compensation (TOIL)</span>
+						<span class="w-8 h-8 rounded-full bg-transparent ring-1 ring-slate-900/15 text-slate-700 flex items-center justify-center shrink-0">
+							<i class="fa-solid fa-clock-rotate-left text-xs" aria-hidden="true"></i>
 						</span>
 					</div>
 					<div class="mt-3 flex items-baseline gap-1.5">
 						<span class="text-3xl font-extrabold text-slate-900 tabular-nums tracking-tight">
 							{formatDays(balances.compensation.balance)}
 						</span>
-						<span class="text-xs font-medium text-slate-500">days</span>
+						<span class="text-xs font-medium text-slate-600">days</span>
 					</div>
 				</div>
-				<p class="text-xs text-slate-500 mt-3 tabular-nums">
-					Earned YTD: <strong class="text-slate-700">{formatDays(balances.compensation.earnedYtd)}</strong> • Never expires
+				<p class="text-xs text-slate-600 mt-3.5 tabular-nums">
+					Earned YTD: <strong class="text-slate-800">{formatDays(balances.compensation.earnedYtd)}</strong> • Never expires
 				</p>
-			</div>
+			</article>
 
 			<!-- Sick Leave -->
-			<div class="bg-white shade-card-amber rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between">
+			<article class="bg-white shade-card-amber rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between">
 				<div>
-					<div class="flex items-center justify-between">
-						<span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Sick Leave</span>
-						<span class="w-8 h-8 rounded-lg bg-amber-50 border border-amber-200/70 text-amber-700 flex items-center justify-center">
-							<i class="fa-solid fa-kit-medical text-xs"></i>
+					<div class="flex items-center justify-between gap-2">
+						<span class="text-xs font-semibold uppercase tracking-wider text-slate-600">Sick Leave</span>
+						<span class="w-8 h-8 rounded-full bg-transparent ring-1 ring-amber-600/25 text-amber-700 flex items-center justify-center shrink-0">
+							<i class="fa-solid fa-kit-medical text-xs" aria-hidden="true"></i>
 						</span>
 					</div>
 					<div class="mt-3 flex items-baseline gap-1.5">
 						<span class="text-3xl font-extrabold text-slate-900 tabular-nums tracking-tight">
 							{formatDays(balances.sick.available)}
 						</span>
-						<span class="text-xs font-medium text-slate-500">left</span>
+						<span class="text-xs font-medium text-slate-600">left</span>
 					</div>
 				</div>
-				<div class="mt-3 space-y-1.5">
-					<div class="w-full h-1.5 rounded-full bg-amber-100/80 overflow-hidden">
+				<div class="mt-3.5 space-y-1.5">
+					<div
+						class="w-full h-1.5 rounded-full bg-amber-100/90 overflow-hidden"
+						role="progressbar"
+						aria-label="Sick leave utilization"
+						aria-valuenow={sickUtilizationPct(balances)}
+						aria-valuemin={0}
+						aria-valuemax={100}
+					>
 						<div
-							class="h-full rounded-full bg-amber-500 transition-[width] duration-300 ease-out"
+							class="h-full rounded-full bg-amber-600 transition-[width] duration-300 ease-out"
 							style="width: {sickUtilizationPct(balances)}%"
 						></div>
 					</div>
-					<p class="text-xs text-slate-500 tabular-nums">
-						Used: <strong class="text-slate-700">{formatDays(balances.sick.used)}</strong> / {formatDays(balances.sick.allocation)} days
+					<p class="text-xs text-slate-600 tabular-nums">
+						Used: <strong class="text-slate-800">{formatDays(balances.sick.used)}</strong> / {formatDays(balances.sick.allocation)} days
 					</p>
 				</div>
-			</div>
+			</article>
 
 			<!-- Deficit Card -->
-			<div
+			<article
 				class="bg-white rounded-2xl border p-5 shadow-xs flex flex-col justify-between {balances.annual.deficit > 0
 					? 'shade-card-rose border-rose-200/80'
 					: 'shade-card-emerald border-emerald-200/80'}"
 			>
 				<div>
-					<div class="flex items-center justify-between">
+					<div class="flex items-center justify-between gap-2">
 						<span
 							class="text-xs font-semibold uppercase tracking-wider {balances.annual.deficit > 0
 								? 'text-rose-700'
-								: 'text-emerald-700'}"
+								: 'text-emerald-800'}"
 						>
 							Leave Deficit
 						</span>
 						<span
-							class="w-8 h-8 rounded-lg border flex items-center justify-center {balances.annual.deficit > 0
-								? 'bg-rose-50 border-rose-200/70 text-rose-600'
-								: 'bg-emerald-50 border-emerald-200/70 text-emerald-600'}"
+							class="w-8 h-8 rounded-full bg-transparent ring-1 flex items-center justify-center shrink-0 {balances.annual.deficit > 0
+								? 'ring-rose-600/25 text-rose-700'
+								: 'ring-emerald-600/25 text-emerald-700'}"
 						>
-							<i class="fa-solid {balances.annual.deficit > 0 ? 'fa-triangle-exclamation' : 'fa-circle-check'} text-xs"></i>
+							<i class="fa-solid {balances.annual.deficit > 0 ? 'fa-triangle-exclamation' : 'fa-circle-check'} text-xs" aria-hidden="true"></i>
 						</span>
 					</div>
 					<div class="mt-3 flex items-baseline gap-1.5">
 						<span
 							class="text-3xl font-extrabold tabular-nums tracking-tight {balances.annual.deficit > 0
 								? 'text-rose-700'
-								: 'text-emerald-700'}"
+								: 'text-emerald-800'}"
 						>
 							{formatDays(balances.annual.deficit)}
 						</span>
-						<span class="text-xs font-medium {balances.annual.deficit > 0 ? 'text-rose-600' : 'text-emerald-600'}">
+						<span class="text-xs font-medium {balances.annual.deficit > 0 ? 'text-rose-700' : 'text-emerald-800'}">
 							days
 						</span>
 					</div>
 				</div>
-				<p class="text-xs mt-3 tabular-nums {balances.annual.deficit > 0 ? 'text-rose-700' : 'text-emerald-700'}">
+				<p class="text-xs mt-3.5 tabular-nums {balances.annual.deficit > 0 ? 'text-rose-800' : 'text-emerald-800'}">
 					Borrowing cap: <strong>{formatDays(balances.annual.monthlyRate * 6)}</strong> days
 				</p>
-			</div>
-		</div>
+			</article>
+		</section>
 	{/if}
 
 	<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-		<div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-			<div class="px-6 py-4 shade-card-slate border-b border-slate-200/70 flex items-center justify-between gap-4">
+		<section aria-label="Recent Leave Applications" class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+			<header class="px-6 py-4 shade-card-slate border-b border-slate-200/70 flex items-center justify-between gap-4">
 				<div>
-					<h2 class="text-base font-bold text-slate-900 [text-wrap:balance]">Recent Leave Applications</h2>
-					<p class="text-xs text-slate-500 [text-wrap:pretty]">Your latest requests and approval status</p>
+					<h2 class="text-base font-bold text-slate-900">Recent Leave Applications</h2>
+					<p class="text-xs text-slate-600">Your latest requests and approval status</p>
 				</div>
 				<button
 					type="button"
 					onclick={() => setActiveView('my-applications')}
-					class="text-xs font-semibold text-emerald-700 hover:text-emerald-800 transition-colors duration-150 cursor-pointer shrink-0"
+					class="min-h-[44px] px-3 py-2 -mr-2 rounded-xl text-xs font-semibold text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50/60 transition-colors duration-150 inline-flex items-center gap-1.5 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-1"
 				>
-					View All <i class="fa-solid fa-arrow-right ml-1"></i>
+					<span>View All</span>
+					<i class="fa-solid fa-arrow-right text-[11px]" aria-hidden="true"></i>
 				</button>
-			</div>
+			</header>
 
 			{#if loading && recentApplications.length === 0}
-				<div class="p-8 text-center text-sm text-slate-500">
-					<i class="fa-solid fa-circle-notch fa-spin mr-2 text-emerald-600"></i>Loading applications...
+				<div class="p-8 text-center text-sm text-slate-600">
+					<i class="fa-solid fa-circle-notch fa-spin mr-2 text-emerald-700" aria-hidden="true"></i>Loading applications...
 				</div>
 			{:else if recentApplications.length === 0}
 				<div class="p-10 text-center">
-					<div class="w-12 h-12 rounded-xl bg-slate-100 border border-slate-200/80 text-slate-400 flex items-center justify-center mx-auto mb-3">
-						<i class="fa-solid fa-calendar-day text-lg"></i>
+					<div class="w-12 h-12 rounded-full bg-transparent ring-1 ring-slate-200 text-slate-500 flex items-center justify-center mx-auto mb-3">
+						<i class="fa-solid fa-calendar-day text-lg" aria-hidden="true"></i>
 					</div>
-					<p class="text-sm font-semibold text-slate-700">No leave applications yet</p>
-					<p class="text-xs text-slate-500 mt-1 [text-wrap:pretty]">Click "Apply for Leave" to submit your first request.</p>
+					<p class="text-sm font-semibold text-slate-800">No leave applications yet</p>
+					<p class="text-xs text-slate-600 mt-1">Click "Apply for Leave" to submit your first request.</p>
 				</div>
 			{:else}
 				<div class="divide-y divide-slate-100">
 					{#each recentApplications.slice(0, 6) as app (app.id)}
 						{@const statusLabel = displayStatusLabel(app)}
-						<div class="px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 hover:bg-slate-50/70 transition-colors duration-150">
+						<article class="px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 hover:bg-slate-50/70 transition-colors duration-150">
 							<div class="min-w-0">
 								<div class="flex flex-wrap items-center gap-2">
 									<span class="font-semibold text-sm text-slate-900">{app.leaveType}</span>
-									<span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200/60">
+									<span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200/70">
 										{app.leaveMode}
 									</span>
 								</div>
-								<p class="text-xs text-slate-500 mt-1 tabular-nums">
+								<p class="text-xs text-slate-600 mt-1 tabular-nums">
 									{formatDate(app.startDate)}
 									{#if app.startDate !== app.endDate}
 										→ {formatDate(app.endDate)}
 									{/if}
-									• <strong class="text-slate-700">{formatDays(app.duration)} day(s)</strong>
+									• <strong class="text-slate-800">{formatDays(app.duration)} day(s)</strong>
 								</p>
 							</div>
 							<span
@@ -363,37 +378,37 @@
 							>
 								{statusLabel}
 							</span>
-						</div>
+						</article>
 					{/each}
 				</div>
 			{/if}
-		</div>
+		</section>
 
-		<div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden flex flex-col">
-			<div class="px-6 py-4 border-b border-slate-200/70 flex items-center justify-between bg-[#0d1914] text-white">
-				<div class="flex items-center gap-2.5">
-					<span class="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-400/20 flex items-center justify-center shrink-0">
-						<i class="fa-solid fa-flag text-emerald-400 text-xs"></i>
+		<aside aria-label="Kenya Gazetted Holidays" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden flex flex-col">
+			<header class="px-6 py-4 border-b border-slate-200/70 flex items-center justify-between gap-3 bg-[#0d1914] text-white">
+				<div class="flex items-center gap-3 min-w-0">
+					<span class="w-8 h-8 rounded-full bg-transparent ring-1 ring-emerald-400/35 text-emerald-300 flex items-center justify-center shrink-0">
+						<i class="fa-solid fa-flag text-xs" aria-hidden="true"></i>
 					</span>
-					<div>
-						<h2 class="text-sm font-bold [text-wrap:balance]">Kenya Gazetted Holidays</h2>
-						<p class="text-[11px] text-emerald-200/75">Auto-excluded from leave days</p>
+					<div class="min-w-0">
+						<h2 class="text-sm font-bold truncate">Kenya Gazetted Holidays</h2>
+						<p class="text-[11px] text-emerald-200">Auto-excluded from leave days</p>
 					</div>
 				</div>
 				{#if isAdminOrHR}
 					<button
 						type="button"
 						onclick={() => setActiveView('admin')}
-						class="text-[11px] font-semibold text-emerald-300 hover:text-white transition-colors duration-150 cursor-pointer"
+						class="min-h-[44px] px-2.5 -mr-2 rounded-lg text-xs font-semibold text-emerald-300 hover:text-white hover:bg-white/10 transition-colors duration-150 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
 					>
 						Manage
 					</button>
 				{/if}
-			</div>
+			</header>
 
 			<div class="divide-y divide-slate-100 flex-1 overflow-y-auto max-h-96">
 				{#if upcomingHolidays.length === 0}
-					<div class="p-6 text-center text-xs text-slate-500">
+					<div class="p-6 text-center text-xs text-slate-600">
 						No upcoming gazetted holidays recorded.
 					</div>
 				{:else}
@@ -402,7 +417,7 @@
 							<div class="min-w-0">
 								<p class="text-sm font-semibold text-slate-800 truncate">{holiday.name}</p>
 								{#if holiday.description}
-									<p class="text-[11px] text-slate-500 truncate">{holiday.description}</p>
+									<p class="text-[11px] text-slate-600 truncate">{holiday.description}</p>
 								{/if}
 							</div>
 							<span class="text-xs font-semibold text-emerald-800 bg-emerald-50/80 border border-emerald-200/80 px-2.5 py-1 rounded-lg shrink-0 tabular-nums">
@@ -412,6 +427,6 @@
 					{/each}
 				{/if}
 			</div>
-		</div>
+		</aside>
 	</div>
-</div>
+</section>

@@ -31,6 +31,19 @@
 	--border-hairline-strong: rgba(13, 25, 20, 0.14);
 	--radius-card: 1rem;
 	--radius-inner: 0.75rem;
+
+	/* TWK Fluid Type Scale */
+	--step--1: clamp(0.8333rem, 0.8037rem + 0.1481vw, 0.96rem);
+	--step-0: clamp(1rem, 0.9565rem + 0.2174vw, 1.2rem);
+	--step-1: clamp(1.2rem, 1.137rem + 0.3152vw, 1.5rem);
+	--step-2: clamp(1.44rem, 1.3496rem + 0.4522vw, 1.875rem);
+	--step-3: clamp(1.728rem, 1.5991rem + 0.6443vw, 2.3438rem);
+	--step-4: clamp(2.0736rem, 1.8918rem + 0.909vw, 2.9297rem);
+	--step-5: clamp(2.4883rem, 2.2338rem + 1.2727vw, 3.6621rem);
+	--step-6: clamp(2.986rem, 2.6321rem + 1.7694vw, 4.5776rem);
+
+	/* Easing curves */
+	--ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @layer base {
@@ -54,6 +67,11 @@
 	p,
 	figcaption {
 		text-wrap: pretty;
+	}
+
+	:focus-visible {
+		outline: 2px solid #2f7d32;
+		outline-offset: 2px;
 	}
 }
 
@@ -163,6 +181,11 @@
    Design-Engineering Utilities
    ========================================================================== */
 
+.logo-transparent {
+	background: transparent;
+	outline: none;
+}
+
 .tabular-nums {
 	font-variant-numeric: tabular-nums;
 }
@@ -224,6 +247,17 @@
 
 .animate-slide-up {
 	animation: slideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		scroll-behavior: auto !important;
+	}
 }
 
 /* Custom subtle scrollbars */

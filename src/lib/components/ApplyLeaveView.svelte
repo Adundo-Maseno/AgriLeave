@@ -167,206 +167,220 @@
 	}
 </script>
 
-<div class="max-w-5xl mx-auto space-y-6 animate-fade-in">
-	<div class="bg-white shade-card-slate rounded-2xl border border-slate-200/80 p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+<section class="max-w-5xl mx-auto space-y-6 animate-fade-in" aria-label="Apply for Leave">
+	<header class="bg-white shade-card-slate rounded-2xl border border-slate-200/80 p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
 		<div>
 			<div class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Leave Request</div>
-			<h1 class="text-xl font-bold text-slate-900 mt-0.5 [text-wrap:balance]">Apply for Leave</h1>
-			<p class="text-sm text-slate-500 mt-0.5 [text-wrap:pretty]">
+			<h1 class="font-display text-2xl sm:text-3xl font-bold text-slate-900 mt-1 tracking-tight">Apply for Leave</h1>
+			<p class="text-sm text-slate-600 mt-1">
 				Weekends and Kenya Gazetted Holidays are automatically excluded from your business day count.
 			</p>
 		</div>
 		<button
 			type="button"
 			onclick={() => setActiveView('dashboard')}
-			class="px-3.5 py-2 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 active:scale-[0.98] text-slate-600 text-xs font-semibold transition-[background-color,transform] duration-150 ease-out self-start sm:self-center cursor-pointer"
+			class="min-h-[44px] px-4 py-2 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 active:scale-[0.98] text-slate-700 text-xs font-semibold transition-[background-color,transform] duration-150 ease-out inline-flex items-center gap-1.5 self-start sm:self-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
 		>
-			<i class="fa-solid fa-arrow-left mr-1.5 text-[11px]"></i>Back to Dashboard
+			<i class="fa-solid fa-arrow-left text-[11px]" aria-hidden="true"></i>
+			<span>Back to Dashboard</span>
 		</button>
-	</div>
+	</header>
 
 	<form onsubmit={handleSubmit} class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-		<div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-5">
-			<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-100">
+		<div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-6">
+			<section aria-label="Leave Mode and Dates" class="space-y-5">
+				<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-100">
+					<div>
+						<span class="text-xs font-semibold uppercase tracking-wider text-slate-600">Leave Mode</span>
+						<p class="text-xs text-slate-500 mt-0.5">Choose full business days or partial-day hours</p>
+					</div>
+					<div
+						class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200/70 self-start sm:self-auto"
+						role="group"
+						aria-label="Leave mode selection"
+					>
+						<button
+							type="button"
+							aria-pressed={leaveMode === 'Daily'}
+							onclick={() => (leaveMode = 'Daily')}
+							class="min-h-[44px] px-4 py-2 rounded-lg text-xs font-semibold transition-[background-color,color,box-shadow] duration-150 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 {leaveMode === 'Daily'
+								? 'bg-white text-emerald-700 shadow-2xs'
+								: 'text-slate-600 hover:text-slate-900'}"
+						>
+							Daily
+						</button>
+						<button
+							type="button"
+							aria-pressed={leaveMode === 'Hourly'}
+							onclick={() => (leaveMode = 'Hourly')}
+							class="min-h-[44px] px-4 py-2 rounded-lg text-xs font-semibold transition-[background-color,color,box-shadow] duration-150 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 {leaveMode === 'Hourly'
+								? 'bg-white text-emerald-700 shadow-2xs'
+								: 'text-slate-600 hover:text-slate-900'}"
+						>
+							Hourly
+						</button>
+					</div>
+				</div>
+
 				<div>
-					<span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Leave Mode</span>
-					<p class="text-xs text-slate-400 [text-wrap:pretty]">Choose full business days or partial-day hours</p>
-				</div>
-				<div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200/60 self-start sm:self-auto">
-					<button
-						type="button"
-						onclick={() => (leaveMode = 'Daily')}
-						class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-[background-color,color,box-shadow] duration-150 ease-out cursor-pointer {leaveMode === 'Daily'
-							? 'bg-white text-emerald-700 shadow-2xs'
-							: 'text-slate-600 hover:text-slate-900'}"
-					>
-						Daily
-					</button>
-					<button
-						type="button"
-						onclick={() => (leaveMode = 'Hourly')}
-						class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-[background-color,color,box-shadow] duration-150 ease-out cursor-pointer {leaveMode === 'Hourly'
-							? 'bg-white text-emerald-700 shadow-2xs'
-							: 'text-slate-600 hover:text-slate-900'}"
-					>
-						Hourly
-					</button>
-				</div>
-			</div>
-
-			<div>
-				<label for="leave-type" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
-					Leave Type
-				</label>
-				<select
-					id="leave-type"
-					bind:value={leaveType}
-					class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200/80 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 transition-[border-color,box-shadow] duration-150"
-				>
-					{#each LEAVE_TYPES as type}
-						<option value={type}>{type}</option>
-					{/each}
-				</select>
-			</div>
-
-			{#if leaveMode === 'Daily'}
-				<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-					<div>
-						<label for="start-date" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
-							Start Date
-						</label>
-						<input
-							id="start-date"
-							type="date"
-							bind:value={startDate}
-							required
-							class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200/80 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 transition-[border-color,box-shadow] duration-150"
-						/>
-					</div>
-					<div>
-						<label for="end-date" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
-							End Date
-						</label>
-						<input
-							id="end-date"
-							type="date"
-							bind:value={endDate}
-							min={startDate}
-							required
-							class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200/80 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 transition-[border-color,box-shadow] duration-150"
-						/>
-					</div>
-				</div>
-			{:else}
-				<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-					<div>
-						<label for="hourly-date" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
-							Date
-						</label>
-						<input
-							id="hourly-date"
-							type="date"
-							bind:value={startDate}
-							required
-							class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200/80 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 transition-[border-color,box-shadow] duration-150"
-						/>
-					</div>
-					<div>
-						<label for="hourly-hours" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
-							Hours (1 – 8)
-						</label>
-						<input
-							id="hourly-hours"
-							type="number"
-							min="0.5"
-							max="8"
-							step="0.5"
-							bind:value={hours}
-							required
-							class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200/80 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 transition-[border-color,box-shadow] duration-150"
-						/>
-					</div>
-				</div>
-			{/if}
-
-			<div>
-				<div class="flex items-center justify-between mb-1.5">
-					<label for="leave-reason" class="text-xs font-semibold uppercase tracking-wider text-slate-600">
-						Reason for Leave
+					<label for="leave-type" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+						Leave Type
 					</label>
-					<span class="text-[11px] tabular-nums font-medium {reason.trim().length >= 10 ? 'text-emerald-700' : 'text-slate-400'}">
-						{reason.trim().length}/10 min chars
-					</span>
+					<select
+						id="leave-type"
+						bind:value={leaveType}
+						class="min-h-[42px] w-full px-3.5 py-2.5 rounded-xl border border-slate-200/80 text-sm text-slate-900 bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus-visible:border-emerald-600 transition-[border-color,box-shadow] duration-150"
+					>
+						{#each LEAVE_TYPES as type}
+							<option value={type}>{type}</option>
+						{/each}
+					</select>
 				</div>
-				<textarea
-					id="leave-reason"
-					rows="3"
-					bind:value={reason}
-					required
-					minlength="10"
-					placeholder="Briefly describe your leave request (at least 10 characters)..."
-					class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200/80 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 transition-[border-color,box-shadow] duration-150"
-				></textarea>
-			</div>
 
-			<div class="pt-4 border-t border-slate-100 space-y-2.5">
+				{#if leaveMode === 'Daily'}
+					<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+						<div>
+							<label for="start-date" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+								Start Date
+							</label>
+							<input
+								id="start-date"
+								type="date"
+								bind:value={startDate}
+								required
+								class="min-h-[42px] w-full px-3.5 py-2.5 rounded-xl border border-slate-200/80 text-sm text-slate-900 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus-visible:border-emerald-600 transition-[border-color,box-shadow] duration-150"
+							/>
+						</div>
+						<div>
+							<label for="end-date" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+								End Date
+							</label>
+							<input
+								id="end-date"
+								type="date"
+								bind:value={endDate}
+								min={startDate}
+								required
+								class="min-h-[42px] w-full px-3.5 py-2.5 rounded-xl border border-slate-200/80 text-sm text-slate-900 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus-visible:border-emerald-600 transition-[border-color,box-shadow] duration-150"
+							/>
+						</div>
+					</div>
+				{:else}
+					<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+						<div>
+							<label for="hourly-date" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+								Date
+							</label>
+							<input
+								id="hourly-date"
+								type="date"
+								bind:value={startDate}
+								required
+								class="min-h-[42px] w-full px-3.5 py-2.5 rounded-xl border border-slate-200/80 text-sm text-slate-900 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus-visible:border-emerald-600 transition-[border-color,box-shadow] duration-150"
+							/>
+						</div>
+						<div>
+							<label for="hourly-hours" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+								Hours (1 – 8)
+							</label>
+							<input
+								id="hourly-hours"
+								type="number"
+								min="0.5"
+								max="8"
+								step="0.5"
+								bind:value={hours}
+								required
+								class="min-h-[42px] w-full px-3.5 py-2.5 rounded-xl border border-slate-200/80 text-sm text-slate-900 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus-visible:border-emerald-600 transition-[border-color,box-shadow] duration-150"
+							/>
+						</div>
+					</div>
+				{/if}
+
+				<div>
+					<div class="flex items-center justify-between mb-1.5">
+						<label for="leave-reason" class="text-xs font-semibold uppercase tracking-wider text-slate-600">
+							Reason for Leave
+						</label>
+						<span class="text-[11px] tabular-nums font-medium {reason.trim().length >= 10 ? 'text-emerald-700' : 'text-slate-600'}">
+							{reason.trim().length}/10 min chars
+						</span>
+					</div>
+					<textarea
+						id="leave-reason"
+						rows="3"
+						bind:value={reason}
+						required
+						minlength="10"
+						placeholder="Briefly describe your leave request (at least 10 characters)..."
+						class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200/80 text-sm text-slate-900 placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus-visible:border-emerald-600 transition-[border-color,box-shadow] duration-150"
+					></textarea>
+				</div>
+			</section>
+
+			<section aria-label="Supporting Document" class="pt-5 border-t border-slate-100 space-y-3">
 				<div>
 					<label for="supporting-doc" class="block text-sm font-bold text-slate-900">
 						Supporting Document / Medical Certificate (Optional)
 					</label>
-					<p class="text-xs text-slate-500 [text-wrap:pretty]">
+					<p class="text-xs text-slate-600 mt-0.5">
 						Accepted formats: PDF, JPG, JPEG, PNG (max 5 MB).
 					</p>
 				</div>
 
 				{#if attachmentName}
-					<div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-emerald-50/80 border border-emerald-200/80 text-xs">
-						<div class="flex items-center gap-2 min-w-0">
-							<i class="fa-solid fa-paperclip text-emerald-700 shrink-0"></i>
+					<div class="flex items-center justify-between px-4 py-3 rounded-xl bg-emerald-50/70 border border-emerald-200/80 text-xs">
+						<div class="flex items-center gap-2.5 min-w-0">
+							<span class="w-7 h-7 rounded-full bg-transparent ring-1 ring-emerald-600/25 text-emerald-700 flex items-center justify-center shrink-0">
+								<i class="fa-solid fa-paperclip text-xs" aria-hidden="true"></i>
+							</span>
 							<span class="font-semibold text-emerald-900 truncate">{attachmentName}</span>
 						</div>
 						<button
 							type="button"
 							onclick={clearAttachment}
-							class="text-rose-600 hover:text-rose-700 font-semibold ml-3 shrink-0 transition-colors duration-150 cursor-pointer"
+							class="min-h-[44px] px-3 -mr-1.5 rounded-lg text-rose-700 hover:text-rose-800 hover:bg-rose-50 font-semibold ml-3 shrink-0 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600"
 						>
 							Remove
 						</button>
 					</div>
 				{:else}
-					<div class="flex items-center gap-3 p-3 rounded-xl border border-dashed border-slate-300/90 bg-slate-50/50">
+					<div class="flex flex-col sm:flex-row sm:items-center gap-3 p-4 rounded-xl border border-dashed border-slate-300 bg-slate-50/50 hover:border-emerald-500/60 hover:bg-emerald-50/20 transition-colors duration-150">
+						<span class="w-9 h-9 rounded-full bg-transparent ring-1 ring-emerald-600/20 text-emerald-700 flex items-center justify-center shrink-0">
+							<i class="fa-solid fa-cloud-arrow-up text-sm" aria-hidden="true"></i>
+						</span>
 						<input
 							id="supporting-doc"
 							type="file"
 							accept=".pdf,.jpg,.jpeg,.png"
 							disabled={uploadingFile}
 							onchange={handleFileSelect}
-							class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border file:border-slate-200/80 file:text-xs file:font-semibold file:bg-white file:text-slate-700 hover:file:bg-slate-100 cursor-pointer"
+							class="block w-full text-xs text-slate-700 file:mr-3 file:min-h-[38px] file:py-2 file:px-3.5 file:rounded-lg file:border file:border-slate-200/80 file:text-xs file:font-semibold file:bg-white file:text-slate-700 hover:file:bg-slate-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 rounded-lg"
 						/>
 						{#if uploadingFile}
 							<span class="text-xs text-emerald-700 font-medium shrink-0 flex items-center gap-1.5">
-								<i class="fa-solid fa-circle-notch fa-spin"></i> Uploading...
+								<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Uploading...
 							</span>
 						{/if}
 					</div>
 				{/if}
-			</div>
+			</section>
 
-			<div class="pt-4 border-t border-slate-100 space-y-4">
+			<section aria-label="Handover and Coverage" class="pt-5 border-t border-slate-100 space-y-4">
 				<div>
-					<h3 class="text-sm font-bold text-slate-900 [text-wrap:balance]">Handover &amp; Coverage (Optional)</h3>
-					<p class="text-xs text-slate-500 [text-wrap:pretty]">Nominate a colleague to cover your responsibilities while away.</p>
+					<h2 class="text-sm font-bold text-slate-900">Handover &amp; Coverage (Optional)</h2>
+					<p class="text-xs text-slate-600 mt-0.5">Nominate a colleague to cover your responsibilities while away.</p>
 				</div>
 
 				<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
 					<div>
-						<label for="handover-colleague" class="block text-xs font-semibold text-slate-600 mb-1">
+						<label for="handover-colleague" class="block text-xs font-semibold text-slate-600 mb-1.5">
 							Handover Colleague
 						</label>
 						<select
 							id="handover-colleague"
 							bind:value={handoverEmail}
-							class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200/80 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 transition-[border-color,box-shadow] duration-150"
+							class="min-h-[42px] w-full px-3.5 py-2.5 rounded-xl border border-slate-200/80 text-sm text-slate-900 bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus-visible:border-emerald-600 transition-[border-color,box-shadow] duration-150"
 						>
 							<option value="">None selected</option>
 							{#each colleagues as col (col.email)}
@@ -375,7 +389,7 @@
 						</select>
 					</div>
 					<div>
-						<label for="handover-notes" class="block text-xs font-semibold text-slate-600 mb-1">
+						<label for="handover-notes" class="block text-xs font-semibold text-slate-600 mb-1.5">
 							Handover Notes
 						</label>
 						<input
@@ -383,15 +397,16 @@
 							type="text"
 							bind:value={handoverNotes}
 							placeholder="Key contacts or urgent notes..."
-							class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200/80 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 transition-[border-color,box-shadow] duration-150"
+							class="min-h-[42px] w-full px-3.5 py-2.5 rounded-xl border border-slate-200/80 text-sm text-slate-900 placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus-visible:border-emerald-600 transition-[border-color,box-shadow] duration-150"
 						/>
 					</div>
 				</div>
 
 				<div>
-					<span class="block text-xs font-semibold text-slate-600 mb-1.5">Handover Task Checklist</span>
+					<label for="handover-task-input" class="block text-xs font-semibold text-slate-600 mb-1.5">Handover Task Checklist</label>
 					<div class="flex gap-2">
 						<input
+							id="handover-task-input"
 							type="text"
 							bind:value={newTaskTitle}
 							placeholder="Add a task to hand over..."
@@ -401,92 +416,92 @@
 									addTask();
 								}
 							}}
-							class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200/80 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 transition-[border-color,box-shadow] duration-150"
+							class="min-h-[42px] flex-1 px-3.5 py-2 rounded-xl border border-slate-200/80 text-sm text-slate-900 placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus-visible:border-emerald-600 transition-[border-color,box-shadow] duration-150"
 						/>
 						<button
 							type="button"
 							onclick={addTask}
-							class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-[0.98] text-slate-700 border border-slate-200/80 text-xs font-semibold transition-[background-color,transform] duration-150 cursor-pointer"
+							class="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-[0.98] text-slate-700 border border-slate-200/80 text-xs font-semibold transition-[background-color,transform] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-1"
 						>
 							Add
 						</button>
 					</div>
 					{#if handoverTasks.length > 0}
-						<ul class="mt-2.5 space-y-1.5">
+						<ul class="mt-3 space-y-1.5">
 							{#each handoverTasks as task, idx (task.id)}
-								<li class="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-50/80 border border-slate-200/80 text-xs">
-									<span class="text-slate-700">{task.title}</span>
+								<li class="flex items-center justify-between px-3.5 py-2 rounded-xl bg-slate-50/80 border border-slate-200/80 text-xs">
+									<span class="text-slate-800">{task.title}</span>
 									<button
 										type="button"
 										onclick={() => removeTask(idx)}
-										class="text-rose-500 hover:text-rose-700 p-1 transition-colors duration-150 cursor-pointer"
+										class="min-w-[36px] min-h-[36px] -mr-1.5 rounded-lg text-rose-600 hover:text-rose-800 hover:bg-rose-50 flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600"
 										aria-label="Remove task"
 									>
-										<i class="fa-solid fa-trash-can"></i>
+										<i class="fa-solid fa-trash-can" aria-hidden="true"></i>
 									</button>
 								</li>
 							{/each}
 						</ul>
 					{/if}
 				</div>
-			</div>
+			</section>
 
-			<div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
+			<div class="pt-5 border-t border-slate-100 flex items-center justify-end gap-3">
 				<button
 					type="button"
 					onclick={() => setActiveView('dashboard')}
-					class="px-4 py-2.5 rounded-xl border border-slate-200/80 text-slate-700 text-sm font-semibold hover:bg-slate-50 active:scale-[0.98] transition-[background-color,transform] duration-150 ease-out cursor-pointer"
+					class="min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-200/80 text-slate-700 text-sm font-semibold hover:bg-slate-50 active:scale-[0.98] transition-[background-color,transform] duration-150 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
 				>
 					Cancel
 				</button>
 				<button
 					type="submit"
 					disabled={!canSubmit}
-					class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] disabled:opacity-50 text-white text-sm font-semibold shadow-xs transition-[background-color,transform,opacity,box-shadow] duration-150 ease-out flex items-center gap-2 cursor-pointer"
+					class="min-h-[44px] px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:scale-[0.98] disabled:opacity-50 text-white text-sm font-semibold shadow-xs transition-[background-color,transform,opacity,box-shadow] duration-150 ease-out inline-flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
 				>
 					{#if submitting}
-						<i class="fa-solid fa-circle-notch fa-spin"></i>
+						<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
 						<span>Submitting...</span>
 					{:else}
-						<i class="fa-solid fa-paper-plane text-xs"></i>
+						<i class="fa-solid fa-paper-plane text-xs" aria-hidden="true"></i>
 						<span>Submit Application</span>
 					{/if}
 				</button>
 			</div>
 		</div>
 
-		<div class="lg:sticky lg:top-6 space-y-4">
+		<aside aria-label="Live Deduction Preview" class="lg:sticky lg:top-6 space-y-4">
 			<div class="bg-white shade-card-emerald rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-4">
-				<div class="flex items-center justify-between border-b border-slate-100 pb-3">
-					<h2 class="text-sm font-bold text-slate-900 flex items-center gap-2 [text-wrap:balance]">
-						<span class="w-7 h-7 rounded-lg bg-emerald-50 border border-emerald-200/70 text-emerald-700 flex items-center justify-center">
-							<i class="fa-solid fa-calculator text-xs"></i>
+				<header class="flex items-center justify-between border-b border-slate-200/70 pb-3">
+					<h2 class="text-sm font-bold text-slate-900 flex items-center gap-2.5">
+						<span class="w-7 h-7 rounded-full bg-transparent ring-1 ring-emerald-600/20 text-emerald-700 flex items-center justify-center shrink-0">
+							<i class="fa-solid fa-calculator text-xs" aria-hidden="true"></i>
 						</span>
 						<span>Live Deduction Preview</span>
 					</h2>
 					{#if preview}
-						<span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-700">{leaveMode}</span>
+						<span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-800">{leaveMode}</span>
 					{/if}
-				</div>
+				</header>
 
 				{#if checking}
-					<div class="py-6 text-center text-xs text-slate-500">
-						<i class="fa-solid fa-circle-notch fa-spin mr-1.5 text-emerald-600"></i>Calculating business days...
+					<div class="py-6 text-center text-xs text-slate-600">
+						<i class="fa-solid fa-circle-notch fa-spin mr-1.5 text-emerald-700" aria-hidden="true"></i>Calculating business days...
 					</div>
 				{:else if previewError}
-					<div class="p-3 rounded-xl bg-rose-50/80 border border-rose-200/80 text-rose-700 text-xs">
+					<div class="p-3 rounded-xl bg-rose-50/80 border border-rose-200/80 text-rose-800 text-xs" role="alert">
 						{previewError}
 					</div>
 				{:else if preview}
 					<div class="grid grid-cols-2 gap-2.5">
-						<div class="p-3 rounded-xl bg-slate-50/80 border border-slate-200/80">
-							<span class="text-[11px] text-slate-500 block">Business Days</span>
+						<div class="p-3 rounded-xl bg-white/80 border border-slate-200/80">
+							<span class="text-[11px] text-slate-600 block">Business Days</span>
 							<strong class="text-xl font-extrabold text-slate-900 tabular-nums">
 								{formatDays(preview.businessDays)}
 							</strong>
 						</div>
-						<div class="p-3 rounded-xl bg-slate-50/80 border border-slate-200/80">
-							<span class="text-[11px] text-slate-500 block">Calendar Days</span>
+						<div class="p-3 rounded-xl bg-white/80 border border-slate-200/80">
+							<span class="text-[11px] text-slate-600 block">Calendar Days</span>
 							<strong class="text-xl font-extrabold text-slate-900 tabular-nums">
 								{formatDays(preview.calendarDays)}
 							</strong>
@@ -494,14 +509,14 @@
 					</div>
 
 					{#if preview.holidaysExcluded && preview.holidaysExcluded.length > 0}
-						<div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/80 text-xs text-emerald-900 space-y-2">
+						<div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/80 text-xs text-emerald-950 space-y-2">
 							<p class="font-semibold flex items-center gap-1.5">
-								<i class="fa-solid fa-flag text-emerald-600 text-[11px]"></i>
+								<i class="fa-solid fa-flag text-emerald-700 text-[11px]" aria-hidden="true"></i>
 								<span>Gazetted Holidays Excluded</span>
 							</p>
 							<div class="flex flex-wrap gap-1.5">
 								{#each preview.holidaysExcluded as h}
-									<span class="px-2 py-0.5 rounded-md bg-white border border-emerald-200/80 text-[11px] font-medium text-emerald-800">
+									<span class="px-2 py-0.5 rounded-md bg-white border border-emerald-200/80 text-[11px] font-medium text-emerald-900">
 										{h}
 									</span>
 								{/each}
@@ -509,8 +524,8 @@
 						</div>
 					{/if}
 
-					<div class="space-y-2.5 pt-2 border-t border-slate-100">
-						<p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+					<div class="space-y-2.5 pt-2 border-t border-slate-200/70">
+						<p class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">
 							4-Tier Deduction Waterfall
 						</p>
 						<div class="space-y-2 text-xs">
@@ -532,7 +547,7 @@
 									<strong class="tabular-nums text-slate-900">{formatDays(preview.deductions.sick)} d</strong>
 								</div>
 							{/if}
-							<div class="flex justify-between items-center pt-1.5 border-t border-slate-100 {preview.willBorrow > 0 ? 'text-rose-700 font-semibold' : 'text-slate-600'}">
+							<div class="flex justify-between items-center pt-1.5 border-t border-slate-200/70 {preview.willBorrow > 0 ? 'text-rose-700 font-semibold' : 'text-slate-700'}">
 								<span>4. Advance / Deficit</span>
 								<strong class="tabular-nums">{formatDays(preview.willBorrow)} d</strong>
 							</div>
@@ -540,17 +555,17 @@
 					</div>
 
 					{#if preview.willBorrow > 0}
-						<div class="p-3 rounded-xl bg-amber-50/90 border border-amber-200/80 text-amber-950 text-xs tabular-nums [text-wrap:pretty]">
-							<i class="fa-solid fa-triangle-exclamation mr-1.5 text-amber-700"></i>
+						<div class="p-3 rounded-xl bg-amber-50/90 border border-amber-200/80 text-amber-950 text-xs tabular-nums" role="status">
+							<i class="fa-solid fa-triangle-exclamation mr-1.5 text-amber-700" aria-hidden="true"></i>
 							{preview.warning || `Borrowing ${formatDays(preview.willBorrow)} day(s) ahead of accrual.`}
 						</div>
 					{/if}
 				{:else}
-					<p class="text-xs text-slate-400 py-5 text-center [text-wrap:pretty]">
+					<p class="text-xs text-slate-600 py-5 text-center">
 						Select your leave dates to preview business days and deduction breakdown.
 					</p>
 				{/if}
 			</div>
-		</div>
+		</aside>
 	</form>
-</div>
+</section>

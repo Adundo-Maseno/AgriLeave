@@ -111,15 +111,13 @@
 	{/if}
 
 	<div class="relative z-10 w-full max-w-[440px] bg-white rounded-2xl shadow-[0_20px_50px_-12px_rgba(13,25,20,0.24)] border border-[#0d1914]/8 overflow-hidden animate-slide-up">
-		<!-- Brand Header (Concentric Inner Surface) -->
+		<!-- Brand Header (Transparent Logo on Clean Editorial Surface) -->
 		<div class="px-7 sm:px-8 pt-8 pb-6 text-center border-b border-[#0d1914]/8 shade-card-emerald">
-			<div class="inline-flex items-center justify-center rounded-xl bg-white px-4 py-2.5 border border-[#0d1914]/8 shadow-xs mb-4">
-				<img
-					src="/images/agri-experience-logo.png"
-					alt="Agri Experience Limited"
-					class="h-11 w-auto object-contain"
-				/>
-			</div>
+			<img
+				src="/images/agri-experience-logo.png"
+				alt="Agri Experience Limited"
+				class="logo-transparent h-12 w-auto object-contain mx-auto mb-4"
+			/>
 			<h1 class="text-xl font-bold text-[#0d1914] tracking-tight">Agri Experience Limited</h1>
 			<p class="text-xs font-medium italic text-[#2f7d32] mt-1 tracking-wide">
 				making every season count

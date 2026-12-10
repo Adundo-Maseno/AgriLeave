@@ -193,35 +193,33 @@
 
 		<!-- Sidebar -->
 		<aside
-			class="fixed inset-y-0 left-0 z-40 w-68 bg-[#0d1914] text-white flex flex-col border-r border-white/8 transition-transform duration-200 ease-out lg:static lg:translate-x-0 relative overflow-hidden {appState.sidebarOpen
+			class="fixed inset-y-0 left-0 z-40 w-68 bg-[#f6f8f6] text-[#0d1914] flex flex-col border-r border-slate-200/80 transition-transform duration-200 ease-out lg:static lg:translate-x-0 relative overflow-hidden {appState.sidebarOpen
 				? 'translate-x-0'
 				: '-translate-x-full'}"
 		>
 			<!-- Eased Top Shade -->
 			<div
-				class="pointer-events-none absolute inset-x-0 top-0 h-44 shade-sidebar-top"
+				class="pointer-events-none absolute inset-x-0 top-0 h-44 shade-canvas-top"
 				aria-hidden="true"
 			></div>
 
-			<!-- Brand Plaque -->
-			<div class="relative z-10 px-5 py-5 border-b border-white/8 flex items-center justify-between gap-2">
+			<!-- Brand Header -->
+			<div class="relative z-10 px-5 py-5 border-b border-slate-200/80 flex items-center justify-between gap-2">
 				<div class="flex items-center gap-3 min-w-0">
-					<div class="h-10 rounded-xl bg-white px-2.5 py-1.5 flex items-center justify-center shadow-sm ring-1 ring-white/15 shrink-0">
-						<img
-							src="/images/agri-experience-logo.png"
-							alt="Agri Experience Limited"
-							class="h-7 w-auto object-contain"
-						/>
-					</div>
+					<img
+						src="/images/agri-experience-logo.png"
+						alt="Agri Experience Limited"
+						class="logo-transparent h-9 w-auto object-contain shrink-0"
+					/>
 					<div class="min-w-0">
-						<p class="font-semibold text-sm tracking-tight text-white truncate">AgriLeave</p>
-						<p class="text-[11px] text-emerald-200/65 truncate">Agri Experience Ltd</p>
+						<p class="font-semibold text-sm tracking-tight text-[#0d1914] truncate">AgriLeave</p>
+						<p class="text-[11px] text-[#0d1914]/65 truncate">Agri Experience Ltd</p>
 					</div>
 				</div>
 				<button
 					type="button"
 					onclick={() => (appState.sidebarOpen = false)}
-					class="lg:hidden w-10 h-10 rounded-xl flex items-center justify-center text-emerald-100/65 hover:text-white hover:bg-white/8 transition-ui cursor-pointer"
+					class="lg:hidden w-11 h-11 rounded-xl flex items-center justify-center text-[#0d1914]/70 hover:text-[#0d1914] hover:bg-slate-200/60 transition-ui cursor-pointer"
 					aria-label="Close menu"
 				>
 					<i class="fa-solid fa-xmark"></i>
@@ -229,10 +227,10 @@
 			</div>
 
 			<!-- Nav Groups -->
-			<nav class="relative z-10 flex-1 px-3 py-4 space-y-5 overflow-y-auto">
+			<nav class="relative z-10 flex-1 px-3 py-4 space-y-5 overflow-y-auto" aria-label="Primary navigation">
 				{#each navGroups as group (group.section)}
 					<div>
-						<p class="px-3 mb-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-emerald-200/45">
+						<p class="px-3 mb-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#0d1914]/55">
 							{group.section}
 						</p>
 						<div class="space-y-1">
@@ -241,21 +239,23 @@
 								<button
 									type="button"
 									onclick={() => setActiveView(item.id)}
-									class="group w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-ui pressable cursor-pointer {isActive
-										? 'bg-[#2f7d32]/25 text-white border border-[#3f9a44]/40 shadow-xs'
-										: 'text-emerald-100/75 border border-transparent hover:bg-white/[0.06] hover:text-white'}"
+									aria-current={isActive ? 'page' : undefined}
+									class="group w-full min-h-[44px] flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-ui pressable cursor-pointer {isActive
+										? 'bg-[#2f7d32] text-white border border-[#256428] shadow-xs'
+										: 'text-[#0d1914]/80 border border-transparent hover:bg-emerald-950/[0.05] hover:text-[#0d1914]'}"
 								>
 									<span class="flex items-center gap-3 min-w-0">
 										<span
 											class="w-1 h-4 rounded-full shrink-0 transition-ui {isActive
-												? 'bg-[#3f9a44]'
-												: 'bg-transparent group-hover:bg-white/20'}"
+												? 'bg-white/85'
+												: 'bg-transparent group-hover:bg-[#2f7d32]/35'}"
 											aria-hidden="true"
 										></span>
 										<i
 											class="fa-solid {item.icon} w-4 text-center text-xs shrink-0 {isActive
-												? 'text-emerald-300'
-												: 'text-emerald-200/60 group-hover:text-emerald-200'}"
+												? 'text-white'
+												: 'text-[#2f7d32]/80 group-hover:text-[#2f7d32]'}"
+											aria-hidden="true"
 										></i>
 										<span class="truncate">{item.label}</span>
 									</span>
@@ -272,15 +272,15 @@
 			</nav>
 
 			<!-- Sidebar Footer / Sign Out -->
-			<div class="relative z-10 p-3 border-t border-white/8 space-y-2">
+			<div class="relative z-10 p-3 border-t border-slate-200/80 space-y-2">
 				{#if user}
-					<div class="px-3 py-2 rounded-xl bg-white/[0.04] border border-white/6 flex items-center gap-2.5">
-						<div class="w-8 h-8 rounded-lg bg-[#2f7d32]/30 border border-[#3f9a44]/40 text-emerald-200 font-semibold text-[11px] flex items-center justify-center shrink-0 tabular-nums">
+					<div class="px-3 py-2 rounded-xl bg-white/75 border border-slate-200/80 flex items-center gap-2.5">
+						<div class="w-8 h-8 rounded-lg bg-[#2f7d32]/12 border border-[#2f7d32]/25 text-[#256428] font-semibold text-[11px] flex items-center justify-center shrink-0 tabular-nums">
 							{getInitials(user.name)}
 						</div>
 						<div class="min-w-0">
-							<p class="text-xs font-semibold text-white truncate">{user.name}</p>
-							<p class="text-[11px] text-emerald-200/60 truncate">{user.department}</p>
+							<p class="text-xs font-semibold text-[#0d1914] truncate">{user.name}</p>
+							<p class="text-[11px] text-[#0d1914]/65 truncate">{user.department}</p>
 						</div>
 					</div>
 				{/if}
@@ -288,9 +288,9 @@
 				<button
 					type="button"
 					onclick={handleLogout}
-					class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-emerald-100/75 hover:bg-rose-500/15 hover:text-rose-200 border border-transparent hover:border-rose-400/20 transition-ui pressable cursor-pointer"
+					class="w-full min-h-[44px] flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-[#0d1914]/80 hover:bg-rose-50 hover:text-rose-700 border border-transparent hover:border-rose-200/80 transition-ui pressable cursor-pointer"
 				>
-					<i class="fa-solid fa-right-from-bracket w-4 text-center text-xs"></i>
+					<i class="fa-solid fa-right-from-bracket w-4 text-center text-xs" aria-hidden="true"></i>
 					<span>Sign Out</span>
 				</button>
 			</div>

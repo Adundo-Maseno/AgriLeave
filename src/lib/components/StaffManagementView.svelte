@@ -177,147 +177,168 @@
 
 <div class="space-y-6 animate-fade-in">
 	<!-- Header -->
-	<div class="bg-white shade-card-emerald rounded-2xl border border-slate-200/80 p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-		<div>
-			<h1 class="text-xl font-bold tracking-tight text-slate-900 text-balance">Staff Management</h1>
-			<p class="text-sm text-slate-500 text-pretty mt-0.5">
-				Manage staff profiles, supervisors, roles, and compensation (TOIL) balances.
-			</p>
+	<section
+		aria-labelledby="staff-mgmt-heading"
+		class="bg-white shade-card-emerald rounded-2xl border border-slate-200/80 p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+	>
+		<div class="flex items-start gap-3">
+			<span class="mt-0.5 text-emerald-700 bg-transparent shrink-0" aria-hidden="true">
+				<i class="fa-solid fa-users-gear text-lg"></i>
+			</span>
+			<div>
+				<h1 id="staff-mgmt-heading" class="text-xl font-bold tracking-tight text-slate-900 text-balance">
+					Staff Management
+				</h1>
+				<p class="text-sm text-slate-600 text-pretty mt-0.5">
+					Manage staff profiles, supervisors, roles, and compensation (TOIL) balances.
+				</p>
+			</div>
 		</div>
 
-		<div class="flex flex-wrap items-center gap-2.5">
+		<div class="flex flex-wrap items-center gap-2.5 shrink-0">
 			<button
 				type="button"
 				onclick={reconcileBalances}
 				disabled={reconciling}
-				class="min-h-[40px] px-4 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 disabled:opacity-50 text-sky-800 border border-sky-200/80 text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98]"
+				class="min-h-[44px] px-4 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 disabled:opacity-50 text-sky-800 border border-sky-200/80 text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
 			>
-				<i class="fa-solid {reconciling ? 'fa-circle-notch fa-spin' : 'fa-scale-balanced'}"></i>
+				<i class="fa-solid {reconciling ? 'fa-circle-notch fa-spin' : 'fa-scale-balanced'}" aria-hidden="true"></i>
 				<span>{reconciling ? 'Reconciling...' : 'Reconcile Balances'}</span>
 			</button>
 			<button
 				type="button"
 				onclick={openAdd}
-				class="min-h-[40px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.98]"
+				class="min-h-[44px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
 			>
-				<i class="fa-solid fa-user-plus"></i>
+				<i class="fa-solid fa-user-plus" aria-hidden="true"></i>
 				<span>Add Staff Member</span>
 			</button>
 		</div>
-	</div>
+	</section>
 
 	<!-- Filter Bar -->
-	<div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs flex flex-col sm:flex-row sm:items-center gap-3">
+	<section
+		aria-label="Filter staff directory"
+		class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs flex flex-col sm:flex-row sm:items-center gap-3"
+	>
 		<div class="relative flex-1">
-			<i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+			<i class="fa-solid fa-magnifying-glass text-slate-500 text-xs absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
+			<label for="staff-search" class="sr-only">Search staff by name or email</label>
 			<input
+				id="staff-search"
 				type="text"
 				bind:value={search}
 				placeholder="Search by name or email..."
-				class="w-full pl-9 pr-3.5 py-2 rounded-xl border border-slate-200/90 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600 transition-[border-color,box-shadow] duration-150 ease-out"
+				class="w-full min-h-[44px] pl-9 pr-3.5 py-2 rounded-xl border border-slate-200/90 text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 			/>
 		</div>
-		<select
-			bind:value={deptFilter}
-			class="px-3.5 py-2 rounded-xl border border-slate-200/90 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600 transition-[border-color,box-shadow] duration-150 ease-out"
-		>
-			<option value="All">All Departments</option>
-			{#each DEPARTMENTS as d}
-				<option value={d}>{d}</option>
-			{/each}
-		</select>
-		<label class="min-h-[38px] inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200/90 text-xs font-semibold text-slate-700 bg-slate-50/80 hover:bg-slate-100/80 cursor-pointer select-none transition-[background-color] duration-150 ease-out">
+		<div>
+			<label for="staff-dept-filter" class="sr-only">Filter by department</label>
+			<select
+				id="staff-dept-filter"
+				bind:value={deptFilter}
+				class="min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-sm text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+			>
+				<option value="All">All Departments</option>
+				{#each DEPARTMENTS as d}
+					<option value={d}>{d}</option>
+				{/each}
+			</select>
+		</div>
+		<label class="min-h-[44px] inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200/90 text-xs font-semibold text-slate-700 bg-slate-50/80 hover:bg-slate-100/80 cursor-pointer select-none transition-[background-color] duration-150 ease-out">
 			<input
 				type="checkbox"
 				bind:checked={showInactive}
 				onchange={() => loadStaff()}
-				class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500/40 cursor-pointer"
+				class="w-4 h-4 rounded border-slate-300 text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 cursor-pointer"
 			/>
 			<span>Show Inactive</span>
 		</label>
-	</div>
+	</section>
 
 	<!-- Directory Table -->
-	<div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+	<section aria-label="Staff Directory" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
 		{#if loading}
-			<div class="p-12 text-center text-sm text-slate-500">
-				<i class="fa-solid fa-circle-notch fa-spin mr-2 text-emerald-600"></i>Loading staff directory...
+			<div class="p-12 text-center text-sm text-slate-600" role="status" aria-live="polite">
+				<i class="fa-solid fa-circle-notch fa-spin mr-2 text-emerald-700" aria-hidden="true"></i>Loading staff directory...
 			</div>
 		{:else}
 			<div class="overflow-x-auto">
 				<table class="w-full text-left border-collapse text-xs">
 					<thead>
-						<tr class="bg-slate-50/90 border-b border-slate-200/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-							<th class="px-5 py-3.5">Staff Member</th>
-							<th class="px-5 py-3.5">Role & Dept</th>
-							<th class="px-5 py-3.5">Supervisor</th>
-							<th class="px-5 py-3.5 text-right">Annual</th>
-							<th class="px-5 py-3.5 text-right">BFW</th>
-							<th class="px-5 py-3.5 text-right">TOIL</th>
-							<th class="px-5 py-3.5 text-right">Actions</th>
+						<tr class="bg-slate-50/90 border-b border-slate-200/80 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+							<th scope="col" class="px-5 py-3.5">Staff Member</th>
+							<th scope="col" class="px-5 py-3.5">Role &amp; Dept</th>
+							<th scope="col" class="px-5 py-3.5">Supervisor</th>
+							<th scope="col" class="px-4 py-3.5 text-right tabular-nums">Annual</th>
+							<th scope="col" class="px-4 py-3.5 text-right tabular-nums">BFW</th>
+							<th scope="col" class="px-4 py-3.5 text-right tabular-nums">TOIL</th>
+							<th scope="col" class="px-5 py-3.5 text-right">Actions</th>
 						</tr>
 					</thead>
 					<tbody class="divide-y divide-slate-200/60">
 						{#each filtered as s (s.email)}
-							<tr class="hover:bg-slate-50/70 transition-[background-color] duration-150 ease-out {!s.active ? 'opacity-55' : ''}">
+							<tr class="hover:bg-slate-50/70 transition-[background-color] duration-150 ease-out {!s.active ? 'opacity-65' : ''}">
 								<td class="px-5 py-3.5">
 									<div class="flex items-center gap-2">
 										<span class="font-bold text-slate-900">{s.name}</span>
 										{#if !s.active}
-											<span class="px-1.5 py-0.5 rounded-md bg-slate-200/80 text-slate-600 text-[10px] font-semibold uppercase tracking-wider">
+											<span class="px-1.5 py-0.5 rounded-md bg-slate-200/80 text-slate-700 text-[10px] font-semibold uppercase tracking-wider">
 												Inactive
 											</span>
 										{/if}
 									</div>
-									<div class="text-slate-500 mt-0.5">{s.email}</div>
+									<div class="text-slate-600 mt-0.5">{s.email}</div>
 								</td>
-								<td class="px-5 py-3.5">
-									<span class="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200/70 text-slate-700 font-semibold uppercase text-[10px] tracking-wider">
+								<td class="px-5 py-3.5 whitespace-nowrap">
+									<span class="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200/80 text-slate-800 font-semibold uppercase text-[10px] tracking-wider">
 										{s.role}
 									</span>
-									<span class="ml-1.5 text-slate-600">{s.department}</span>
+									<span class="ml-1.5 text-slate-700">{s.department}</span>
 								</td>
 								<td class="px-5 py-3.5 text-slate-600">{s.supervisorName || s.supervisorEmail || '—'}</td>
-								<td class="px-5 py-3.5 text-right font-semibold text-slate-900 tabular-nums">{formatDays(s.balances?.annual?.available)}</td>
-								<td class="px-5 py-3.5 text-right text-slate-700 tabular-nums">{formatDays(s.balances?.broughtForward?.available)}</td>
-								<td class="px-5 py-3.5 text-right font-semibold text-sky-700 tabular-nums">{formatDays(s.balances?.compensation?.balance)}</td>
-								<td class="px-5 py-3.5 text-right whitespace-nowrap space-x-1">
-									<button
-										type="button"
-										onclick={() => {
-											awardTarget = s;
-											awardDays = 1;
-											awardMode = 'award';
-											awardReason = '';
-										}}
-										class="min-h-[30px] px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200/70 text-sky-700 font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97]"
-									>
-										TOIL
-									</button>
-									<button
-										type="button"
-										onclick={() => openEdit(s)}
-										class="min-h-[30px] px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200/80 border border-slate-200/70 text-slate-700 font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97]"
-									>
-										Edit
-									</button>
-									{#if s.active}
+								<td class="px-4 py-3.5 text-right font-semibold text-slate-900 tabular-nums">{formatDays(s.balances?.annual?.available)}</td>
+								<td class="px-4 py-3.5 text-right text-slate-700 tabular-nums">{formatDays(s.balances?.broughtForward?.available)}</td>
+								<td class="px-4 py-3.5 text-right font-semibold text-[#0b5f9e] tabular-nums">{formatDays(s.balances?.compensation?.balance)}</td>
+								<td class="px-5 py-3.5 text-right whitespace-nowrap">
+									<div class="inline-flex items-center justify-end gap-1.5">
 										<button
 											type="button"
-											onclick={() => deactivate(s.email, s.name)}
-											class="min-h-[30px] px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200/70 text-rose-700 font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97]"
+											onclick={() => {
+												awardTarget = s;
+												awardDays = 1;
+												awardMode = 'award';
+												awardReason = '';
+											}}
+											class="min-h-[36px] px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200/80 text-sky-800 font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
 										>
-											Deactivate
+											TOIL
 										</button>
-									{:else}
 										<button
 											type="button"
-											onclick={() => reactivate(s.email, s.name)}
-											class="min-h-[30px] px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/70 text-emerald-700 font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97]"
+											onclick={() => openEdit(s)}
+											class="min-h-[36px] px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 border border-slate-200/80 text-slate-800 font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
 										>
-											Reactivate
+											Edit
 										</button>
-									{/if}
+										{#if s.active}
+											<button
+												type="button"
+												onclick={() => deactivate(s.email, s.name)}
+												class="min-h-[36px] px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200/80 text-rose-800 font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
+											>
+												Deactivate
+											</button>
+										{:else}
+											<button
+												type="button"
+												onclick={() => reactivate(s.email, s.name)}
+												class="min-h-[36px] px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 text-emerald-800 font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+											>
+												Reactivate
+											</button>
+										{/if}
+									</div>
 								</td>
 							</tr>
 						{/each}
@@ -325,59 +346,64 @@
 				</table>
 			</div>
 		{/if}
-	</div>
+	</section>
 </div>
 
 <!-- Add / Edit Staff Modal -->
 {#if showStaffModal}
-	<div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+	<div
+		role="dialog"
+		aria-modal="true"
+		aria-labelledby="staff-modal-title"
+		class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4"
+	>
 		<div class="bg-white rounded-2xl shadow-2xl border border-slate-200/80 max-w-lg w-full overflow-hidden animate-slide-up">
 			<div class="shade-card-slate px-6 py-4 border-b border-slate-200/70 flex items-center justify-between">
-				<h3 class="text-base font-bold text-slate-900 text-balance">
+				<h3 id="staff-modal-title" class="text-base font-bold text-slate-900 text-balance">
 					{editingEmail ? `Edit ${formName}` : 'Add Staff Member'}
 				</h3>
 				<button
 					type="button"
 					onclick={() => (showStaffModal = false)}
-					class="w-9 h-9 -mr-1.5 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer transition-[background-color,color] duration-150 ease-out"
-					aria-label="Close"
+					class="min-w-[44px] min-h-[44px] -mr-2 rounded-xl flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 cursor-pointer transition-[background-color,color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
+					aria-label="Close staff modal"
 				>
-					<i class="fa-solid fa-xmark"></i>
+					<i class="fa-solid fa-xmark" aria-hidden="true"></i>
 				</button>
 			</div>
 
 			<form onsubmit={saveStaff} class="p-6 space-y-4 text-sm">
-				<div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+				<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
 					<div>
-						<label for="st-email" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Email</label>
+						<label for="st-email" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Email</label>
 						<input
 							id="st-email"
 							type="email"
 							bind:value={formEmail}
 							disabled={Boolean(editingEmail)}
 							required
-							class="w-full px-3.5 py-2 rounded-xl border border-slate-200/90 disabled:bg-slate-100 disabled:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-slate-900 disabled:bg-slate-100 disabled:text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 					</div>
 					<div>
-						<label for="st-name" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Full Name</label>
+						<label for="st-name" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Full Name</label>
 						<input
 							id="st-name"
 							type="text"
 							bind:value={formName}
 							required
-							class="w-full px-3.5 py-2 rounded-xl border border-slate-200/90 focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 					</div>
 				</div>
 
-				<div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+				<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
 					<div>
-						<label for="st-role" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Role</label>
+						<label for="st-role" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Role</label>
 						<select
 							id="st-role"
 							bind:value={formRole}
-							class="w-full px-3.5 py-2 rounded-xl border border-slate-200/90 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						>
 							<option value="staff">Staff</option>
 							<option value="supervisor">Supervisor</option>
@@ -386,11 +412,11 @@
 						</select>
 					</div>
 					<div>
-						<label for="st-dept" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Department</label>
+						<label for="st-dept" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Department</label>
 						<select
 							id="st-dept"
 							bind:value={formDepartment}
-							class="w-full px-3.5 py-2 rounded-xl border border-slate-200/90 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						>
 							{#each DEPARTMENTS as d}
 								<option value={d}>{d}</option>
@@ -399,33 +425,33 @@
 					</div>
 				</div>
 
-				<div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+				<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
 					<div>
-						<label for="st-accrual" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Accrual/mo</label>
+						<label for="st-accrual" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Accrual/mo</label>
 						<input
 							id="st-accrual"
 							type="number"
 							step="0.05"
 							bind:value={formAccrualRate}
-							class="w-full px-3.5 py-2 rounded-xl border border-slate-200/90 tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-slate-900 tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 					</div>
 					<div>
-						<label for="st-hours" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Hours/Day</label>
+						<label for="st-hours" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Hours/Day</label>
 						<input
 							id="st-hours"
 							type="number"
 							step="0.5"
 							bind:value={formWorkingHours}
-							class="w-full px-3.5 py-2 rounded-xl border border-slate-200/90 tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-slate-900 tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 					</div>
 					<div>
-						<label for="st-sup" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Supervisor</label>
+						<label for="st-sup" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Supervisor</label>
 						<select
 							id="st-sup"
 							bind:value={formSupervisorEmail}
-							class="w-full px-3.5 py-2 rounded-xl border border-slate-200/90 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						>
 							<option value="">None</option>
 							{#each staffList.filter((x) => x.email !== formEmail) as s (s.email)}
@@ -437,29 +463,29 @@
 
 				{#if !editingEmail}
 					<div>
-						<label for="st-pw" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Initial Password (optional)</label>
+						<label for="st-pw" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Initial Password (optional)</label>
 						<input
 							id="st-pw"
 							type="password"
 							bind:value={formPassword}
 							placeholder="Defaults to system temp password"
-							class="w-full px-3.5 py-2 rounded-xl border border-slate-200/90 focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-slate-900 placeholder:text-slate-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 					</div>
 				{/if}
 
-				<div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+				<div class="flex justify-end gap-2.5 pt-3 border-t border-slate-200/70">
 					<button
 						type="button"
 						onclick={() => (showStaffModal = false)}
-						class="min-h-[38px] px-4 py-2 rounded-xl border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer transition-[background-color] duration-150 ease-out"
+						class="min-h-[44px] px-4 py-2 rounded-xl border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer transition-[background-color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
 					>
 						Cancel
 					</button>
 					<button
 						type="submit"
 						disabled={savingStaff}
-						class="min-h-[38px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98]"
+						class="min-h-[44px] px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
 					>
 						{savingStaff ? 'Saving...' : 'Save Staff'}
 					</button>
@@ -471,67 +497,74 @@
 
 <!-- Award / Adjust TOIL Modal -->
 {#if awardTarget}
-	<div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
+	<div
+		role="dialog"
+		aria-modal="true"
+		aria-labelledby="toil-modal-title"
+		class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4"
+	>
 		<div class="bg-white rounded-2xl shadow-2xl border border-slate-200/80 max-w-md w-full overflow-hidden animate-slide-up">
 			<div class="shade-card-blue px-6 py-4 border-b border-slate-200/70 flex items-center justify-between">
-				<h3 class="text-base font-bold text-slate-900 text-balance">Award / Adjust TOIL — {awardTarget.name}</h3>
+				<h3 id="toil-modal-title" class="text-base font-bold text-slate-900 text-balance">
+					Award / Adjust TOIL — {awardTarget.name}
+				</h3>
 				<button
 					type="button"
 					onclick={() => (awardTarget = null)}
-					class="w-9 h-9 -mr-1.5 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer transition-[background-color,color] duration-150 ease-out"
-					aria-label="Close"
+					class="min-w-[44px] min-h-[44px] -mr-2 rounded-xl flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 cursor-pointer transition-[background-color,color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
+					aria-label="Close TOIL modal"
 				>
-					<i class="fa-solid fa-xmark"></i>
+					<i class="fa-solid fa-xmark" aria-hidden="true"></i>
 				</button>
 			</div>
 			<form onsubmit={submitAward} class="p-6 space-y-4 text-sm">
-				<div class="grid grid-cols-2 gap-3.5">
+				<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
 					<div>
-						<label for="aw-mode" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Action</label>
+						<label for="aw-mode" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Action</label>
 						<select
 							id="aw-mode"
 							bind:value={awardMode}
-							class="w-full px-3.5 py-2 rounded-xl border border-slate-200/90 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						>
 							<option value="award">Award (+ Days)</option>
 							<option value="adjust">Adjust Balance</option>
 						</select>
 					</div>
 					<div>
-						<label for="aw-days" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Days</label>
+						<label for="aw-days" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Days</label>
 						<input
 							id="aw-days"
 							type="number"
 							step="0.25"
 							bind:value={awardDays}
 							required
-							class="w-full px-3.5 py-2 rounded-xl border border-slate-200/90 tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-slate-900 tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 					</div>
 				</div>
 				<div>
-					<label for="aw-reason" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Reason</label>
+					<label for="aw-reason" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Reason</label>
 					<textarea
 						id="aw-reason"
 						rows="2"
 						bind:value={awardReason}
 						required
 						placeholder="Reason for award or adjustment..."
-						class="w-full px-3.5 py-2 rounded-xl border border-slate-200/90 focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-600 transition-[border-color,box-shadow] duration-150 ease-out"
+						class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-slate-900 placeholder:text-slate-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 					></textarea>
 				</div>
-				<div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+				<div class="flex justify-end gap-2.5 pt-3 border-t border-slate-200/70">
 					<button
 						type="button"
 						onclick={() => (awardTarget = null)}
-						class="min-h-[38px] px-4 py-2 rounded-xl border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer transition-[background-color] duration-150 ease-out"
+						class="min-h-[44px] px-4 py-2 rounded-xl border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer transition-[background-color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
 					>
 						Cancel
 					</button>
 					<button
 						type="submit"
 						disabled={awarding}
-						class="min-h-[38px] px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98]"
+						class="min-h-[44px] px-5 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
 					>
 						{awarding ? 'Updating...' : 'Apply'}
 					</button>
