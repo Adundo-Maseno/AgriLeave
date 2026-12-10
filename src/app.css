@@ -218,7 +218,7 @@
 }
 
 /* ==========================================================================
-   Staged Entrance Keyframes
+   Staged Entrance Keyframes & TWK Motion System (60/120fps Composite-Only)
    ========================================================================== */
 
 @keyframes fadeIn {
@@ -232,7 +232,7 @@
 
 @keyframes slideUp {
 	from {
-		transform: translateY(8px);
+		transform: translateY(10px);
 		opacity: 0;
 	}
 	to {
@@ -241,12 +241,296 @@
 	}
 }
 
+@keyframes modalPop {
+	0% {
+		opacity: 0;
+		transform: scale(0.96) translateY(8px);
+	}
+	100% {
+		opacity: 1;
+		transform: scale(1) translateY(0);
+	}
+}
+
+@keyframes popIn {
+	0% {
+		opacity: 0;
+		transform: scale(0.95);
+	}
+	100% {
+		opacity: 1;
+		transform: scale(1);
+	}
+}
+
+@keyframes fieldShake {
+	0%,
+	100% {
+		transform: translateX(0);
+	}
+	20%,
+	60% {
+		transform: translateX(-4px);
+	}
+	40%,
+	80% {
+		transform: translateX(4px);
+	}
+}
+
+@keyframes statusPulse {
+	0%,
+	100% {
+		opacity: 1;
+		transform: scale(1);
+	}
+	50% {
+		opacity: 0.55;
+		transform: scale(0.88);
+	}
+}
+
+@keyframes twkAmbientBreath {
+	0% {
+		transform: scale(0.88);
+		opacity: 0.55;
+	}
+	100% {
+		transform: scale(1.12);
+		opacity: 0.95;
+	}
+}
+
+@keyframes twkProgressShimmer {
+	0% {
+		transform: translateX(-100%);
+	}
+	100% {
+		transform: translateX(260%);
+	}
+}
+
+@keyframes twkChatPopIn {
+	0% {
+		opacity: 0;
+		transform: scale(0.92) translateY(14px);
+	}
+	100% {
+		opacity: 1;
+		transform: scale(1) translateY(0);
+	}
+}
+
+@keyframes twkMessageEnter {
+	0% {
+		opacity: 0;
+		transform: translateY(8px) scale(0.98);
+	}
+	100% {
+		opacity: 1;
+		transform: translateY(0) scale(1);
+	}
+}
+
+@keyframes twkWaveform {
+	0% {
+		transform: scaleY(0.38);
+		opacity: 0.55;
+	}
+	100% {
+		transform: scaleY(1.25);
+		opacity: 1;
+	}
+}
+
 .animate-fade-in {
-	animation: fadeIn 0.2s ease-out;
+	animation: fadeIn 220ms var(--ease-out-expo) both;
 }
 
 .animate-slide-up {
-	animation: slideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+	animation: slideUp 280ms var(--ease-out-expo) both;
+}
+
+.animate-modal-pop {
+	transform-origin: center;
+	animation: modalPop 240ms var(--ease-out-expo) both;
+}
+
+.animate-pop-in {
+	animation: popIn 180ms var(--ease-out-expo) both;
+}
+
+.animate-shake {
+	animation: fieldShake 280ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+.animate-chat-pop {
+	transform-origin: bottom right;
+	animation: twkChatPopIn 260ms var(--ease-out-expo) both;
+}
+
+.twk-message-enter {
+	animation: twkMessageEnter 220ms var(--ease-out-expo) both;
+}
+
+.twk-ambient-breath {
+	animation: twkAmbientBreath 3.4s ease-in-out infinite alternate;
+}
+
+.twk-progress-shimmer {
+	width: 45%;
+	background: linear-gradient(90deg, transparent, #2f7d32, #3f9a44, transparent);
+	animation: twkProgressShimmer 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.twk-waveform-bar {
+	display: inline-block;
+	width: 3px;
+	background: linear-gradient(to top, #2f7d32, #3f9a44);
+	border-radius: 9999px;
+	animation: twkWaveform 0.85s ease-in-out infinite alternate;
+}
+.twk-waveform-bar:nth-child(1) {
+	height: 8px;
+	animation-delay: 0s;
+}
+.twk-waveform-bar:nth-child(2) {
+	height: 16px;
+	animation-delay: 0.14s;
+}
+.twk-waveform-bar:nth-child(3) {
+	height: 11px;
+	animation-delay: 0.28s;
+}
+.twk-waveform-bar:nth-child(4) {
+	height: 17px;
+	animation-delay: 0.42s;
+}
+.twk-waveform-bar:nth-child(5) {
+	height: 7px;
+	animation-delay: 0.56s;
+}
+
+/* Staggered card entrance delays */
+.stagger-1 {
+	animation: slideUp 320ms var(--ease-out-expo) 20ms both;
+}
+.stagger-2 {
+	animation: slideUp 320ms var(--ease-out-expo) 70ms both;
+}
+.stagger-3 {
+	animation: slideUp 320ms var(--ease-out-expo) 120ms both;
+}
+.stagger-4 {
+	animation: slideUp 320ms var(--ease-out-expo) 170ms both;
+}
+.stagger-5 {
+	animation: slideUp 320ms var(--ease-out-expo) 220ms both;
+}
+
+/* Hover-lift corporate cards */
+.card-lift {
+	transition:
+		transform 180ms var(--ease-out-expo),
+		box-shadow 180ms var(--ease-out-expo),
+		border-color 180ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+	.card-lift:hover {
+		transform: translateY(-2px);
+		box-shadow: 0 10px 24px -10px rgba(13, 25, 20, 0.12), 0 4px 10px -6px rgba(13, 25, 20, 0.06);
+		border-color: rgba(47, 125, 50, 0.25);
+	}
+}
+
+/* Pulsing live status dot */
+.status-dot-live {
+	width: 7px;
+	height: 7px;
+	border-radius: 9999px;
+	background-color: #2f7d32;
+	box-shadow: 0 0 0 3px rgba(63, 154, 68, 0.2);
+	animation: statusPulse 2.2s ease-in-out infinite;
+	flex-shrink: 0;
+}
+
+/* Quick remark chips */
+.quick-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	padding: 0.35rem 0.75rem;
+	min-height: 36px;
+	border-radius: 9999px;
+	font-size: 0.75rem;
+	font-weight: 500;
+	border: 1px solid rgba(13, 25, 20, 0.12);
+	background: #f8faf9;
+	color: #334155;
+	cursor: pointer;
+	transition:
+		transform 150ms var(--ease-out-expo),
+		border-color 150ms ease,
+		background-color 150ms ease,
+		color 150ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+	.quick-chip:hover {
+		border-color: rgba(47, 125, 50, 0.4);
+		background: #ecfdf5;
+		color: #1b4d1e;
+		transform: translateY(-1px);
+	}
+}
+.quick-chip:active {
+	transform: scale(0.96);
+}
+
+/* Application approval timeline */
+.timeline-track {
+	position: relative;
+	padding-left: 1.75rem;
+}
+.timeline-track::before {
+	content: '';
+	position: absolute;
+	left: 0.45rem;
+	top: 0.5rem;
+	bottom: 0.5rem;
+	width: 2px;
+	background: #e2e8f0;
+}
+.timeline-node {
+	position: relative;
+	padding-bottom: 0.9rem;
+}
+.timeline-node:last-child {
+	padding-bottom: 0;
+}
+.timeline-node::before {
+	content: '';
+	position: absolute;
+	left: -1.75rem;
+	top: 0.2rem;
+	width: 0.85rem;
+	height: 0.85rem;
+	border-radius: 9999px;
+	background: #ffffff;
+	border: 2px solid #cbd5e1;
+	box-shadow: 0 0 0 2px #ffffff;
+	z-index: 1;
+}
+.timeline-node.completed::before {
+	border-color: #2f7d32;
+	background: #2f7d32;
+}
+.timeline-node.current::before {
+	border-color: #d97706;
+	background: #fef3c7;
+}
+.timeline-node.declined::before {
+	border-color: #dc2626;
+	background: #dc2626;
 }
 
 @media (prefers-reduced-motion: reduce) {

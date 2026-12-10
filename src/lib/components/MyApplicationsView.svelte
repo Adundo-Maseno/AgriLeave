@@ -384,7 +384,7 @@
 		aria-modal="true"
 		aria-labelledby="details-modal-title"
 	>
-		<div class="bg-white rounded-2xl shadow-2xl border border-slate-200/80 max-w-lg w-full max-h-[90vh] overflow-y-auto animate-slide-up">
+		<div class="bg-white rounded-2xl shadow-2xl border border-slate-200/80 max-w-lg w-full max-h-[90vh] overflow-y-auto animate-modal-pop">
 			<header class="px-6 py-4 bg-[#0d1914] text-white flex items-center justify-between gap-3">
 				<div>
 					<h2 id="details-modal-title" class="text-base font-bold">{selectedApp.leaveType}</h2>
@@ -411,6 +411,60 @@
 						<span class="text-slate-600 block mb-0.5">Duration &amp; Status</span>
 						<strong class="text-slate-900 tabular-nums">{formatDays(selectedApp.duration)} day(s) • {displayStatusLabel(selectedApp)}</strong>
 					</div>
+				</div>
+
+				<div>
+					<span class="text-xs font-semibold text-slate-600 uppercase tracking-wider block mb-2">Approval Timeline</span>
+					<ol class="timeline-track text-xs">
+						<li class="timeline-node completed">
+							<p class="font-semibold text-slate-900">Application Submitted</p>
+							<p class="text-slate-600 tabular-nums">{formatDate(selectedApp.dateApplied || selectedApp.createdAt)}</p>
+						</li>
+						<li
+							class="timeline-node {selectedApp.status === 'Declined' && selectedApp.approvalStage !== 'pending_hr'
+								? 'declined'
+								: selectedApp.status === 'Approved' || selectedApp.approvalStage === 'pending_hr'
+									? 'completed'
+									: selectedApp.status === 'Pending'
+										? 'current'
+										: ''}"
+						>
+							<p class="font-semibold text-slate-900">Supervisor Review</p>
+							<p class="text-slate-600">
+								{#if selectedApp.approvalStage === 'pending_hr' || selectedApp.status === 'Approved'}
+									Endorsed{selectedApp.supervisorName ? ` by ${selectedApp.supervisorName}` : ''}
+								{:else if selectedApp.status === 'Declined'}
+									Declined
+								{:else if selectedApp.status === 'Cancelled'}
+									Cancelled by applicant
+								{:else}
+									Awaiting supervisor decision
+								{/if}
+							</p>
+						</li>
+						{#if selectedApp.requiresDualApproval}
+							<li
+								class="timeline-node {selectedApp.status === 'Approved'
+									? 'completed'
+									: selectedApp.status === 'Declined' && selectedApp.approvalStage === 'pending_hr'
+										? 'declined'
+										: selectedApp.approvalStage === 'pending_hr'
+											? 'current'
+											: ''}"
+							>
+								<p class="font-semibold text-slate-900">HR Tier-2 Endorsement</p>
+								<p class="text-slate-600">
+									{#if selectedApp.status === 'Approved'}
+										Finalized{selectedApp.processedBy ? ` by ${selectedApp.processedBy}` : ''}
+									{:else if selectedApp.approvalStage === 'pending_hr'}
+										Pending HR review
+									{:else}
+										Queued after supervisor endorsement
+									{/if}
+								</p>
+							</li>
+						{/if}
+					</ol>
 				</div>
 
 				<div>

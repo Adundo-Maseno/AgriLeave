@@ -220,7 +220,7 @@
 			class="grid grid-cols-1 sm:grid-cols-2 {showCompensation ? 'lg:grid-cols-5' : 'lg:grid-cols-4'} gap-4"
 		>
 			<!-- Annual Leave -->
-			<article class="bg-white shade-card-emerald rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between">
+			<article class="bg-white shade-card-emerald rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between card-lift stagger-1">
 				<div>
 					<div class="flex items-center justify-between gap-2">
 						<span class="text-xs font-semibold uppercase tracking-wider text-slate-600">Annual Leave</span>
@@ -257,7 +257,7 @@
 			</article>
 
 			<!-- Brought Forward -->
-			<article class="bg-white shade-card-blue rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between">
+			<article class="bg-white shade-card-blue rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between card-lift stagger-2">
 				<div>
 					<div class="flex items-center justify-between gap-2">
 						<span class="text-xs font-semibold uppercase tracking-wider text-slate-600">Brought Forward</span>
@@ -285,7 +285,7 @@
 
 			{#if showCompensation}
 				<!-- Compensation / TOIL -->
-				<article class="bg-white shade-card-slate rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between">
+				<article class="bg-white shade-card-slate rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between card-lift stagger-3">
 					<div>
 						<div class="flex items-center justify-between gap-2">
 							<span class="text-xs font-semibold uppercase tracking-wider text-slate-600">Compensation (TOIL)</span>
@@ -307,7 +307,7 @@
 			{/if}
 
 			<!-- Sick Leave -->
-			<article class="bg-white shade-card-amber rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between">
+			<article class="bg-white shade-card-amber rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between card-lift stagger-4">
 				<div>
 					<div class="flex items-center justify-between gap-2">
 						<span class="text-xs font-semibold uppercase tracking-wider text-slate-600">Sick Leave</span>
@@ -344,7 +344,7 @@
 
 			<!-- Deficit Card -->
 			<article
-				class="bg-white rounded-2xl border p-5 shadow-xs flex flex-col justify-between {balances.annual.deficit > 0
+				class="bg-white rounded-2xl border p-5 shadow-xs flex flex-col justify-between card-lift stagger-5 {balances.annual.deficit > 0
 					? 'shade-card-rose border-rose-200/80'
 					: 'shade-card-emerald border-emerald-200/80'}"
 			>

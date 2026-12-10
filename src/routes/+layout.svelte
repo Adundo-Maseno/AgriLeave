@@ -270,7 +270,7 @@
 									aria-current={isActive ? 'page' : undefined}
 									class="group w-full min-h-[44px] flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-ui pressable cursor-pointer {isActive
 										? 'bg-[#2f7d32] text-white border border-[#256428] shadow-xs'
-										: 'text-[#0d1914]/80 border border-transparent hover:bg-emerald-950/[0.05] hover:text-[#0d1914]'}"
+										: 'text-[#0d1914]/80 border border-transparent hover:bg-emerald-950/[0.05] hover:text-[#0d1914] hover:translate-x-0.5'}"
 								>
 									<span class="flex items-center gap-3 min-w-0">
 										<span
@@ -299,8 +299,28 @@
 				{/each}
 			</nav>
 
-			<!-- Sidebar Footer / Sign Out -->
-			<div class="relative z-10 p-3 border-t border-slate-200/80 space-y-2">
+			<!-- Sidebar Accrual Status & Footer -->
+			<div class="relative z-10 p-3 border-t border-slate-200/80 space-y-2.5">
+				{#if appState.bootstrap?.dashboard?.balances?.annual}
+					{@const annual = appState.bootstrap.dashboard.balances.annual}
+					{@const pct = Math.min(100, Math.max(0, Math.round(((annual.accrued || 0) / Math.max(1, annual.entitlement || 21)) * 100)))}
+					<div class="px-3 py-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200/70 space-y-1.5">
+						<div class="flex items-center gap-2 text-[11px] font-semibold text-[#1b4d1e]">
+							<span class="status-dot-live" aria-hidden="true"></span>
+							<span>Accrual System Active</span>
+						</div>
+						<p class="text-[11px] text-slate-600 tabular-nums">
+							{annual.monthlyRate || 1.75} days/month &bull; {annual.accrued || 0}/{annual.entitlement || 21}d YTD
+						</p>
+						<div class="h-1.5 w-full rounded-full bg-emerald-950/10 overflow-hidden">
+							<div
+								class="h-full rounded-full bg-gradient-to-r from-[#2f7d32] to-[#3f9a44] transition-all duration-500 ease-out"
+								style="width: {pct}%"
+							></div>
+						</div>
+					</div>
+				{/if}
+
 				{#if user}
 					<div class="px-3 py-2 rounded-xl bg-white/75 border border-slate-200/80 flex items-center gap-2.5">
 						<div class="w-8 h-8 rounded-lg bg-[#2f7d32]/12 border border-[#2f7d32]/25 text-[#256428] font-semibold text-[11px] flex items-center justify-center shrink-0 tabular-nums">
@@ -374,11 +394,17 @@
 				aria-hidden="true"
 			></div>
 
-			<main class="relative z-10 flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+			<main class="relative z-10 flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-8 max-w-7xl w-full mx-auto">
 				{#if appState.loading && !appState.bootstrap}
-					<div role="status" aria-live="polite" class="py-20 text-center text-sm text-slate-600">
-						<i class="fa-solid fa-circle-notch fa-spin text-2xl text-[#2f7d32] block mb-3" aria-hidden="true"></i>
-						Loading AgriLeave workspace...
+					<div role="status" aria-live="polite" class="py-20 flex flex-col items-center justify-center animate-fade-in">
+						<div class="relative flex flex-col items-center p-8 rounded-2xl bg-white border border-slate-200/80 shadow-sm max-w-xs w-full overflow-hidden">
+							<div class="twk-ambient-breath absolute -top-16 w-48 h-48 rounded-full bg-emerald-500/15 blur-2xl pointer-events-none" aria-hidden="true"></div>
+							<img src="/logo.png" alt="Agri Experience" class="h-12 w-auto object-contain logo-transparent relative z-10 mb-4" />
+							<p class="text-xs font-semibold text-slate-800 relative z-10">Loading AgriLeave workspace…</p>
+							<div class="mt-4 w-full h-1.5 rounded-full bg-slate-100 overflow-hidden relative z-10">
+								<div class="h-full rounded-full twk-progress-shimmer"></div>
+							</div>
+						</div>
 					</div>
 				{:else if initError && !appState.bootstrap}
 					<div
@@ -407,6 +433,39 @@
 			</main>
 		</div>
 	</div>
+
+	<!-- Mobile Bottom Navigation Bar (< 1024px) -->
+	{#if user}
+		<nav
+			aria-label="Mobile quick navigation"
+			class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200/80 shadow-[0_-4px_18px_rgba(13,25,20,0.06)]"
+		>
+			<div class="grid grid-cols-4 h-16">
+				{#each navItems.slice(0, 4) as item (item.id)}
+					{@const isActive = appState.activeView === item.id}
+					<button
+						type="button"
+						onclick={() => setActiveView(item.id)}
+						aria-current={isActive ? 'page' : undefined}
+						class="relative flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition-ui active:scale-[0.94] cursor-pointer {isActive
+							? 'text-[#2f7d32] font-semibold'
+							: 'text-slate-600'}"
+					>
+						{#if isActive}
+							<span class="absolute top-0 inset-x-5 h-0.5 rounded-b-full bg-[#2f7d32]" aria-hidden="true"></span>
+						{/if}
+						<i class="fa-solid {item.icon} text-base" aria-hidden="true"></i>
+						<span class="truncate max-w-[72px]">{item.label.split(' ')[0]}</span>
+						{#if item.badge && item.badge > 0}
+							<span class="absolute top-1.5 right-3 min-w-[16px] h-4 px-1 rounded-full bg-amber-400 text-[#0d1914] text-[9px] font-bold flex items-center justify-center tabular-nums">
+								{item.badge}
+							</span>
+						{/if}
+					</button>
+				{/each}
+			</div>
+		</nav>
+	{/if}
 
 	{#if user && config.feature_ai_assistant !== 'false'}
 		<AiAssistantWidget />

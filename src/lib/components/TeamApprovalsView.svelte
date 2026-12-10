@@ -348,15 +348,28 @@
 							</div>
 						</div>
 
-						<div class="pl-9 flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
-							<label for={`comment-${app.id}`} class="sr-only">Optional supervisor comment for {app.name}</label>
-							<input
-								id={`comment-${app.id}`}
-								type="text"
-								bind:value={comments[app.id]}
-								placeholder="Optional supervisor comment..."
-								class="flex-1 min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-xs text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
-							/>
+						<div class="pl-9 space-y-2">
+							<div class="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
+								<label for={`comment-${app.id}`} class="sr-only">Optional supervisor comment for {app.name}</label>
+								<input
+									id={`comment-${app.id}`}
+									type="text"
+									bind:value={comments[app.id]}
+									placeholder="Optional supervisor comment..."
+									class="flex-1 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-xs text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+								/>
+							</div>
+							<div class="flex flex-wrap gap-1.5" aria-label="Quick comment chips">
+								{#each ['Approved — enjoy your leave', 'Approved — handover confirmed', 'Please reschedule due to team clash'] as chip (chip)}
+									<button
+										type="button"
+										onclick={() => (comments[app.id] = chip)}
+										class="quick-chip"
+									>
+										{chip}
+									</button>
+								{/each}
+							</div>
 						</div>
 
 						{#if clashResults[app.id]}

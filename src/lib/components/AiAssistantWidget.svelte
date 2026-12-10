@@ -54,7 +54,7 @@
 
 <!-- Floating Trigger Button & Corporate Assistant Panel -->
 {#if appState.bootstrap?.dashboard?.config?.feature_ai_assistant !== 'false'}
-<div class="fixed bottom-5 right-5 z-40">
+<div class="fixed bottom-20 lg:bottom-5 right-4 lg:right-5 z-40">
 	{#if !isOpen}
 		<button
 			type="button"
@@ -71,7 +71,7 @@
 		<div
 			role="dialog"
 			aria-label="AgriLeave AI Assistant"
-			class="w-[340px] max-w-[calc(100vw-2rem)] sm:w-[396px] h-[510px] max-h-[calc(100vh-2.5rem)] bg-white rounded-2xl shadow-2xl border border-slate-200/80 flex flex-col overflow-hidden animate-slide-up"
+			class="w-[340px] max-w-[calc(100vw-2rem)] sm:w-[396px] h-[510px] max-h-[calc(100vh-6rem)] bg-white rounded-2xl shadow-2xl border border-slate-200/80 flex flex-col overflow-hidden animate-chat-pop"
 		>
 			<!-- Botanical-Slate Header -->
 			<header class="px-4 py-3 bg-[#0d1914] text-white flex items-center justify-between border-b border-emerald-950/60">
@@ -100,7 +100,7 @@
 				class="flex-1 overflow-y-auto p-4 space-y-3 bg-[#f8faf9]"
 			>
 				{#each messages as msg, i (i)}
-					<div class="flex {msg.role === 'user' ? 'justify-end' : 'justify-start'}">
+					<div class="flex {msg.role === 'user' ? 'justify-end' : 'justify-start'} twk-message-enter">
 						<div
 							class="max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-wrap text-pretty {msg.role === 'user'
 								? 'bg-emerald-700 text-white rounded-br-sm shadow-2xs'
@@ -111,9 +111,16 @@
 					</div>
 				{/each}
 				{#if sending}
-					<div role="status" aria-live="polite" class="flex justify-start">
-						<div class="bg-white border border-slate-200/80 rounded-2xl rounded-bl-sm px-3.5 py-2.5 text-xs text-slate-600 shadow-2xs">
-							<i class="fa-solid fa-circle-notch fa-spin mr-1.5 text-emerald-700" aria-hidden="true"></i>Thinking...
+					<div role="status" aria-live="polite" class="flex justify-start twk-message-enter">
+						<div class="bg-white border border-slate-200/80 rounded-2xl rounded-bl-sm px-3.5 py-2.5 text-xs text-slate-600 shadow-2xs flex items-center gap-2.5">
+							<span class="inline-flex items-end gap-0.5 h-4" aria-hidden="true">
+								<span class="twk-waveform-bar"></span>
+								<span class="twk-waveform-bar"></span>
+								<span class="twk-waveform-bar"></span>
+								<span class="twk-waveform-bar"></span>
+								<span class="twk-waveform-bar"></span>
+							</span>
+							<span>Thinking…</span>
 						</div>
 					</div>
 				{/if}
