@@ -1,8 +1,10 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import bcrypt from 'bcryptjs';
 import type { Cookies } from '@sveltejs/kit';
 import { and, eq, gt, sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
+import { db, pool } from '$lib/server/db';
 import { sessions, staff } from '$lib/server/schema';
 
 export const SESSION_COOKIE_NAME = 'agrileave_session';
@@ -232,14 +234,42 @@ export async function changeUserPassword(
 
 let _adminSeedChecked = false;
 
+async function ensureSchemaTablesExist(): Promise<void> {
+	const migrationPath = path.resolve(process.cwd(), 'migrations', '001_init_schema.sql');
+	if (!fs.existsSync(migrationPath)) return;
+	const sqlText = fs.readFileSync(migrationPath, 'utf8');
+	const statements = sqlText
+		.split(/;\s*(?:\r?\n|$)/)
+		.map((s) => s.trim())
+		.filter((s) => s.length > 0 && !s.startsWith('--'));
+	for (const stmt of statements) {
+		await pool.query(stmt);
+	}
+}
+
 export async function ensureSuperAdminSeeded(): Promise<void> {
 	if (_adminSeedChecked) return;
 	try {
-		const existingAdmin = await db
-			.select({ id: staff.id })
-			.from(staff)
-			.where(and(eq(staff.role, 'admin'), eq(staff.active, true)))
-			.limit(1);
+		let existingAdmin: { id: number }[];
+		try {
+			existingAdmin = await db
+				.select({ id: staff.id })
+				.from(staff)
+				.where(and(eq(staff.role, 'admin'), eq(staff.active, true)))
+				.limit(1);
+		} catch (err) {
+			const e = err as { code?: string; errno?: number };
+			if (e?.code === 'ER_NO_SUCH_TABLE' || e?.errno === 1146) {
+				await ensureSchemaTablesExist();
+				existingAdmin = await db
+					.select({ id: staff.id })
+					.from(staff)
+					.where(and(eq(staff.role, 'admin'), eq(staff.active, true)))
+					.limit(1);
+			} else {
+				throw err;
+			}
+		}
 
 		if (existingAdmin.length > 0) {
 			_adminSeedChecked = true;
@@ -283,8 +313,8 @@ export async function ensureSuperAdminSeeded(): Promise<void> {
 			});
 
 		_adminSeedChecked = true;
-	} catch {
-		// Non-fatal if DB is not yet migrated
+	} catch (err) {
+		console.error('[auth] ensureSuperAdminSeeded error:', err);
 	}
 }
 

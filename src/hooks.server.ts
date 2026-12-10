@@ -2,6 +2,11 @@ import type { Handle } from '@sveltejs/kit';
 import { getSessionUser } from '$lib/server/auth';
 
 export const handle: Handle = async ({ event, resolve }) => {
-	event.locals.user = await getSessionUser(event.cookies);
+	try {
+		event.locals.user = await getSessionUser(event.cookies);
+	} catch (err) {
+		console.error('[hooks] session lookup failed:', err);
+		event.locals.user = null;
+	}
 	return resolve(event);
 };
