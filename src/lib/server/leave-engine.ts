@@ -3177,8 +3177,15 @@ export async function processMonthlyAccrual(actorEmail: string): Promise<EngineR
 			const lastAccrual = parseLocalDate(staff.lastAccrualDate);
 			if (lastAccrual && lastAccrual >= firstOfCurrentMonth) continue;
 
+			const joinDate = parseLocalDate(staff.joinDate);
+			const neverAccruedYet =
+				!lastAccrual &&
+				Number(staff.accruedYearToDate || 0) === 0 &&
+				Number(staff.totalAccruedSinceJoin || 0) === 0 &&
+				(!joinDate || joinDate <= now);
+
 			const nextAccrual = parseLocalDate(staff.nextAccrualDate);
-			if (nextAccrual && now < nextAccrual) continue;
+			if (nextAccrual && now < nextAccrual && !neverAccruedYet) continue;
 
 			const rate = Number(staff.monthlyAccrualRate || LEAVE_POLICY.MONTHLY_ACCRUAL_RATE);
 			const netBefore = calculateNetAnnualPosition(staff);

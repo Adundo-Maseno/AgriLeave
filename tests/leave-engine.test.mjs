@@ -1608,4 +1608,24 @@ describe('Leave Engine: 4-tier waterfall, approvals, amend, cancel, accrual, rol
 		assert.equal(Number(s2.accruedYearToDate), 5.25);
 		assert.equal(s2.lastAccrualDate, firstOfMonth);
 	});
+
+	test('processMonthlyAccrual self-heals unaccrued staff with 0 accrued and null lastAccrualDate even if nextAccrualDate is next month', async () => {
+		const seededAdmin = seedStaff({
+			id: 213,
+			email: 'unaccrued@agri-experience.com',
+			lastAccrualDate: null,
+			nextAccrualDate: addDaysIso(22),
+			accruedYearToDate: '0.000',
+			totalAccruedSinceJoin: '0.000'
+		});
+
+		const res = await processMonthlyAccrual('cron-job');
+		assert.equal(res.success, true);
+		assert.equal(res.data.processedCount, 1);
+
+		const updated = store.staff.find((s) => s.id === seededAdmin.id);
+		assert.equal(Number(updated.accruedYearToDate), 1.75);
+		assert.equal(Number(updated.availableBalance), 1.75);
+		assert.ok(updated.lastAccrualDate);
+	});
 });
