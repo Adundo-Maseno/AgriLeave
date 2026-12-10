@@ -1,0 +1,64 @@
+import type { RequestHandler } from './$types';
+import { fail, ok, readJsonBody, requireUser } from '$lib/server/http';
+import {
+	checkLeaveBalance,
+	computeBusinessDays,
+	getGazettedHolidays
+} from '$lib/server/leave-engine';
+
+interface CheckBalanceBody {
+	[key: string]: unknown;
+	email?: string;
+	leaveType?: string;
+	leaveMode?: 'Daily' | 'Hourly';
+	isHourly?: boolean;
+	startDate?: string;
+	endDate?: string;
+	hours?: number | null;
+	duration?: number;
+}
+
+export const POST: RequestHandler = async (event) => {
+	const auth = requireUser(event);
+	if (auth.response) return auth.response;
+
+	const body = await readJsonBody<CheckBalanceBody>(event.request);
+	if (!body) return fail('Invalid JSON body', 400);
+
+	const leaveType = (body.leaveType || 'Annual Leave').trim();
+	const isHourly = Boolean(body.isHourly || body.leaveMode === 'Hourly');
+	const targetEmail = auth.user.email;
+
+	let duration = Number(body.duration || 0);
+	let businessDays = 0;
+	let calendarDays = 0;
+	let holidaysExcluded: string[] = [];
+
+	if (isHourly) {
+		duration = Number(body.hours ?? body.duration ?? 0);
+	} else if (!duration && body.startDate) {
+		const holRes = await getGazettedHolidays();
+		const customMap = new Map<string, string>();
+		const holList = (holRes.data as Array<{ date: string; name: string; isCustom?: boolean }>) || [];
+		for (const h of holList) {
+			if (h.isCustom) customMap.set(h.date, h.name);
+		}
+		const calc = computeBusinessDays(body.startDate, body.endDate || body.startDate, customMap);
+		businessDays = calc.businessDays;
+		calendarDays = calc.calendarDays;
+		holidaysExcluded = calc.holidaysExcluded;
+		duration = businessDays;
+	}
+
+	const res = await checkLeaveBalance(targetEmail, leaveType, duration, isHourly);
+	if (!res.success) {
+		return fail(res.error || 'Balance check failed', 400);
+	}
+
+	return ok({
+		...(res.data as Record<string, unknown>),
+		businessDays,
+		calendarDays,
+		holidaysExcluded
+	});
+};

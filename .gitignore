@@ -3,5 +3,11 @@
 .playwright-mcp/
 scratch/
 node_modules/
+.svelte-kit/
+build/
+.env
+.env.*
+!.env.example
+leave_applications.json
 .DS_Store
 Thumbs.db

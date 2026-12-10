@@ -1,0 +1,316 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { api, type GazettedHoliday, type LeaveApplication, type LeaveBalances } from '$lib/api';
+	import { appState, setActiveView } from '$lib/nav.svelte';
+	import { formatDate, formatDays, statusBadgeClass } from '$lib/format';
+
+	let loading = $state(true);
+	let balances = $state<LeaveBalances | null>(null);
+	let recentApplications = $state<LeaveApplication[]>([]);
+	let upcomingHolidays = $state<GazettedHoliday[]>([]);
+
+	const user = $derived(appState.bootstrap?.user);
+	const isSupervisorOrAbove = $derived(
+		['supervisor', 'hr', 'admin'].includes((user?.role || '').toLowerCase())
+	);
+	const isAdminOrHR = $derived(['hr', 'admin'].includes((user?.role || '').toLowerCase()));
+
+	async function loadDashboard() {
+		loading = true;
+		try {
+			const data = await api.getDashboard();
+			balances = data.balances;
+			recentApplications = data.recentApplications ?? [];
+			upcomingHolidays = data.upcomingHolidays ?? [];
+			if (appState.bootstrap) {
+				appState.bootstrap.dashboard = data;
+			}
+		} catch {
+			balances = appState.bootstrap?.dashboard?.balances ?? null;
+			upcomingHolidays = appState.bootstrap?.holidays ?? [];
+		} finally {
+			loading = false;
+		}
+	}
+
+	onMount(() => {
+		if (appState.bootstrap?.dashboard?.balances) {
+			balances = appState.bootstrap.dashboard.balances;
+			recentApplications = appState.bootstrap.dashboard.recentApplications ?? [];
+			upcomingHolidays = appState.bootstrap.dashboard.upcomingHolidays ?? [];
+		}
+		loadDashboard();
+	});
+</script>
+
+<div class="space-y-6 animate-fade-in">
+	<div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+		<div>
+			<div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-700">
+				<span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+				<span>{user?.department || 'Agri Experience'} • {(user?.role || 'staff').toUpperCase()}</span>
+			</div>
+			<h1 class="text-2xl font-bold text-slate-900 mt-1">
+				Welcome back, {user?.name || 'Team Member'}
+			</h1>
+			<p class="text-sm text-slate-500 mt-0.5">
+				Overview of your statutory leave entitlements, upcoming Kenya gazetted holidays, and recent requests.
+			</p>
+		</div>
+
+		<div class="flex flex-wrap items-center gap-2.5">
+			<button
+				type="button"
+				onclick={() => setActiveView('apply')}
+				class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm shadow-emerald-600/20 transition flex items-center gap-2 cursor-pointer"
+			>
+				<i class="fa-solid fa-calendar-plus"></i>
+				<span>Apply for Leave</span>
+			</button>
+			<button
+				type="button"
+				onclick={() => setActiveView('handover')}
+				class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition flex items-center gap-2 cursor-pointer"
+			>
+				<i class="fa-solid fa-handshake"></i>
+				<span>Handover & TOIL</span>
+			</button>
+			{#if isSupervisorOrAbove}
+				<button
+					type="button"
+					onclick={() => setActiveView('team')}
+					class="px-4 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-sm font-semibold transition flex items-center gap-2 cursor-pointer"
+				>
+					<i class="fa-solid fa-users-check"></i>
+					<span>Team Approvals</span>
+				</button>
+			{/if}
+		</div>
+	</div>
+
+	{#if balances}
+		<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+			<!-- Annual Leave -->
+			<div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+				<div class="flex items-center justify-between">
+					<span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Annual Leave</span>
+					<span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+						<i class="fa-solid fa-umbrella-beach text-sm"></i>
+					</span>
+				</div>
+				<div class="mt-3 flex items-baseline gap-1.5">
+					<span class="text-3xl font-extrabold text-slate-900 tabular-nums">
+						{formatDays(balances.annual.available)}
+					</span>
+					<span class="text-xs font-medium text-slate-500">days</span>
+				</div>
+				<p class="text-xs text-slate-500 mt-2">
+					Accrued: <strong class="text-slate-700">{formatDays(balances.annual.accrued)}</strong> • Used:
+					<strong class="text-slate-700">{formatDays(balances.annual.used)}</strong>
+				</p>
+			</div>
+
+			<!-- Brought Forward -->
+			<div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+				<div class="flex items-center justify-between">
+					<span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Brought Forward</span>
+					<span class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+						<i class="fa-solid fa-forward text-sm"></i>
+					</span>
+				</div>
+				<div class="mt-3 flex items-baseline gap-1.5">
+					<span class="text-3xl font-extrabold text-slate-900 tabular-nums">
+						{formatDays(balances.broughtForward.available)}
+					</span>
+					<span class="text-xs font-medium text-slate-500">days</span>
+				</div>
+				<p class="text-xs text-slate-500 mt-2">
+					{#if balances.broughtForward.isExpired}
+						<span class="text-rose-600 font-medium">Expired at Easter</span>
+					{:else if balances.broughtForward.expiryDate}
+						Expires: <strong class="text-slate-700">{formatDate(balances.broughtForward.expiryDate)}</strong>
+					{:else}
+						Easter rollover pool
+					{/if}
+				</p>
+			</div>
+
+			<!-- Compensation / TOIL -->
+			<div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+				<div class="flex items-center justify-between">
+					<span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Compensation (TOIL)</span>
+					<span class="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center">
+						<i class="fa-solid fa-clock-rotate-left text-sm"></i>
+					</span>
+				</div>
+				<div class="mt-3 flex items-baseline gap-1.5">
+					<span class="text-3xl font-extrabold text-slate-900 tabular-nums">
+						{formatDays(balances.compensation.balance)}
+					</span>
+					<span class="text-xs font-medium text-slate-500">days</span>
+				</div>
+				<p class="text-xs text-slate-500 mt-2">
+					Earned YTD: <strong class="text-slate-700">{formatDays(balances.compensation.earnedYtd)}</strong> • Never expires
+				</p>
+			</div>
+
+			<!-- Sick Leave -->
+			<div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+				<div class="flex items-center justify-between">
+					<span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Sick Leave</span>
+					<span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+						<i class="fa-solid fa-kit-medical text-sm"></i>
+					</span>
+				</div>
+				<div class="mt-3 flex items-baseline gap-1.5">
+					<span class="text-3xl font-extrabold text-slate-900 tabular-nums">
+						{formatDays(balances.sick.available)}
+					</span>
+					<span class="text-xs font-medium text-slate-500">left</span>
+				</div>
+				<p class="text-xs text-slate-500 mt-2">
+					Used: <strong class="text-slate-700">{formatDays(balances.sick.used)}</strong> / {formatDays(balances.sick.allocation)} days
+				</p>
+			</div>
+
+			<!-- Deficit Card -->
+			<div
+				class="rounded-2xl border p-5 shadow-xs {balances.annual.deficit > 0
+					? 'bg-rose-50/70 border-rose-200'
+					: 'bg-emerald-50/50 border-emerald-200'}"
+			>
+				<div class="flex items-center justify-between">
+					<span
+						class="text-xs font-semibold uppercase tracking-wider {balances.annual.deficit > 0
+							? 'text-rose-700'
+							: 'text-emerald-700'}"
+					>
+						Leave Deficit
+					</span>
+					<span
+						class="w-8 h-8 rounded-lg flex items-center justify-center {balances.annual.deficit > 0
+							? 'bg-rose-100 text-rose-600'
+							: 'bg-emerald-100 text-emerald-600'}"
+					>
+						<i class="fa-solid {balances.annual.deficit > 0 ? 'fa-triangle-exclamation' : 'fa-circle-check'} text-sm"></i>
+					</span>
+				</div>
+				<div class="mt-3 flex items-baseline gap-1.5">
+					<span
+						class="text-3xl font-extrabold tabular-nums {balances.annual.deficit > 0
+							? 'text-rose-700'
+							: 'text-emerald-700'}"
+					>
+						{formatDays(balances.annual.deficit)}
+					</span>
+					<span class="text-xs font-medium {balances.annual.deficit > 0 ? 'text-rose-600' : 'text-emerald-600'}">
+						days
+					</span>
+				</div>
+				<p class="text-xs mt-2 {balances.annual.deficit > 0 ? 'text-rose-700' : 'text-emerald-700'}">
+					Borrowing cap: <strong>{formatDays(balances.annual.monthlyRate * 6)}</strong> days
+				</p>
+			</div>
+		</div>
+	{/if}
+
+	<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+		<div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+			<div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+				<div>
+					<h2 class="text-base font-bold text-slate-900">Recent Leave Applications</h2>
+					<p class="text-xs text-slate-500">Your latest requests and approval status</p>
+				</div>
+				<button
+					type="button"
+					onclick={() => setActiveView('my-applications')}
+					class="text-xs font-semibold text-emerald-700 hover:text-emerald-800 cursor-pointer"
+				>
+					View All <i class="fa-solid fa-arrow-right ml-1"></i>
+				</button>
+			</div>
+
+			{#if loading && recentApplications.length === 0}
+				<div class="p-8 text-center text-sm text-slate-500">
+					<i class="fa-solid fa-circle-notch fa-spin mr-2 text-emerald-600"></i>Loading applications...
+				</div>
+			{:else if recentApplications.length === 0}
+				<div class="p-10 text-center">
+					<div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+						<i class="fa-solid fa-calendar-day text-lg"></i>
+					</div>
+					<p class="text-sm font-semibold text-slate-700">No leave applications yet</p>
+					<p class="text-xs text-slate-500 mt-1">Click "Apply for Leave" to submit your first request.</p>
+				</div>
+			{:else}
+				<div class="divide-y divide-slate-100">
+					{#each recentApplications.slice(0, 6) as app (app.id)}
+						<div class="px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 hover:bg-slate-50/70 transition">
+							<div>
+								<div class="flex items-center gap-2">
+									<span class="font-semibold text-sm text-slate-900">{app.leaveType}</span>
+									<span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+										{app.leaveMode}
+									</span>
+								</div>
+								<p class="text-xs text-slate-500 mt-0.5">
+									{formatDate(app.startDate)}
+									{#if app.startDate !== app.endDate}
+										→ {formatDate(app.endDate)}
+									{/if}
+									• <strong class="text-slate-700">{formatDays(app.duration)} day(s)</strong>
+								</p>
+							</div>
+							<span class="px-2.5 py-1 rounded-full text-xs font-semibold border {statusBadgeClass(app.status)}">
+								{app.status}
+							</span>
+						</div>
+					{/each}
+				</div>
+			{/if}
+		</div>
+
+		<div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
+			<div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-emerald-950 text-white">
+				<div class="flex items-center gap-2.5">
+					<i class="fa-solid fa-flag text-emerald-400"></i>
+					<div>
+						<h2 class="text-sm font-bold">Kenya Gazetted Holidays</h2>
+						<p class="text-[11px] text-emerald-200/80">Auto-excluded from leave days</p>
+					</div>
+				</div>
+				{#if isAdminOrHR}
+					<button
+						type="button"
+						onclick={() => setActiveView('admin')}
+						class="text-[11px] font-semibold text-emerald-300 hover:text-white cursor-pointer"
+					>
+						Manage
+					</button>
+				{/if}
+			</div>
+
+			<div class="divide-y divide-slate-100 flex-1 overflow-y-auto max-h-96">
+				{#if upcomingHolidays.length === 0}
+					<div class="p-6 text-center text-xs text-slate-500">
+						No upcoming gazetted holidays recorded.
+					</div>
+				{:else}
+					{#each upcomingHolidays.slice(0, 8) as holiday (holiday.id)}
+						<div class="px-5 py-3.5 flex items-center justify-between gap-3">
+							<div>
+								<p class="text-sm font-semibold text-slate-800">{holiday.name}</p>
+								{#if holiday.description}
+									<p class="text-[11px] text-slate-500">{holiday.description}</p>
+								{/if}
+							</div>
+							<span class="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg shrink-0">
+								{formatDate(holiday.date)}
+							</span>
+						</div>
+					{/each}
+				{/if}
+			</div>
+		</div>
+	</div>
+</div>
