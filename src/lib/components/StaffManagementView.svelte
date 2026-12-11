@@ -220,7 +220,7 @@
 	<!-- Header -->
 	<section
 		aria-labelledby="staff-mgmt-heading"
-		class="bg-white shade-card-emerald rounded-2xl border border-slate-200/80 p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+		class="glass-panel shade-card-emerald rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
 	>
 		<div class="flex items-start gap-3">
 			<span class="mt-0.5 text-emerald-700 bg-transparent shrink-0" aria-hidden="true">
@@ -262,7 +262,7 @@
 	<!-- Filter Bar -->
 	<section
 		aria-label="Filter staff directory"
-		class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs flex flex-col sm:flex-row sm:items-center gap-3"
+		class="glass-panel rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center gap-3"
 	>
 		<div class="relative flex-1">
 			<i class="fa-solid fa-magnifying-glass text-slate-500 text-xs absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
@@ -300,7 +300,7 @@
 	</section>
 
 	<!-- Directory Table -->
-	<section aria-label="Staff Directory" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+	<section aria-label="Staff Directory" class="glass-panel rounded-2xl overflow-hidden">
 		{#if loading}
 			<div class="p-12 text-center text-sm text-slate-600" role="status" aria-live="polite">
 				<i class="fa-solid fa-circle-notch fa-spin mr-2 text-emerald-700" aria-hidden="true"></i>Loading staff directory...
@@ -431,7 +431,7 @@
 		onkeydown={(e) => { if (e.key === 'Escape') showStaffModal = false; }}
 		class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 animate-fade-in"
 	>
-		<div class="bg-white rounded-2xl shadow-2xl border border-slate-200/80 max-w-lg w-full max-h-[90vh] overflow-y-auto animate-modal-pop">
+		<div class="glass-modal rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto animate-modal-pop">
 			<div class="shade-card-slate px-6 py-4 border-b border-slate-200/70 flex items-center justify-between">
 				<h3 id="staff-modal-title" class="text-base font-bold text-slate-900 text-balance">
 					{editingEmail ? `Edit ${formName}` : 'Add Staff Member'}
@@ -580,7 +580,7 @@
 		onkeydown={(e) => { if (e.key === 'Escape') awardTarget = null; }}
 		class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 animate-fade-in"
 	>
-		<div class="bg-white rounded-2xl shadow-2xl border border-slate-200/80 max-w-md w-full max-h-[90vh] overflow-y-auto animate-modal-pop">
+		<div class="glass-modal rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto animate-modal-pop">
 			<div class="shade-card-blue px-6 py-4 border-b border-slate-200/70 flex items-center justify-between">
 				<h3 id="toil-modal-title" class="text-base font-bold text-slate-900 text-balance">
 					Award / Adjust TOIL — {awardTarget.name}

@@ -151,7 +151,7 @@
 	<!-- Header & Batch Selection Toolbar -->
 	<section
 		aria-labelledby="team-approvals-heading"
-		class="bg-white shade-card-emerald rounded-2xl border border-slate-200/80 p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+		class="glass-panel shade-card-emerald rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
 	>
 		<div class="flex items-start gap-3">
 			<span class="mt-0.5 text-emerald-700 bg-transparent shrink-0" aria-hidden="true">
@@ -201,7 +201,7 @@
 	<!-- Pending Requests Queue -->
 	<section
 		aria-labelledby="pending-requests-heading"
-		class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden"
+		class="glass-panel rounded-2xl overflow-hidden"
 	>
 		<div class="shade-card-slate px-6 py-4 border-b border-slate-200/70 flex items-center justify-between gap-4">
 			<div class="flex items-center gap-3">
@@ -408,7 +408,7 @@
 	<!-- Acting Supervisor Delegation Card -->
 	<section
 		aria-labelledby="acting-supervisor-heading"
-		class="bg-white shade-card-blue rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-5"
+		class="glass-panel shade-card-blue rounded-2xl p-6 space-y-5"
 	>
 		<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
 			<div class="flex items-start gap-3">

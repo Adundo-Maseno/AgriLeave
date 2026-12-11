@@ -111,7 +111,7 @@
 	}}
 />
 
-<div class="relative min-h-screen bg-[#f4f7f5] flex flex-col justify-center items-center p-4 sm:p-6 overflow-hidden">
+<div class="relative min-h-screen glass-canvas flex flex-col justify-center items-center p-4 sm:p-6 overflow-hidden">
 	<!-- Eased Top-Down Botanical Slate Backdrop -->
 	<div
 		class="pointer-events-none absolute inset-x-0 top-0 h-[58vh] min-h-[380px] shade-login-top"
@@ -127,11 +127,11 @@
 		>
 			{#each toastState.items as t (t.id)}
 				<div
-					class="flex items-start gap-3 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium animate-slide-up {t.kind === 'success'
-						? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+					class="flex items-start gap-3 px-4 py-3 rounded-xl shadow-lg border backdrop-blur-md text-sm font-medium animate-slide-up {t.kind === 'success'
+						? 'bg-emerald-50/88 border-emerald-200/80 text-emerald-900'
 						: t.kind === 'error'
-							? 'bg-rose-50 border-rose-200 text-rose-900'
-							: 'bg-white border-slate-200 text-slate-800'}"
+							? 'bg-rose-50/88 border-rose-200/80 text-rose-900'
+							: 'glass-card-strong text-slate-800'}"
 				>
 					<span class="flex-1 text-pretty">{t.message}</span>
 					<button
@@ -147,7 +147,7 @@
 		</div>
 	{/if}
 
-	<div class="relative z-10 w-full max-w-[440px] bg-white rounded-2xl shadow-[0_20px_50px_-12px_rgba(13,25,20,0.24)] border border-[#0d1914]/8 overflow-hidden animate-slide-up">
+	<div class="relative z-10 w-full max-w-[440px] glass-card-strong rounded-2xl overflow-hidden animate-slide-up">
 		<!-- Brand Header (Transparent Logo on Clean Editorial Surface) -->
 		<div class="px-7 sm:px-8 pt-8 pb-6 text-center border-b border-[#0d1914]/8 shade-card-emerald">
 			<img
@@ -159,7 +159,7 @@
 			<p class="text-xs font-medium italic text-[#2f7d32] mt-1 tracking-wide">
 				making every season count
 			</p>
-			<div class="mt-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0d1914]/[0.04] border border-[#0d1914]/8">
+			<div class="mt-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full glass-pill">
 				<span class="w-1.5 h-1.5 rounded-full bg-[#3f9a44]"></span>
 				<span class="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#0d1914]/70">
 					AgriLeave Portal
@@ -258,7 +258,7 @@
 
 				<a
 					href="/api/auth/google"
-					class="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-white hover:bg-[#f8faf9] border border-[#0d1914]/14 hover:border-[#0d1914]/25 text-[#0d1914] font-semibold text-sm shadow-2xs transition-ui pressable flex items-center justify-center gap-2.5"
+					class="w-full min-h-[44px] py-2.5 px-4 rounded-xl bg-white/75 hover:bg-white border border-[#0d1914]/14 hover:border-[#0d1914]/25 text-[#0d1914] font-semibold text-sm shadow-2xs transition-ui pressable flex items-center justify-center gap-2.5"
 				>
 					<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
 						<path
@@ -283,7 +283,7 @@
 			{/if}
 		</form>
 
-		<div class="px-7 sm:px-8 py-4 bg-[#f8faf9] border-t border-[#0d1914]/8 text-center text-xs text-slate-600">
+		<div class="px-7 sm:px-8 py-4 bg-white/45 border-t border-[#0d1914]/8 text-center text-xs text-slate-600">
 			Need access or password reset? Contact HR or System Administration.
 		</div>
 	</div>
@@ -297,7 +297,7 @@
 		aria-labelledby="force-pw-title"
 		class="fixed inset-0 z-50 flex items-center justify-center bg-[#0d1914]/70 backdrop-blur-sm p-4 animate-fade-in"
 	>
-		<div class="bg-white rounded-2xl shadow-2xl border border-[#0d1914]/10 max-w-md w-full max-h-[90vh] overflow-y-auto animate-modal-pop">
+		<div class="glass-modal rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto animate-modal-pop">
 			<div class="px-6 py-5 bg-amber-50/70 border-b border-amber-200/80 flex items-start gap-3">
 				<div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
 					<i class="fa-solid fa-shield-halved" aria-hidden="true"></i>

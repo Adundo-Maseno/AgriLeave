@@ -171,7 +171,7 @@
 	<!-- Executive Header -->
 	<section
 		aria-labelledby="hr-exec-heading"
-		class="bg-white shade-card-emerald rounded-2xl border border-slate-200/80 p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+		class="glass-panel shade-card-emerald rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
 	>
 		<div class="flex items-start gap-3">
 			<span class="mt-0.5 text-emerald-700 bg-transparent shrink-0" aria-hidden="true">
@@ -199,7 +199,7 @@
 
 	<!-- Executive KPI Summary -->
 	<section aria-label="HR Key Performance Indicators" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-		<article class="bg-white shade-card-amber rounded-2xl border border-slate-200/80 p-5 shadow-xs card-lift stagger-1">
+		<article class="glass-card shade-card-amber rounded-2xl p-5 card-lift stagger-1">
 			<div class="flex items-center justify-between gap-2">
 				<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">HR Endorsement Queue</span>
 				<span class="bg-transparent text-amber-700 flex items-center justify-center text-sm" aria-hidden="true">
@@ -209,7 +209,7 @@
 			<p class="text-3xl font-extrabold text-[#0d1914] mt-2.5 tabular-nums tracking-tight">{tier2Queue.length}</p>
 		</article>
 
-		<article class="bg-white shade-card-emerald rounded-2xl border border-slate-200/80 p-5 shadow-xs card-lift stagger-2">
+		<article class="glass-card shade-card-emerald rounded-2xl p-5 card-lift stagger-2">
 			<div class="flex items-center justify-between gap-2">
 				<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Upcoming Approved</span>
 				<span class="bg-transparent text-emerald-700 flex items-center justify-center text-sm" aria-hidden="true">
@@ -219,7 +219,7 @@
 			<p class="text-3xl font-extrabold text-[#0d1914] mt-2.5 tabular-nums tracking-tight">{upcomingApproved.length}</p>
 		</article>
 
-		<article class="bg-white shade-card-blue rounded-2xl border border-slate-200/80 p-5 shadow-xs card-lift stagger-3">
+		<article class="glass-card shade-card-blue rounded-2xl p-5 card-lift stagger-3">
 			<div class="flex items-center justify-between gap-2">
 				<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Active Staff</span>
 				<span class="bg-transparent text-[#0b5f9e] flex items-center justify-center text-sm" aria-hidden="true">
@@ -229,7 +229,7 @@
 			<p class="text-3xl font-extrabold text-[#0d1914] mt-2.5 tabular-nums tracking-tight">{activeStaffCount}</p>
 		</article>
 
-		<article class="bg-white shade-card-slate rounded-2xl border border-slate-200/80 p-5 shadow-xs card-lift stagger-4">
+		<article class="glass-card shade-card-slate rounded-2xl p-5 card-lift stagger-4">
 			<div class="flex items-center justify-between gap-2">
 				<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Total Liability Pool</span>
 				<span class="bg-transparent text-slate-700 flex items-center justify-center text-sm" aria-hidden="true">
@@ -244,7 +244,7 @@
 	<div
 		role="tablist"
 		aria-label="HR Dashboard Views"
-		class="inline-flex flex-wrap p-1 rounded-xl bg-slate-100/90 border border-slate-200/80 gap-1"
+		class="inline-flex flex-wrap p-1 rounded-xl glass-pill gap-1"
 	>
 		<button
 			type="button"
@@ -282,11 +282,11 @@
 	</div>
 
 	{#if loading}
-		<div class="bg-white rounded-2xl border border-slate-200/80 p-12 text-center text-sm text-slate-600 shadow-xs" role="status" aria-live="polite">
+		<div class="glass-panel rounded-2xl p-12 text-center text-sm text-slate-600" role="status" aria-live="polite">
 			<i class="fa-solid fa-circle-notch fa-spin mr-2 text-emerald-700" aria-hidden="true"></i>Loading HR insights...
 		</div>
 	{:else if loadError}
-		<div role="alert" class="bg-white rounded-2xl border border-rose-200/90 p-10 text-center text-sm text-slate-600 shadow-xs space-y-3">
+		<div role="alert" class="glass-panel rounded-2xl border-rose-200/90 p-10 text-center text-sm text-slate-600 space-y-3">
 			<div class="bg-transparent text-rose-700 flex items-center justify-center mx-auto" aria-hidden="true">
 				<i class="fa-solid fa-circle-exclamation text-2xl"></i>
 			</div>
@@ -301,7 +301,7 @@
 			</button>
 		</div>
 	{:else if activeTab === 'queue'}
-		<section aria-label="HR Endorsement Queue" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+		<section aria-label="HR Endorsement Queue" class="glass-panel rounded-2xl overflow-hidden">
 			{#if tier2Queue.length === 0}
 				<div class="p-12 text-center text-sm text-slate-600">
 					<p class="font-semibold text-slate-800">Queue is clear</p>
@@ -369,7 +369,7 @@
 			<TeamWallchart scope="hr" />
 
 			<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-			<section aria-labelledby="wallchart-heading" class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+			<section aria-labelledby="wallchart-heading" class="lg:col-span-2 glass-panel rounded-2xl overflow-hidden">
 				<div class="shade-card-emerald px-6 py-4 border-b border-slate-200/70 flex items-center justify-between">
 					<h2 id="wallchart-heading" class="text-sm font-bold text-slate-900 text-balance">
 						Upcoming Approved Leave Wallchart
@@ -478,7 +478,7 @@
 				</div>
 			</section>
 
-			<section aria-labelledby="dept-liability-heading" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+			<section aria-labelledby="dept-liability-heading" class="glass-panel rounded-2xl overflow-hidden">
 				<div class="shade-card-slate px-6 py-4 border-b border-slate-200/70">
 					<h2 id="dept-liability-heading" class="text-sm font-bold text-slate-900 text-balance">Department Liability</h2>
 				</div>
@@ -501,7 +501,7 @@
 			</div>
 		</div>
 	{:else}
-		<section aria-label="Financial Liability Pool" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+		<section aria-label="Financial Liability Pool" class="glass-panel rounded-2xl overflow-hidden">
 			<div class="overflow-x-auto">
 				<table class="w-full text-left border-collapse text-xs">
 					<thead>

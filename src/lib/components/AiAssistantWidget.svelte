@@ -72,7 +72,7 @@
 			bind:this={triggerBtn}
 			type="button"
 			onclick={openAssistant}
-			class="min-h-[44px] h-12 px-4 rounded-full bg-[#0d1914] hover:bg-[#13261e] text-white border border-emerald-500/30 shadow-xl shadow-slate-950/25 flex items-center gap-2.5 font-semibold text-sm transition-[background-color,transform,box-shadow] duration-150 ease-out active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 cursor-pointer"
+			class="min-h-[44px] h-12 px-4 rounded-full bg-[#0d1914]/90 backdrop-blur-md hover:bg-[#13261e] text-white border border-emerald-400/35 shadow-xl shadow-slate-950/25 flex items-center gap-2.5 font-semibold text-sm transition-[background-color,transform,box-shadow] duration-150 ease-out active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 cursor-pointer"
 			aria-label="Open AgriLeave Policy Concierge"
 		>
 			<span class="bg-transparent text-emerald-400 flex items-center justify-center text-sm" aria-hidden="true">
@@ -84,7 +84,7 @@
 		<div
 			role="dialog"
 			aria-label="AgriLeave Policy Concierge"
-			class="w-[340px] max-w-[calc(100vw-2rem)] sm:w-[396px] h-[510px] max-h-[calc(100vh-6rem)] bg-white rounded-2xl shadow-2xl border border-slate-200/80 flex flex-col overflow-hidden animate-chat-pop"
+			class="w-[340px] max-w-[calc(100vw-2rem)] sm:w-[396px] h-[510px] max-h-[calc(100vh-6rem)] glass-modal rounded-2xl flex flex-col overflow-hidden animate-chat-pop"
 		>
 			<!-- Botanical-Slate Header -->
 			<header class="px-4 py-3 bg-[#0d1914] text-white flex items-center justify-between border-b border-emerald-950/60">
@@ -110,7 +110,7 @@
 			<!-- Messages -->
 			<div
 				aria-live="polite"
-				class="flex-1 overflow-y-auto p-4 space-y-3 bg-[#f8faf9]"
+				class="flex-1 overflow-y-auto p-4 space-y-3 bg-[#f4f8f5]/60"
 			>
 				{#each messages as msg, i (i)}
 					<div class="flex {msg.role === 'user' ? 'justify-end' : 'justify-start'} twk-message-enter">
@@ -141,7 +141,7 @@
 
 			<!-- Quick Prompts -->
 			{#if messages.length <= 2}
-				<div class="px-3.5 py-2.5 bg-white border-t border-slate-200/70 flex flex-wrap gap-1.5">
+				<div class="px-3.5 py-2.5 bg-white/70 border-t border-slate-200/70 flex flex-wrap gap-1.5">
 					{#each quickPrompts as prompt}
 						<button
 							type="button"
@@ -160,7 +160,7 @@
 					e.preventDefault();
 					sendMessage();
 				}}
-				class="p-3 bg-white border-t border-slate-200/80 flex items-center gap-2"
+				class="p-3 bg-white/80 border-t border-slate-200/80 flex items-center gap-2"
 			>
 				<label for="ai-chat-input" class="sr-only">Ask about leave policy or balances</label>
 				<input

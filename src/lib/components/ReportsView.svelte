@@ -338,7 +338,7 @@
 	<!-- Reports Header -->
 	<section
 		aria-labelledby="reports-heading"
-		class="bg-white shade-card-emerald rounded-2xl border border-slate-200/80 p-6 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4"
+		class="glass-panel shade-card-emerald rounded-2xl p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4"
 	>
 		<div class="flex items-start gap-3">
 			<span class="mt-0.5 text-emerald-700 bg-transparent shrink-0" aria-hidden="true">
@@ -386,7 +386,7 @@
 	</section>
 
 	<!-- Filter Controls -->
-	<section aria-label="Report Filters" class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+	<section aria-label="Report Filters" class="glass-panel rounded-2xl p-5">
 		<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
 			<div>
 				<label for="report-view-select" class="block text-xs font-semibold text-slate-700 mb-1.5">
@@ -459,7 +459,7 @@
 
 	<!-- Summary KPIs -->
 	<section aria-label="Report Summary Metrics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-		<article class="bg-white shade-card-blue rounded-2xl border border-slate-200/80 p-5 shadow-xs card-lift stagger-1">
+		<article class="glass-card shade-card-blue rounded-2xl p-5 card-lift stagger-1">
 			<div class="flex items-center justify-between gap-2">
 				<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Active Staff</span>
 				<span class="bg-transparent text-[#0b5f9e] text-sm" aria-hidden="true">
@@ -469,7 +469,7 @@
 			<p class="text-3xl font-extrabold text-[#0d1914] mt-2.5 tabular-nums tracking-tight">{summaryKpis.activeStaff}</p>
 		</article>
 
-		<article class="bg-white shade-card-emerald rounded-2xl border border-slate-200/80 p-5 shadow-xs card-lift stagger-2">
+		<article class="glass-card shade-card-emerald rounded-2xl p-5 card-lift stagger-2">
 			<div class="flex items-center justify-between gap-2">
 				<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 tabular-nums">
 					Approved Days ({selectedYear})
@@ -484,7 +484,7 @@
 			<p class="text-xs text-slate-500 mt-1 tabular-nums">{summaryKpis.approvedCount} approved applications</p>
 		</article>
 
-		<article class="bg-white shade-card-amber rounded-2xl border border-slate-200/80 p-5 shadow-xs card-lift stagger-3">
+		<article class="glass-card shade-card-amber rounded-2xl p-5 card-lift stagger-3">
 			<div class="flex items-center justify-between gap-2">
 				<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Pending Requests</span>
 				<span class="bg-transparent text-amber-700 text-sm" aria-hidden="true">
@@ -495,7 +495,7 @@
 		</article>
 
 		<article
-			class="bg-white {summaryKpis.deficitCount > 0 ? 'shade-card-rose' : 'shade-card-slate'} rounded-2xl border border-slate-200/80 p-5 shadow-xs card-lift stagger-4"
+			class="glass-card {summaryKpis.deficitCount > 0 ? 'shade-card-rose' : 'shade-card-slate'} rounded-2xl p-5 card-lift stagger-4"
 		>
 			<div class="flex items-center justify-between gap-2">
 				<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Staff in Deficit</span>
@@ -519,11 +519,11 @@
 
 	{#if loading}
 		<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 animate-pulse">
-			<div class="bg-white rounded-2xl border border-slate-200/80 h-64"></div>
-			<div class="bg-white rounded-2xl border border-slate-200/80 h-64"></div>
+			<div class="glass-panel rounded-2xl h-64"></div>
+			<div class="glass-panel rounded-2xl h-64"></div>
 		</div>
 	{:else if loadError}
-		<div role="alert" class="bg-white rounded-2xl border border-rose-200/90 p-10 text-center text-sm text-slate-600 shadow-xs space-y-3">
+		<div role="alert" class="glass-panel rounded-2xl border-rose-200/90 p-10 text-center text-sm text-slate-600 space-y-3">
 			<div class="bg-transparent text-rose-700 flex items-center justify-center mx-auto" aria-hidden="true">
 				<i class="fa-solid fa-circle-exclamation text-2xl"></i>
 			</div>
@@ -539,7 +539,7 @@
 		</div>
 	{:else if reportType === 'trends'}
 		<!-- Monthly Leave Trends -->
-		<section class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs">
+		<section class="glass-panel rounded-2xl p-6">
 			<h2 class="text-base font-bold text-slate-900 mb-4 tabular-nums">
 				Monthly Leave Trends ({selectedYear})
 			</h2>
@@ -570,7 +570,7 @@
 		</section>
 	{:else if reportType === 'applications'}
 		<!-- Applications Audit Log -->
-		<section class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
+		<section class="glass-panel rounded-2xl p-6 space-y-4">
 			<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
 				<div>
 					<h2 class="text-base font-bold text-slate-900">Applications Audit Log ({selectedYear})</h2>
@@ -645,7 +645,7 @@
 		<!-- Overview / Utilization / Deficit -->
 		<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 			<!-- Departmental Breakdown -->
-			<section class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs">
+			<section class="glass-panel rounded-2xl p-6">
 				<h2 class="text-base font-bold text-slate-900 mb-4">Departmental Summary ({selectedYear})</h2>
 				<div class="overflow-x-auto">
 					<table class="w-full text-left border-collapse text-xs">
@@ -690,7 +690,7 @@
 			</section>
 
 			<!-- Leave Utilization by Type -->
-			<section class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs">
+			<section class="glass-panel rounded-2xl p-6">
 				<h2 class="text-base font-bold text-slate-900 mb-4 tabular-nums">
 					Leave Utilization by Type ({selectedYear})
 				</h2>
@@ -729,7 +729,7 @@
 		</div>
 
 		<!-- Staff Balances & Deficit Table -->
-		<section class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
+		<section class="glass-panel rounded-2xl p-6 space-y-4">
 			<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
 				<div>
 					<h2 class="text-base font-bold text-slate-900">

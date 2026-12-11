@@ -208,7 +208,7 @@
 </script>
 
 <section class="space-y-6 animate-fade-in" aria-label="Employee Leave Dashboard">
-	<header class="bg-white shade-card-slate rounded-2xl border border-slate-200/80 p-6 sm:p-7 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+	<header class="glass-panel shade-card-slate rounded-2xl p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
 		<div class="min-w-0">
 			<div class="flex flex-wrap items-center gap-2.5 text-xs font-semibold uppercase tracking-wider text-emerald-700">
 				<span class="inline-flex items-center gap-1.5">
@@ -240,7 +240,7 @@
 			<button
 				type="button"
 				onclick={() => setActiveView('handover')}
-				class="min-h-[44px] px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 active:scale-[0.98] text-slate-700 border border-slate-200/80 text-sm font-semibold transition-[background-color,border-color,transform] duration-150 ease-out inline-flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+				class="min-h-[44px] px-4 py-2.5 rounded-xl bg-white/75 hover:bg-white active:scale-[0.98] text-slate-700 border border-slate-200/80 text-sm font-semibold transition-[background-color,border-color,transform] duration-150 ease-out inline-flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
 			>
 				<i class="fa-solid fa-handshake text-xs text-slate-600" aria-hidden="true"></i>
 				<span>{showCompensation ? 'Handover & TOIL' : 'Handover'}</span>
@@ -285,7 +285,7 @@
 
 	{#if isSupervisorOrAbove && pendingApprovalsCount > 0}
 		<aside
-			class="bg-white shade-card-amber border border-amber-200/80 rounded-2xl p-4 sm:px-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5"
+			class="glass-card shade-card-amber border-amber-200/80 rounded-2xl p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5"
 			role="alert"
 		>
 			<div class="flex items-center gap-3.5">
@@ -315,7 +315,7 @@
 
 	{#if (balances?.broughtForward?.available ?? 0) > 0 && !balances?.broughtForward?.isExpired && balances?.broughtForward?.expiryDate}
 		<aside
-			class="bg-white shade-card-amber border border-amber-200/80 rounded-2xl p-4 sm:px-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5"
+			class="glass-card shade-card-amber border-amber-200/80 rounded-2xl p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5"
 			role="status"
 		>
 			<div class="flex items-center gap-3.5">
@@ -348,7 +348,7 @@
 			class="grid grid-cols-1 sm:grid-cols-2 {showCompensation ? 'lg:grid-cols-5' : 'lg:grid-cols-4'} gap-4"
 		>
 			<!-- Annual Leave -->
-			<article class="bg-white shade-card-emerald rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between card-lift stagger-1">
+			<article class="glass-card shade-card-emerald rounded-2xl p-5 flex flex-col justify-between card-lift stagger-1">
 				<div>
 					<div class="flex items-center justify-between gap-2">
 						<span class="text-xs font-semibold uppercase tracking-wider text-slate-600">Annual Leave</span>
@@ -385,7 +385,7 @@
 			</article>
 
 			<!-- Brought Forward -->
-			<article class="bg-white shade-card-blue rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between card-lift stagger-2">
+			<article class="glass-card shade-card-blue rounded-2xl p-5 flex flex-col justify-between card-lift stagger-2">
 				<div>
 					<div class="flex items-center justify-between gap-2">
 						<span class="text-xs font-semibold uppercase tracking-wider text-slate-600">Brought Forward</span>
@@ -413,7 +413,7 @@
 
 			{#if showCompensation}
 				<!-- Compensation / TOIL -->
-				<article class="bg-white shade-card-slate rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between card-lift stagger-3">
+				<article class="glass-card shade-card-slate rounded-2xl p-5 flex flex-col justify-between card-lift stagger-3">
 					<div>
 						<div class="flex items-center justify-between gap-2">
 							<span class="text-xs font-semibold uppercase tracking-wider text-slate-600">Compensation (TOIL)</span>
@@ -435,7 +435,7 @@
 			{/if}
 
 			<!-- Sick Leave -->
-			<article class="bg-white shade-card-amber rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between card-lift stagger-4">
+			<article class="glass-card shade-card-amber rounded-2xl p-5 flex flex-col justify-between card-lift stagger-4">
 				<div>
 					<div class="flex items-center justify-between gap-2">
 						<span class="text-xs font-semibold uppercase tracking-wider text-slate-600">Sick Leave</span>
@@ -472,7 +472,7 @@
 
 			<!-- Deficit Card -->
 			<article
-				class="bg-white rounded-2xl border p-5 shadow-xs flex flex-col justify-between card-lift stagger-5 {balances.annual.deficit > 0
+				class="glass-card rounded-2xl p-5 flex flex-col justify-between card-lift stagger-5 {balances.annual.deficit > 0
 					? 'shade-card-rose border-rose-200/80'
 					: 'shade-card-emerald border-emerald-200/80'}"
 			>
@@ -514,7 +514,7 @@
 	{/if}
 
 	<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-		<section aria-label="Recent Leave Applications" class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+		<section aria-label="Recent Leave Applications" class="lg:col-span-2 glass-panel rounded-2xl overflow-hidden">
 			<header class="px-6 py-4 shade-card-slate border-b border-slate-200/70 flex items-center justify-between gap-4">
 				<div>
 					<h2 class="text-base font-bold text-slate-900">Recent Leave Applications</h2>
@@ -576,7 +576,7 @@
 		</section>
 
 		<div class="space-y-6">
-			<section aria-labelledby="absence-digest-heading" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden flex flex-col">
+			<section aria-labelledby="absence-digest-heading" class="glass-panel rounded-2xl overflow-hidden flex flex-col">
 				<header class="px-6 py-4 shade-card-blue border-b border-slate-200/70 flex items-center justify-between gap-3">
 					<div class="flex items-center gap-2.5 min-w-0">
 						<span class="text-[#0b5f9e] bg-transparent shrink-0" aria-hidden="true">
@@ -626,7 +626,7 @@
 	<!-- Upcoming Public Holidays & Long Weekend Planner -->
 	<section
 		aria-labelledby="long-weekend-planner-heading"
-		class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden"
+		class="glass-panel rounded-2xl overflow-hidden"
 	>
 		<header class="px-6 py-4 border-b border-slate-200/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shade-card-emerald">
 			<div class="flex items-start gap-3">
@@ -673,9 +673,9 @@
 				<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-start">
 					{#each plannedHolidays as h, idx (h.id)}
 						<article
-							class="rounded-xl border p-3 flex flex-col gap-2 card-lift stagger-{Math.min(5, idx + 1)} {h.bridgeKind !== 'standard'
-								? 'border-[#0b5f9e]/25 border-l-[3px] border-l-[#0b5f9e] shade-card-blue bg-white'
-								: 'border-slate-200/80 border-l-[3px] border-l-[#2f7d32] bg-white'}"
+							class="glass-card rounded-xl p-3 flex flex-col gap-2 card-lift stagger-{Math.min(5, idx + 1)} {h.bridgeKind !== 'standard'
+								? 'border-[#0b5f9e]/25 border-l-[3px] border-l-[#0b5f9e] shade-card-blue'
+								: 'border-slate-200/80 border-l-[3px] border-l-[#2f7d32]'}"
 						>
 							<div class="flex items-center justify-between gap-1.5">
 								<span

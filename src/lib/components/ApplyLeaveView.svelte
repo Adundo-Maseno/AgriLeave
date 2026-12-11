@@ -216,7 +216,7 @@
 </script>
 
 <section class="max-w-5xl mx-auto space-y-6 animate-fade-in" aria-label="Apply for Leave">
-	<header class="bg-white shade-card-slate rounded-2xl border border-slate-200/80 p-6 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+	<header class="glass-panel shade-card-slate rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
 		<div>
 			<div class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Leave Request</div>
 			<h1 class="font-display text-2xl sm:text-3xl font-bold text-slate-900 mt-1 tracking-tight">Apply for Leave</h1>
@@ -235,7 +235,7 @@
 	</header>
 
 	<form onsubmit={handleSubmit} class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-		<div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-6">
+		<div class="lg:col-span-2 glass-panel rounded-2xl p-6 space-y-6">
 			<section aria-label="Leave Mode and Dates" class="space-y-5">
 				{#if allowHourlyLeave}
 					<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-100">
@@ -523,7 +523,7 @@
 		</div>
 
 		<aside aria-label="Live Deduction Preview" class="lg:sticky lg:top-6 space-y-4">
-			<div class="bg-white shade-card-emerald rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-4">
+			<div class="glass-card shade-card-emerald rounded-2xl p-5 space-y-4">
 				<header class="flex items-center justify-between border-b border-slate-200/70 pb-3">
 					<h2 class="text-sm font-bold text-slate-900 flex items-center gap-2.5">
 						<span class="w-7 h-7 rounded-full bg-transparent ring-1 ring-emerald-600/20 text-emerald-700 flex items-center justify-center shrink-0">

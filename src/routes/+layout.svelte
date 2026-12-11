@@ -186,13 +186,13 @@
 		>
 			{#each toastState.items as t (t.id)}
 				<div
-					class="flex items-start gap-3 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium animate-slide-up {t.kind === 'success'
-						? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+					class="flex items-start gap-3 px-4 py-3 rounded-xl shadow-lg border backdrop-blur-md text-sm font-medium animate-slide-up {t.kind === 'success'
+						? 'bg-emerald-50/88 border-emerald-200/80 text-emerald-900'
 						: t.kind === 'error'
-							? 'bg-rose-50 border-rose-200 text-rose-900'
+							? 'bg-rose-50/88 border-rose-200/80 text-rose-900'
 							: t.kind === 'warning'
-								? 'bg-amber-50 border-amber-200 text-amber-900'
-								: 'bg-white border-slate-200 text-slate-800'}"
+								? 'bg-amber-50/88 border-amber-200/80 text-amber-900'
+								: 'glass-card-strong text-slate-800'}"
 				>
 					<span class="flex-1 text-pretty">{t.message}</span>
 					<button
@@ -215,20 +215,20 @@
 		Skip to main content
 	</a>
 
-	<div class="min-h-screen flex bg-[#f8faf9] text-[#0d1914]">
+	<div class="min-h-screen flex glass-canvas text-[#0d1914]">
 		<!-- Mobile Backdrop -->
 		{#if appState.sidebarOpen}
 			<button
 				type="button"
 				onclick={() => (appState.sidebarOpen = false)}
-				class="fixed inset-0 z-30 bg-[#0d1914]/60 backdrop-blur-[2px] lg:hidden transition-ui"
+				class="fixed inset-0 z-30 bg-[#0d1914]/55 backdrop-blur-sm lg:hidden transition-ui"
 				aria-label="Close navigation"
 			></button>
 		{/if}
 
 		<!-- Sidebar -->
 		<aside
-			class="fixed inset-y-0 left-0 z-40 w-68 bg-[#f6f8f6] text-[#0d1914] flex flex-col border-r border-slate-200/80 transition-transform duration-200 ease-out lg:static lg:translate-x-0 relative overflow-hidden {appState.sidebarOpen
+			class="fixed inset-y-0 left-0 z-40 w-68 glass-sidebar text-[#0d1914] flex flex-col transition-transform duration-200 ease-out lg:static lg:translate-x-0 relative overflow-hidden {appState.sidebarOpen
 				? 'translate-x-0'
 				: '-translate-x-full'}"
 		>
@@ -311,7 +311,7 @@
 				{#if appState.bootstrap?.dashboard?.balances?.annual}
 					{@const annual = appState.bootstrap.dashboard.balances.annual}
 					{@const pct = Math.min(100, Math.max(0, Math.round(((annual.accrued || 0) / Math.max(1, annual.entitlement || 21)) * 100)))}
-					<div class="px-3 py-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200/70 space-y-1.5">
+					<div class="px-3 py-2.5 rounded-xl bg-emerald-50/65 backdrop-blur-sm border border-emerald-200/75 shadow-[inset_0_1px_0_rgba(255,255,255,0.75)] space-y-1.5">
 						<div class="flex items-center gap-2 text-[11px] font-semibold text-[#1b4d1e]">
 							<span class="status-dot-live" aria-hidden="true"></span>
 							<span>Accrual System Active</span>
@@ -349,7 +349,7 @@
 		<!-- Main Content -->
 		<div class="relative flex-1 flex flex-col min-w-0">
 			<!-- Top Bar -->
-			<header class="h-16 bg-white/90 backdrop-blur-md border-b border-[#0d1914]/8 px-4 sm:px-6 flex items-center justify-between sticky top-0 z-20">
+			<header class="h-16 glass-topbar px-4 sm:px-6 flex items-center justify-between sticky top-0 z-20">
 				<div class="flex items-center gap-3 min-w-0">
 					<button
 						type="button"
@@ -378,7 +378,7 @@
 							<span class="text-[11px] text-slate-600">{user.email}</span>
 						</div>
 
-						<div class="flex items-center gap-2 pl-2 pr-2.5 py-1 rounded-full bg-[#f8faf9] border border-[#0d1914]/10">
+						<div class="flex items-center gap-2 pl-2 pr-2.5 py-1 rounded-full glass-pill">
 							<span class="w-6 h-6 rounded-full bg-[#2f7d32] text-white text-[10px] font-bold flex items-center justify-center shrink-0">
 								{getInitials(user.name)}
 							</span>
@@ -399,11 +399,11 @@
 			<main id="main-content" tabindex="-1" class="relative z-10 flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-8 max-w-7xl w-full mx-auto focus:outline-none">
 				{#if appState.loading && !appState.bootstrap}
 					<div role="status" aria-live="polite" class="py-20 flex flex-col items-center justify-center animate-fade-in">
-						<div class="relative flex flex-col items-center p-8 rounded-2xl bg-white border border-slate-200/80 shadow-sm max-w-xs w-full overflow-hidden">
+						<div class="relative flex flex-col items-center p-8 rounded-2xl glass-card-strong max-w-xs w-full overflow-hidden">
 							<div class="twk-ambient-breath absolute -top-16 w-48 h-48 rounded-full bg-emerald-500/15 blur-2xl pointer-events-none" aria-hidden="true"></div>
 							<img src="/logo.png" alt="Agri Experience" class="h-12 w-auto object-contain logo-transparent relative z-10 mb-4" />
 							<p class="text-xs font-semibold text-slate-800 relative z-10">Loading AgriLeave workspace…</p>
-							<div class="mt-4 w-full h-1.5 rounded-full bg-slate-100 overflow-hidden relative z-10">
+							<div class="mt-4 w-full h-1.5 rounded-full bg-slate-100/80 overflow-hidden relative z-10">
 								<div class="h-full rounded-full twk-progress-shimmer"></div>
 							</div>
 						</div>
@@ -411,7 +411,7 @@
 				{:else if initError && !appState.bootstrap}
 					<div
 						role="alert"
-						class="max-w-md mx-auto my-16 p-6 bg-white rounded-2xl border border-rose-200/80 shadow-xs text-center space-y-4"
+						class="max-w-md mx-auto my-16 p-6 glass-card-strong rounded-2xl border-rose-200/80 text-center space-y-4"
 					>
 						<div class="w-12 h-12 rounded-full bg-rose-50 text-rose-700 flex items-center justify-center mx-auto">
 							<i class="fa-solid fa-triangle-exclamation text-lg" aria-hidden="true"></i>
@@ -440,7 +440,7 @@
 	{#if user}
 		<nav
 			aria-label="Mobile quick navigation"
-			class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200/80 shadow-[0_-4px_18px_rgba(13,25,20,0.06)]"
+			class="lg:hidden fixed bottom-0 inset-x-0 z-30 glass-dock"
 		>
 			<div class="grid grid-cols-4 h-16">
 				{#each navItems.slice(0, 4) as item (item.id)}

@@ -111,7 +111,7 @@
 
 <section
 	aria-label="Team Availability Wallchart"
-	class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden animate-fade-in"
+	class="glass-panel rounded-2xl overflow-hidden animate-fade-in"
 >
 	<!-- Header & Controls -->
 	<header class="px-5 py-4 bg-[#0d1914] text-white flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -198,11 +198,11 @@
 	{:else}
 		<div class="overflow-x-auto max-h-[520px] overflow-y-auto relative">
 			<table class="w-full border-collapse text-[11px]">
-				<thead class="sticky top-0 z-20 bg-slate-50 shadow-[0_1px_0_rgba(15,23,42,0.08)]">
+				<thead class="sticky top-0 z-20 bg-slate-50/95 backdrop-blur-md shadow-[0_1px_0_rgba(15,23,42,0.08)]">
 					<tr>
 						<th
 							scope="col"
-							class="sticky left-0 z-30 bg-slate-50 text-left px-4 py-2.5 font-bold text-slate-700 uppercase tracking-wider text-[10px] min-w-[180px] border-r border-slate-200/80"
+							class="sticky left-0 z-30 bg-slate-50/95 backdrop-blur-md text-left px-4 py-2.5 font-bold text-slate-700 uppercase tracking-wider text-[10px] min-w-[180px] border-r border-slate-200/80"
 						>
 							Staff Member
 						</th>
@@ -227,7 +227,7 @@
 						<tr class="hover:bg-slate-50/70 transition-colors">
 							<th
 								scope="row"
-								class="sticky left-0 z-10 bg-white px-4 py-2 text-left border-r border-slate-200/80 min-w-[180px] max-w-[200px]"
+								class="sticky left-0 z-10 bg-white/92 backdrop-blur-md px-4 py-2 text-left border-r border-slate-200/80 min-w-[180px] max-w-[200px]"
 							>
 								<p class="font-semibold text-slate-900 truncate text-xs">{row.name}</p>
 								<p class="text-[10px] text-slate-600 truncate font-normal">{row.department}</p>
@@ -306,7 +306,7 @@
 		</div>
 
 		<!-- Legend & Footer -->
-		<footer class="px-5 py-3 bg-slate-50/90 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-3 text-[11px] text-slate-700">
+		<footer class="px-5 py-3 bg-white/60 backdrop-blur-sm border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-3 text-[11px] text-slate-700">
 			<div class="flex flex-wrap items-center gap-3">
 				<span class="inline-flex items-center gap-1.5">
 					<span class="w-4 h-4 rounded bg-[#2f7d32] text-white text-[9px] font-bold inline-flex items-center justify-center">AN</span>

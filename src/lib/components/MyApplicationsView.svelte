@@ -142,7 +142,7 @@
 />
 
 <section class="space-y-6 animate-fade-in" aria-label="My Leave Applications">
-	<header class="bg-white shade-card-slate rounded-2xl border border-slate-200/80 p-6 shadow-xs flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+	<header class="glass-panel shade-card-slate rounded-2xl p-6 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
 		<div>
 			<div class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Leave History</div>
 			<h1 class="font-display text-2xl sm:text-3xl font-bold text-slate-900 mt-1 tracking-tight">My Leave Applications</h1>
@@ -184,7 +184,7 @@
 		</div>
 	</header>
 
-	<section aria-label="Applications List" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+	<section aria-label="Applications List" class="glass-panel rounded-2xl overflow-hidden">
 		{#if loading}
 			<div role="status" aria-live="polite" class="p-10 text-center text-sm text-slate-600">
 				<i class="fa-solid fa-circle-notch fa-spin mr-2 text-emerald-700" aria-hidden="true"></i>Loading your applications...
@@ -387,7 +387,7 @@
 		onclick={(e) => { if (e.target === e.currentTarget) selectedApp = null; }}
 		onkeydown={(e) => { if (e.key === 'Escape') selectedApp = null; }}
 	>
-		<div class="bg-white rounded-2xl shadow-2xl border border-slate-200/80 max-w-lg w-full max-h-[90vh] overflow-y-auto animate-modal-pop">
+		<div class="glass-modal rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto animate-modal-pop">
 			<header class="px-6 py-4 bg-[#0d1914] text-white flex items-center justify-between gap-3">
 				<div>
 					<h2 id="details-modal-title" class="text-base font-bold">{selectedApp.leaveType}</h2>
@@ -536,7 +536,7 @@
 		onclick={(e) => { if (e.target === e.currentTarget) amendApp = null; }}
 		onkeydown={(e) => { if (e.key === 'Escape') amendApp = null; }}
 	>
-		<div class="bg-white rounded-2xl shadow-2xl border border-slate-200/80 max-w-md w-full max-h-[90vh] overflow-y-auto animate-modal-pop">
+		<div class="glass-modal rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto animate-modal-pop">
 			<header class="px-6 py-4 shade-card-blue border-b border-slate-200/70 flex items-center justify-between gap-3">
 				<h2 id="amend-modal-title" class="text-base font-bold text-slate-900">Amend Leave Dates</h2>
 				<button
@@ -594,7 +594,7 @@
 		onclick={(e) => { if (e.target === e.currentTarget) cancelApp = null; }}
 		onkeydown={(e) => { if (e.key === 'Escape') cancelApp = null; }}
 	>
-		<div class="bg-white rounded-2xl shadow-2xl border border-slate-200/80 max-w-md w-full max-h-[90vh] overflow-y-auto animate-modal-pop">
+		<div class="glass-modal rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto animate-modal-pop">
 			<header class="px-6 py-4 shade-card-rose border-b border-slate-200/70 flex items-center justify-between gap-3">
 				<h2 id="cancel-modal-title" class="text-base font-bold text-rose-700">Cancel Leave Application</h2>
 				<button

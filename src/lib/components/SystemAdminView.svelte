@@ -394,7 +394,7 @@
 	<!-- Page Header -->
 	<section
 		aria-labelledby="sys-admin-heading"
-		class="bg-white shade-card-emerald rounded-2xl border border-slate-200/80 p-6 shadow-xs flex items-start gap-3"
+		class="glass-panel shade-card-emerald rounded-2xl p-6 flex items-start gap-3"
 	>
 		<span class="mt-0.5 text-emerald-700 bg-transparent shrink-0" aria-hidden="true">
 			<i class="fa-solid fa-sliders text-lg"></i>
@@ -413,7 +413,7 @@
 	<div
 		role="tablist"
 		aria-label="System Administration Sections"
-		class="inline-flex flex-wrap p-1 rounded-xl bg-slate-100/90 border border-slate-200/80 gap-1"
+		class="inline-flex flex-wrap p-1 rounded-xl glass-pill gap-1"
 	>
 		{#each visibleTabs as tab (tab.id)}
 			<button
@@ -431,11 +431,11 @@
 	</div>
 
 	{#if loading}
-		<div class="bg-white rounded-2xl border border-slate-200/80 p-12 text-center text-sm text-slate-600 shadow-xs" role="status" aria-live="polite">
+		<div class="glass-panel rounded-2xl p-12 text-center text-sm text-slate-600" role="status" aria-live="polite">
 			<i class="fa-solid fa-circle-notch fa-spin mr-2 text-emerald-700" aria-hidden="true"></i>Loading administration controls...
 		</div>
 	{:else if loadError}
-		<div role="alert" class="bg-white rounded-2xl border border-rose-200/90 p-10 text-center text-sm text-slate-600 shadow-xs space-y-3">
+		<div role="alert" class="glass-panel rounded-2xl border-rose-200/90 p-10 text-center text-sm text-slate-600 space-y-3">
 			<div class="bg-transparent text-rose-700 flex items-center justify-center mx-auto" aria-hidden="true">
 				<i class="fa-solid fa-circle-exclamation text-2xl"></i>
 			</div>
@@ -454,7 +454,7 @@
 			<!-- Monthly Leave Accrual -->
 			<section
 				aria-labelledby="accrual-heading"
-				class="bg-white shade-card-emerald rounded-2xl border border-slate-200/80 p-6 shadow-xs flex flex-col justify-between gap-5"
+				class="glass-card shade-card-emerald rounded-2xl p-6 flex flex-col justify-between gap-5"
 			>
 				<div class="space-y-2.5">
 					<div class="flex items-center gap-2.5">
@@ -484,7 +484,7 @@
 			<!-- Year-End Rollover Engine -->
 			<section
 				aria-labelledby="rollover-heading"
-				class="bg-white shade-card-blue rounded-2xl border border-slate-200/80 p-6 shadow-xs flex flex-col justify-between gap-5"
+				class="glass-card shade-card-blue rounded-2xl p-6 flex flex-col justify-between gap-5"
 			>
 				<div class="space-y-2.5">
 					<div class="flex items-center gap-2.5">
@@ -521,7 +521,7 @@
 			<!-- Daily Heartbeat -->
 			<section
 				aria-labelledby="heartbeat-heading"
-				class="md:col-span-2 bg-white shade-card-slate rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4"
+				class="md:col-span-2 glass-panel shade-card-slate rounded-2xl p-6 space-y-4"
 			>
 				<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
 					<div class="flex items-start gap-2.5">
@@ -572,7 +572,7 @@
 			<!-- System Diagnostics -->
 			<section
 				aria-labelledby="diagnostics-heading"
-				class="md:col-span-2 bg-white shade-card-slate rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4"
+				class="md:col-span-2 glass-panel shade-card-slate rounded-2xl p-6 space-y-4"
 			>
 				<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
 					<div class="flex items-start gap-2.5">
@@ -643,7 +643,7 @@
 			<!-- Legacy JSON Import -->
 			<section
 				aria-labelledby="json-import-heading"
-				class="md:col-span-2 bg-white shade-card-amber rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4"
+				class="md:col-span-2 glass-panel shade-card-amber rounded-2xl p-6 space-y-4"
 			>
 				<div class="flex items-start gap-2.5">
 					<span class="mt-0.5 bg-transparent text-amber-700 shrink-0" aria-hidden="true">
@@ -707,7 +707,7 @@
 		</div>
 	{:else if activeTab === 'holidays'}
 		<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-			<section aria-labelledby="add-holiday-heading" class="bg-white shade-card-emerald rounded-2xl border border-slate-200/80 p-6 shadow-xs">
+			<section aria-labelledby="add-holiday-heading" class="glass-panel shade-card-emerald rounded-2xl p-6">
 				<form onsubmit={addHoliday} class="space-y-4">
 					<h2 id="add-holiday-heading" class="text-sm font-bold text-slate-900 text-balance">Add Gazetted Holiday</h2>
 					<div>
@@ -755,7 +755,7 @@
 				</form>
 			</section>
 
-			<section aria-labelledby="holidays-list-heading" class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+			<section aria-labelledby="holidays-list-heading" class="lg:col-span-2 glass-panel rounded-2xl overflow-hidden">
 				<div class="shade-card-slate px-6 py-4 border-b border-slate-200/70 flex flex-wrap items-center justify-between gap-3">
 					<div class="flex items-center gap-2">
 						<h2 id="holidays-list-heading" class="text-sm font-bold text-slate-900 text-balance">Gazetted Holidays</h2>
@@ -806,7 +806,7 @@
 		</div>
 	{:else if activeTab === 'blackouts' && blackoutsEnabled}
 		<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-			<section aria-labelledby="add-blackout-heading" class="bg-white shade-card-amber rounded-2xl border border-slate-200/80 p-6 shadow-xs">
+			<section aria-labelledby="add-blackout-heading" class="glass-panel shade-card-amber rounded-2xl p-6">
 				<form onsubmit={saveBlackout} class="space-y-3.5">
 					<h2 id="add-blackout-heading" class="text-sm font-bold text-slate-900 text-balance">Add Blackout Period</h2>
 					<div>
@@ -899,7 +899,7 @@
 				</form>
 			</section>
 
-			<section aria-labelledby="blackouts-list-heading" class="lg:col-span-2 bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+			<section aria-labelledby="blackouts-list-heading" class="lg:col-span-2 glass-panel rounded-2xl overflow-hidden">
 				<div class="shade-card-slate px-6 py-4 border-b border-slate-200/70 flex items-center justify-between">
 					<h2 id="blackouts-list-heading" class="text-sm font-bold text-slate-900 text-balance">Configured Blackout Periods</h2>
 					<span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200/80 text-[11px] font-bold text-slate-700 tabular-nums">
@@ -944,7 +944,7 @@
 		<div class="space-y-6 max-w-4xl">
 			<form onsubmit={saveConfig} class="space-y-6">
 				<!-- Governance Feature & Email Alert Toggles -->
-				<section aria-labelledby="governance-toggles-heading" class="bg-white shade-card-emerald rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-5">
+				<section aria-labelledby="governance-toggles-heading" class="glass-panel shade-card-emerald rounded-2xl p-6 space-y-5">
 					<div class="flex items-start gap-2.5">
 						<span class="mt-0.5 bg-transparent text-emerald-700 shrink-0" aria-hidden="true">
 							<i class="fa-solid fa-toggle-on text-base"></i>
@@ -1013,7 +1013,7 @@
 				</section>
 
 				<!-- General System Configuration -->
-				<section aria-labelledby="sys-config-heading" class="bg-white shade-card-slate rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
+				<section aria-labelledby="sys-config-heading" class="glass-panel shade-card-slate rounded-2xl p-6 space-y-4">
 					<h2 id="sys-config-heading" class="text-sm font-bold text-slate-900 text-balance">System Configuration Keys</h2>
 					{#if generalConfigKeys.length === 0}
 						<p class="text-xs text-slate-600">No additional configuration keys returned.</p>
@@ -1043,7 +1043,7 @@
 			</form>
 
 			<!-- Add Config Key Inline Form -->
-			<section aria-labelledby="add-config-key-heading" class="bg-white shade-card-blue rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
+			<section aria-labelledby="add-config-key-heading" class="glass-panel shade-card-blue rounded-2xl p-6 space-y-4">
 				<h2 id="add-config-key-heading" class="text-sm font-bold text-slate-900 text-balance">Add Config Key</h2>
 				<form onsubmit={addConfigKey} class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3 items-end">
 					<div>
@@ -1078,7 +1078,7 @@
 			</section>
 		</div>
 	{:else}
-		<section aria-labelledby="audit-logs-heading" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+		<section aria-labelledby="audit-logs-heading" class="glass-panel rounded-2xl overflow-hidden">
 			<div class="shade-card-slate px-6 py-4 border-b border-slate-200/70 flex items-center justify-between">
 				<h2 id="audit-logs-heading" class="text-sm font-bold text-slate-900 text-balance">Recent Audit Logs</h2>
 				<span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200/80 text-[11px] font-bold text-slate-700 tabular-nums">

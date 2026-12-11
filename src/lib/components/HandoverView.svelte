@@ -129,7 +129,7 @@
 	<!-- Page Header -->
 	<section
 		aria-labelledby="handover-page-heading"
-		class="bg-white shade-card-emerald rounded-2xl border border-slate-200/80 p-6 shadow-xs flex items-start gap-3"
+		class="glass-panel shade-card-emerald rounded-2xl p-6 flex items-start gap-3"
 	>
 		<span class="mt-0.5 text-emerald-700 bg-transparent shrink-0" aria-hidden="true">
 			<i class="fa-solid fa-handshake text-lg"></i>
@@ -173,7 +173,7 @@
 		<!-- Section 1: Incoming Handover Coverage -->
 		<section
 			aria-labelledby="incoming-handovers-heading"
-			class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden"
+			class="glass-panel rounded-2xl overflow-hidden"
 		>
 			<div class="shade-card-blue px-6 py-4 border-b border-slate-200/70 flex items-center justify-between gap-3">
 				<div class="flex items-center gap-2.5">
@@ -285,7 +285,7 @@
 		<div class="space-y-6">
 			<section
 				aria-labelledby="toil-form-heading"
-				class="bg-white shade-card-amber rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4"
+				class="glass-panel shade-card-amber rounded-2xl p-6 space-y-4"
 			>
 				<div class="flex items-start justify-between gap-3">
 					<div class="flex items-start gap-2.5">
@@ -374,7 +374,7 @@
 			{#if isSupervisorOrAbove}
 				<section
 					aria-labelledby="team-toil-claims-heading"
-					class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden"
+					class="glass-panel rounded-2xl overflow-hidden"
 				>
 					<div class="shade-card-blue px-6 py-4 border-b border-slate-200/70 flex items-center justify-between gap-3">
 						<div class="flex items-center gap-2.5">
@@ -437,7 +437,7 @@
 
 			<section
 				aria-labelledby="toil-claims-heading"
-				class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden"
+				class="glass-panel rounded-2xl overflow-hidden"
 			>
 				<div class="shade-card-slate px-6 py-4 border-b border-slate-200/70 flex items-center justify-between">
 					<h3 id="toil-claims-heading" class="text-sm font-bold text-slate-900 text-balance">My TOIL Claims</h3>
