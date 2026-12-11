@@ -4,6 +4,7 @@
 	import { appState } from '$lib/nav.svelte';
 	import { DEPARTMENTS, formatDays } from '$lib/format';
 	import { notifySuccess, notifyError } from '$lib/toast.svelte';
+	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
 
 	let staffList = $state<StaffMember[]>([]);
 	let loading = $state(true);
@@ -36,6 +37,7 @@
 	let awardReason = $state('');
 	let awardMode = $state<'award' | 'adjust'>('award');
 	let awarding = $state(false);
+	let deactivateTarget = $state<{ email: string; name: string } | null>(null);
 
 	const modalDepartmentOptions = $derived.by(() => {
 		const opts: string[] = [...DEPARTMENTS];
@@ -167,13 +169,19 @@
 		}
 	}
 
-	async function deactivate(email: string, name: string) {
+	function requestDeactivate(email: string, name: string) {
 		if (togglingEmail) return;
-		if (!confirm(`Deactivate ${name} (${email})?`)) return;
+		deactivateTarget = { email, name };
+	}
+
+	async function confirmDeactivate() {
+		if (!deactivateTarget || togglingEmail) return;
+		const { email, name } = deactivateTarget;
 		togglingEmail = email;
 		try {
 			await api.deactivateStaff(email);
 			notifySuccess(`${name} deactivated.`);
+			deactivateTarget = null;
 			await loadStaff();
 		} catch (err) {
 			notifyError(err instanceof ApiError ? err.message : 'Failed to deactivate staff.');
@@ -395,7 +403,7 @@
 								<button
 									type="button"
 									disabled={togglingEmail === s.email}
-									onclick={() => deactivate(s.email, s.name)}
+									onclick={() => requestDeactivate(s.email, s.name)}
 									class="flex-1 justify-center inline-flex items-center min-h-[44px] px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 disabled:opacity-50 border border-rose-200/80 text-rose-800 font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
 								>
 									{togglingEmail === s.email ? 'Saving...' : 'Deactivate'}
@@ -484,7 +492,7 @@
 											<button
 												type="button"
 												disabled={togglingEmail === s.email}
-												onclick={() => deactivate(s.email, s.name)}
+												onclick={() => requestDeactivate(s.email, s.name)}
 												class="min-h-[44px] px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 disabled:opacity-50 border border-rose-200/80 text-rose-800 font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
 											>
 												{togglingEmail === s.email ? 'Saving...' : 'Deactivate'}
@@ -659,6 +667,21 @@
 	</div>
 {/if}
 
+<ConfirmDialog
+	open={Boolean(deactivateTarget)}
+	title="Deactivate Staff Member"
+	message={deactivateTarget
+		? `Deactivate ${deactivateTarget.name} (${deactivateTarget.email})? They will no longer be able to sign in or submit leave requests.`
+		: ''}
+	confirmLabel="Deactivate"
+	tone="danger"
+	busy={Boolean(togglingEmail)}
+	onConfirm={confirmDeactivate}
+	onCancel={() => {
+		if (!togglingEmail) deactivateTarget = null;
+	}}
+/>
+
 <!-- Award / Adjust TOIL Modal -->
 {#if compensationEnabled && awardTarget}
 	<div
@@ -740,3 +763,18 @@
 		</div>
 	</div>
 {/if}
+
+<ConfirmDialog
+	open={Boolean(deactivateTarget)}
+	title="Deactivate Staff Member"
+	message={deactivateTarget
+		? `Deactivate ${deactivateTarget.name} (${deactivateTarget.email})? They will no longer be able to sign in or submit leave requests.`
+		: ''}
+	confirmLabel="Deactivate"
+	tone="danger"
+	busy={Boolean(togglingEmail)}
+	onConfirm={confirmDeactivate}
+	onCancel={() => {
+		if (!togglingEmail) deactivateTarget = null;
+	}}
+/>

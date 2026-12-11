@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { api, ApiError, type BalanceCheckResult, type HandoverTask } from '$lib/api';
+	import { api, ApiError, type BalanceCheckResult, type HandoverTask, type LeaveApplication } from '$lib/api';
 	import { appState, setActiveView } from '$lib/nav.svelte';
-	import { formatDays, LEAVE_TYPES } from '$lib/format';
+	import { formatDate, formatDays, LEAVE_TYPES } from '$lib/format';
 	import { notifySuccess, notifyError } from '$lib/toast.svelte';
 
 	let leaveType = $state<string>('Annual Leave');
@@ -19,10 +19,47 @@
 	let checking = $state(false);
 	let preview = $state<BalanceCheckResult | null>(null);
 	let previewError = $state('');
+	let teamClashes = $state<LeaveApplication[]>([]);
 	let submitting = $state(false);
 	let attachmentUrl = $state<string | null>(null);
 	let attachmentName = $state<string | null>(null);
 	let uploadingFile = $state(false);
+
+	const todayIso = (() => {
+		const now = new Date();
+		const y = now.getFullYear();
+		const m = String(now.getMonth() + 1).padStart(2, '0');
+		const d = String(now.getDate()).padStart(2, '0');
+		return `${y}-${m}-${d}`;
+	})();
+
+	const user = $derived(appState.bootstrap?.user);
+	const isAdminOrHR = $derived(['hr', 'admin'].includes((user?.role || '').toLowerCase()));
+	const effectiveEnd = $derived(leaveMode === 'Hourly' ? startDate : endDate);
+
+	const matchingBlackouts = $derived.by(() => {
+		if (!startDate || !effectiveEnd || startDate > effectiveEnd) return [];
+		const userDept = (user?.department || '').toLowerCase();
+		return (appState.bootstrap?.blackoutPeriods ?? []).filter((bp) => {
+			const bpStart = (bp.startDate || '').slice(0, 10);
+			const bpEnd = (bp.endDate || '').slice(0, 10);
+			if (!bpStart || !bpEnd) return false;
+			const overlaps = startDate <= bpEnd && effectiveEnd >= bpStart;
+			if (!overlaps) return false;
+			const bpDept = (bp.department || '').toLowerCase();
+			return bp.department === 'All' || bpDept === 'all' || bpDept === userDept;
+		});
+	});
+
+	const strictBlackouts = $derived(
+		matchingBlackouts.filter((bp) => bp.severity === 'strict')
+	);
+	const isBlockedByBlackout = $derived(strictBlackouts.length > 0 && !isAdminOrHR);
+	const warningBlackouts = $derived(
+		isAdminOrHR
+			? matchingBlackouts
+			: matchingBlackouts.filter((bp) => bp.severity === 'warning')
+	);
 
 	const config = $derived(appState.bootstrap?.dashboard?.config ?? {});
 	const allowHourlyLeave = $derived(config.feature_hourly_leave !== 'false');
@@ -65,6 +102,7 @@
 
 	const canSubmit = $derived.by(() => {
 		if (submitting || checking || uploadingFile) return false;
+		if (isBlockedByBlackout) return false;
 		if (!startDate) return false;
 		if (leaveMode === 'Daily' && !endDate) return false;
 		if (leaveMode === 'Hourly' && (!hours || hours < 1 || hours > 8)) return false;
@@ -87,6 +125,25 @@
 	) {
 		checking = true;
 		previewError = '';
+		const dept = user?.department;
+		const clashPromise = dept
+			? api
+					.checkTeamClashes(dept, params.startDate, params.endDate)
+					.then((res) => {
+						if (seq !== previewSeq) return;
+						const selfEmail = (user?.email || '').toLowerCase();
+						teamClashes = (res.clashes ?? []).filter(
+							(c) => (c.email || '').toLowerCase() !== selfEmail
+						);
+					})
+					.catch(() => {
+						if (seq !== previewSeq) return;
+						teamClashes = [];
+					})
+			: Promise.resolve().then(() => {
+					if (seq === previewSeq) teamClashes = [];
+				});
+
 		try {
 			const result = await api.checkBalance(params);
 			if (seq !== previewSeq) return;
@@ -96,6 +153,7 @@
 			preview = null;
 			previewError = err instanceof ApiError ? err.message : 'Could not calculate leave preview.';
 		} finally {
+			await clashPromise;
 			if (seq === previewSeq) {
 				checking = false;
 			}
@@ -108,12 +166,13 @@
 		const currentStartDate = startDate;
 		const currentEndDate = endDate;
 		const currentHours = hours;
-		const effectiveEnd = currentLeaveMode === 'Hourly' ? currentStartDate : currentEndDate;
+		const currentEffectiveEnd = currentLeaveMode === 'Hourly' ? currentStartDate : currentEndDate;
 
 		const seq = ++previewSeq;
-		if (!currentStartDate || !effectiveEnd) {
+		if (!currentStartDate || !currentEffectiveEnd) {
 			preview = null;
 			previewError = '';
+			teamClashes = [];
 			checking = false;
 			return;
 		}
@@ -123,7 +182,7 @@
 				leaveType: currentLeaveType,
 				leaveMode: currentLeaveMode,
 				startDate: currentStartDate,
-				endDate: effectiveEnd,
+				endDate: currentEffectiveEnd,
 				hours: currentLeaveMode === 'Hourly' ? currentHours : null
 			});
 		}, 250);
@@ -169,7 +228,9 @@
 			attachmentName = uploaded.name;
 			notifySuccess(`Uploaded ${uploaded.name}`);
 		} catch (err) {
-			notifyError(err instanceof ApiError ? err.message : 'Failed to upload document.');
+			if (!(err instanceof ApiError)) {
+				notifyError('Failed to upload document.');
+			}
 			input.value = '';
 		} finally {
 			uploadingFile = false;
@@ -208,7 +269,9 @@
 			}
 			setActiveView('my-applications');
 		} catch (err) {
-			notifyError(err instanceof ApiError ? err.message : 'Failed to submit leave application.');
+			if (!(err instanceof ApiError)) {
+				notifyError('Failed to submit leave application.');
+			}
 		} finally {
 			submitting = false;
 		}
@@ -236,6 +299,75 @@
 
 	<form onsubmit={handleSubmit} class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
 		<div class="lg:col-span-2 glass-panel rounded-2xl p-4 sm:p-6 space-y-6">
+			{#if user?.eligibleForLeave === false}
+				<div
+					role="status"
+					class="p-4 rounded-xl bg-amber-50/90 border border-amber-200/80 text-amber-950 text-xs flex items-start gap-2.5"
+				>
+					<i class="fa-solid fa-circle-info text-amber-700 mt-0.5 shrink-0" aria-hidden="true"></i>
+					<div class="space-y-0.5">
+						<p class="font-semibold">Leave Eligibility Disabled</p>
+						<p class="text-amber-900">
+							Leave eligibility is currently disabled for your account. Please contact HR if you believe this is an error or require an exception.
+						</p>
+					</div>
+				</div>
+			{/if}
+
+			{#if isBlockedByBlackout}
+				<div
+					role="alert"
+					class="p-4 rounded-xl bg-rose-50/95 border border-rose-200/90 text-rose-950 text-xs flex items-start gap-2.5"
+				>
+					<i class="fa-solid fa-ban text-rose-700 mt-0.5 shrink-0" aria-hidden="true"></i>
+					<div class="space-y-1.5">
+						<p class="font-semibold text-rose-900">Strict Blackout Period — Submission Blocked</p>
+						<p class="text-rose-800">
+							Your selected dates overlap a strict blackout period for your department. Choose different dates or contact HR for assistance.
+						</p>
+						<ul class="space-y-1 pt-0.5">
+							{#each strictBlackouts as bp (bp.id)}
+								<li class="font-medium text-rose-900 tabular-nums">
+									&bull; <strong>{bp.name}</strong> ({formatDate(bp.startDate)} – {formatDate(bp.endDate)})
+									{#if bp.reason}
+										<span class="font-normal text-rose-800"> — {bp.reason}</span>
+									{/if}
+								</li>
+							{/each}
+						</ul>
+					</div>
+				</div>
+			{/if}
+
+			{#if warningBlackouts.length > 0}
+				<div
+					role="status"
+					class="p-4 rounded-xl bg-amber-50/90 border border-amber-200/80 text-amber-950 text-xs flex items-start gap-2.5"
+				>
+					<i class="fa-solid fa-triangle-exclamation text-amber-700 mt-0.5 shrink-0" aria-hidden="true"></i>
+					<div class="space-y-1.5">
+						<p class="font-semibold text-amber-950">
+							{isAdminOrHR && strictBlackouts.length > 0
+								? 'Blackout Period Overlap (HR/Admin Override Enabled)'
+								: 'Blackout Period Advisory'}
+						</p>
+						<ul class="space-y-1">
+							{#each warningBlackouts as bp (bp.id)}
+								<li class="font-medium text-amber-900 tabular-nums">
+									&bull; <strong>{bp.name}</strong> ({formatDate(bp.startDate)} – {formatDate(bp.endDate)})
+									{#if bp.severity === 'strict'}
+										<span class="ml-1 px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-semibold uppercase">Strict</span>
+									{/if}
+									{#if bp.reason}
+										<span class="font-normal text-amber-800"> — {bp.reason}</span>
+									{/if}
+								</li>
+							{/each}
+						</ul>
+					</div>
+				</div>
+			{/if}
+
 			<section aria-label="Leave Mode and Dates" class="space-y-5">
 				{#if allowHourlyLeave}
 					<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-100">
@@ -297,6 +429,7 @@
 								id="start-date"
 								type="date"
 								bind:value={startDate}
+								min={leaveType !== 'Sick Leave' ? todayIso : undefined}
 								required
 								class="min-h-[44px] w-full min-w-0 max-w-full px-3.5 py-2.5 rounded-xl border border-slate-200/80 text-base sm:text-sm text-slate-900 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus-visible:border-emerald-600 transition-[border-color,box-shadow] duration-150"
 							/>
@@ -309,7 +442,7 @@
 								id="end-date"
 								type="date"
 								bind:value={endDate}
-								min={startDate}
+								min={startDate || (leaveType !== 'Sick Leave' ? todayIso : undefined)}
 								required
 								class="min-h-[44px] w-full min-w-0 max-w-full px-3.5 py-2.5 rounded-xl border border-slate-200/80 text-base sm:text-sm text-slate-900 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus-visible:border-emerald-600 transition-[border-color,box-shadow] duration-150"
 							/>
@@ -325,6 +458,7 @@
 								id="hourly-date"
 								type="date"
 								bind:value={startDate}
+								min={leaveType !== 'Sick Leave' ? todayIso : undefined}
 								required
 								class="min-h-[44px] w-full min-w-0 max-w-full px-3.5 py-2.5 rounded-xl border border-slate-200/80 text-base sm:text-sm text-slate-900 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus-visible:border-emerald-600 transition-[border-color,box-shadow] duration-150"
 							/>
@@ -537,6 +671,15 @@
 									<span>{preview.warning || `Borrowing ${formatDays(preview.willBorrow)} day(s) ahead of accrual.`}</span>
 								</p>
 							{/if}
+							{#if teamClashes.length > 0}
+								<p class="text-[#0a4c75] font-medium tabular-nums flex items-start gap-1.5 pt-1 border-t border-black/10">
+									<i class="fa-solid fa-users text-[#1073af] mt-0.5 shrink-0" aria-hidden="true"></i>
+									<span>
+										{teamClashes.length} {user?.department || 'department'}
+										{teamClashes.length === 1 ? 'colleague overlaps' : 'colleagues overlap'} these dates
+									</span>
+								</p>
+							{/if}
 						</div>
 					{/if}
 				</div>
@@ -656,6 +799,27 @@
 						<div class="p-3 rounded-xl bg-amber-50/90 border border-amber-200/80 text-amber-950 text-xs tabular-nums" role="status">
 							<i class="fa-solid fa-triangle-exclamation mr-1.5 text-amber-700" aria-hidden="true"></i>
 							{preview.warning || `Borrowing ${formatDays(preview.willBorrow)} day(s) ahead of accrual.`}
+						</div>
+					{/if}
+
+					{#if teamClashes.length > 0}
+						<div class="p-3 rounded-xl bg-sky-50/85 border border-sky-200/80 text-xs text-[#083b5c] space-y-2" role="status">
+							<p class="font-semibold flex items-center gap-1.5 text-[#0a4c75]">
+								<i class="fa-solid fa-users text-[#1073af] text-[11px]" aria-hidden="true"></i>
+								<span>
+									Team Overlap ({teamClashes.length} {teamClashes.length === 1 ? 'colleague' : 'colleagues'})
+								</span>
+							</p>
+							<ul class="space-y-1.5">
+								{#each teamClashes as clash (clash.id)}
+									<li class="flex flex-col gap-0.5 px-2.5 py-1.5 rounded-lg bg-white/80 border border-sky-200/70">
+										<span class="font-semibold text-[#0b1f1c] truncate">{clash.name}</span>
+										<span class="text-[11px] text-slate-600 tabular-nums">
+											{clash.leaveType} &bull; {formatDate(clash.startDate)}{clash.startDate !== clash.endDate ? ` – ${formatDate(clash.endDate)}` : ''}
+										</span>
+									</li>
+								{/each}
+							</ul>
 						</div>
 					{/if}
 				{:else}

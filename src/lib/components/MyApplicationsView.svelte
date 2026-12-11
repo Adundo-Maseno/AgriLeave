@@ -98,7 +98,9 @@
 				// ignore bootstrap refresh error
 			}
 		} catch (err) {
-			notifyError(err instanceof ApiError ? err.message : 'Failed to amend dates.');
+			if (!(err instanceof ApiError)) {
+				notifyError('Failed to amend dates.');
+			}
 		} finally {
 			amending = false;
 		}
@@ -120,15 +122,36 @@
 				// ignore bootstrap refresh error
 			}
 		} catch (err) {
-			notifyError(err instanceof ApiError ? err.message : 'Failed to cancel application.');
+			if (!(err instanceof ApiError)) {
+				notifyError('Failed to cancel application.');
+			}
 		} finally {
 			cancelling = false;
 		}
 	}
 
-	function canModify(app: LeaveApplication): boolean {
+	const todayIso = (() => {
+		const now = new Date();
+		const y = now.getFullYear();
+		const m = String(now.getMonth() + 1).padStart(2, '0');
+		const d = String(now.getDate()).padStart(2, '0');
+		return `${y}-${m}-${d}`;
+	})();
+
+	const isAdminOrHR = $derived(
+		['hr', 'admin'].includes((appState.bootstrap?.user?.role || '').toLowerCase())
+	);
+
+	function canAmend(app: LeaveApplication): boolean {
 		const s = (app.status || '').toLowerCase();
-		return isPendingApp(app) || s === 'approved';
+		const appEnd = (app.endDate || '').slice(0, 10);
+		return s === 'approved' && (appEnd >= todayIso || isAdminOrHR);
+	}
+
+	function canCancel(app: LeaveApplication): boolean {
+		const s = (app.status || '').toLowerCase();
+		const appEnd = (app.endDate || '').slice(0, 10);
+		return isPendingApp(app) || (s === 'approved' && appEnd >= todayIso);
 	}
 </script>
 
@@ -220,6 +243,9 @@
 			<div class="md:hidden divide-y divide-slate-100">
 				{#each filtered as app (app.id)}
 					{@const statusLabel = displayStatusLabel(app)}
+					{@const allowAmend = canAmend(app)}
+					{@const allowCancel = canCancel(app)}
+					{@const actionCount = 1 + (allowAmend ? 1 : 0) + (allowCancel ? 1 : 0)}
 					<article class="p-4 space-y-3 hover:bg-slate-50/70 transition-colors duration-150">
 						<div class="flex items-start justify-between gap-3">
 							<div class="min-w-0">
@@ -256,7 +282,7 @@
 							</div>
 						</div>
 
-						<div class="grid {canModify(app) ? 'grid-cols-3' : 'grid-cols-1'} sm:flex sm:flex-wrap items-center gap-2 pt-1">
+						<div class="grid {actionCount === 3 ? 'grid-cols-3' : actionCount === 2 ? 'grid-cols-2' : 'grid-cols-1'} sm:flex sm:flex-wrap items-center gap-2 pt-1">
 							<button
 								type="button"
 								onclick={() => (selectedApp = app)}
@@ -264,7 +290,7 @@
 							>
 								Details
 							</button>
-							{#if canModify(app)}
+							{#if allowAmend}
 								<button
 									type="button"
 									onclick={() => openAmend(app)}
@@ -272,6 +298,8 @@
 								>
 									Amend
 								</button>
+							{/if}
+							{#if allowCancel}
 								<button
 									type="button"
 									onclick={() => {
@@ -347,7 +375,7 @@
 										>
 											Details
 										</button>
-										{#if canModify(app)}
+										{#if canAmend(app)}
 											<button
 												type="button"
 												onclick={() => openAmend(app)}
@@ -355,6 +383,8 @@
 											>
 												Amend
 											</button>
+										{/if}
+										{#if canCancel(app)}
 											<button
 												type="button"
 												onclick={() => {
@@ -497,6 +527,60 @@
 						</div>
 					</div>
 				</div>
+
+				{#if selectedApp.handoverName || selectedApp.handoverEmail || selectedApp.handoverNotes || (selectedApp.handoverTasks && selectedApp.handoverTasks.length > 0)}
+					<div class="space-y-2.5">
+						<span class="text-xs font-semibold text-slate-600 uppercase tracking-wider block">Handover &amp; Coverage</span>
+						<div class="p-3.5 rounded-xl bg-slate-50/85 border border-slate-200/75 space-y-3 text-xs">
+							<div class="flex flex-wrap items-center justify-between gap-2">
+								<div class="min-w-0">
+									<span class="text-slate-600 block">Covering Colleague</span>
+									<strong class="text-slate-900">
+										{selectedApp.handoverName || selectedApp.handoverEmail || 'Not assigned'}
+									</strong>
+									{#if selectedApp.handoverName && selectedApp.handoverEmail}
+										<span class="text-slate-600 block text-[11px]">{selectedApp.handoverEmail}</span>
+									{/if}
+								</div>
+								<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border shrink-0 {statusBadgeClass(selectedApp.handoverStatus || 'Pending')}">
+									{selectedApp.handoverStatus || 'Pending'}
+								</span>
+							</div>
+
+							{#if selectedApp.handoverNotes}
+								<div class="pt-2 border-t border-slate-200/70">
+									<span class="text-slate-600 block mb-0.5">Handover Notes</span>
+									<p class="text-slate-800">{selectedApp.handoverNotes}</p>
+								</div>
+							{/if}
+
+							{#if selectedApp.handoverTasks && selectedApp.handoverTasks.length > 0}
+								{@const completedTasks = selectedApp.handoverTasks.filter((t) => t.completed).length}
+								<div class="pt-2 border-t border-slate-200/70 space-y-1.5">
+									<div class="flex items-center justify-between gap-2">
+										<span class="text-slate-600 font-medium">Task Checklist</span>
+										<span class="text-[11px] font-semibold text-[#2b6b2f] tabular-nums">
+											{completedTasks}/{selectedApp.handoverTasks.length} completed
+										</span>
+									</div>
+									<ul class="space-y-1">
+										{#each selectedApp.handoverTasks as task (task.id)}
+											<li class="flex items-start gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200/70">
+												<i
+													class="{task.completed ? 'fa-solid fa-circle-check text-[#2b6b2f]' : 'fa-regular fa-circle text-slate-400'} mt-0.5 shrink-0"
+													aria-hidden="true"
+												></i>
+												<span class={task.completed ? 'text-slate-500 line-through' : 'text-slate-800'}>
+													{task.title}
+												</span>
+											</li>
+										{/each}
+									</ul>
+								</div>
+							{/if}
+						</div>
+					</div>
+				{/if}
 
 				{#if selectedApp.attachmentUrl}
 					<div>

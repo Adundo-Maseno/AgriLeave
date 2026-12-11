@@ -9,6 +9,8 @@
 	let loading = $state(true);
 	let loadError = $state<string | null>(null);
 	let endorsingId = $state<string | null>(null);
+	let hrComments = $state<Record<string, string>>({});
+	let wallchartRefreshKey = $state(0);
 	let tier2Queue = $state<LeaveApplication[]>([]);
 	let upcomingApproved = $state<LeaveApplication[]>([]);
 	let activeStaffCount = $state(0);
@@ -121,7 +123,7 @@
 		return { windowStart, midDate, windowEnd, groups };
 	});
 
-	async function loadHR() {
+	async function loadHR(syncWallchart = false) {
 		loading = true;
 		loadError = null;
 		try {
@@ -135,6 +137,9 @@
 			totalLiabilityDays = liability.totalLiabilityDays ?? 0;
 			departmentalSummary = liability.departmentalSummary ?? [];
 			staffRecords = liability.staffRecords ?? [];
+			if (syncWallchart) {
+				wallchartRefreshKey += 1;
+			}
 		} catch (err) {
 			loadError = err instanceof ApiError ? err.message : 'Failed to load HR dashboard data.';
 		} finally {
@@ -142,7 +147,7 @@
 		}
 	}
 
-	onMount(loadHR);
+	onMount(() => loadHR(false));
 
 	async function refreshBootstrap() {
 		try {
@@ -156,9 +161,11 @@
 		if (endorsingId) return;
 		endorsingId = appId;
 		try {
-			const res = await api.processDecision(appId, decision, 'HR Tier-2 Review');
+			const comment = hrComments[appId]?.trim() || 'HR Tier-2 Review';
+			const res = await api.processDecision(appId, decision, comment);
 			notifySuccess(res.message || `Application ${decision.toLowerCase()}.`);
-			await Promise.all([loadHR(), refreshBootstrap()]);
+			delete hrComments[appId];
+			await Promise.all([loadHR(true), refreshBootstrap()]);
 		} catch (err) {
 			notifyError(err instanceof ApiError ? err.message : 'Failed to process HR decision.');
 		} finally {
@@ -188,14 +195,25 @@
 			</div>
 		</div>
 
-		<a
-			href={api.exportCsvUrl()}
-			download="agrileave-applications.csv"
-			class="min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 w-full sm:w-fit transition-[background-color,transform] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 shrink-0"
-		>
-			<i class="fa-solid fa-file-csv" aria-hidden="true"></i>
-			<span>Export CSV</span>
-		</a>
+		<div class="flex flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
+			<button
+				type="button"
+				onclick={() => loadHR(true)}
+				disabled={loading}
+				class="flex-1 sm:flex-initial min-h-[44px] px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-700 border border-slate-200/80 text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+			>
+				<i class="fa-solid fa-rotate {loading ? 'fa-spin' : ''}" aria-hidden="true"></i>
+				<span>Refresh</span>
+			</button>
+			<a
+				href={api.exportCsvUrl()}
+				download="agrileave-applications.csv"
+				class="flex-1 sm:flex-initial min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-[background-color,transform] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+			>
+				<i class="fa-solid fa-file-csv" aria-hidden="true"></i>
+				<span>Export CSV</span>
+			</a>
+		</div>
 	</section>
 
 	<!-- Executive KPI Summary -->
@@ -295,7 +313,7 @@
 			<p class="text-xs text-rose-800">{loadError}</p>
 			<button
 				type="button"
-				onclick={loadHR}
+				onclick={() => loadHR(true)}
 				class="min-h-[44px] px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
 			>
 				Retry
@@ -311,54 +329,91 @@
 			{:else}
 				<div class="divide-y divide-slate-200/60">
 					{#each tier2Queue as app (app.id)}
-						<article class="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 hover:bg-slate-50/50 transition-[background-color] duration-150 ease-out">
-							<div class="space-y-1.5 min-w-0">
-								<div class="flex flex-wrap items-center gap-2">
-									<span class="font-bold text-slate-900">{app.name}</span>
-									<span class="text-xs font-medium text-slate-600">• {app.department}</span>
-									<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {statusBadgeClass(app.status)}">
-										{app.status}
-									</span>
-								</div>
-								<p class="text-sm text-slate-700 tabular-nums">
-									<strong class="text-slate-900">{app.leaveType}</strong>: {formatDate(app.startDate)} → {formatDate(app.endDate)}
-									<span class="text-slate-600 font-medium">({formatDays(app.duration)} d)</span>
-								</p>
-								<p class="text-xs text-slate-600 text-pretty">{app.reason}</p>
-								{#if app.attachmentUrl}
-									<div class="pt-0.5">
-										<a
-											href={app.attachmentUrl}
-											target="_blank"
-											rel="noopener noreferrer"
-											class="min-h-[44px] px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-emerald-800 hover:text-emerald-900 text-xs font-semibold inline-flex items-center gap-2 transition-[background-color,color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
-										>
-											<i class="fa-solid fa-paperclip bg-transparent text-emerald-700 shrink-0" aria-hidden="true"></i>
-											<span>View Supporting Document</span>
-											<i class="fa-solid fa-arrow-up-right-from-square text-[10px] bg-transparent text-slate-500 shrink-0" aria-hidden="true"></i>
-										</a>
+						<article class="p-4 sm:p-5 space-y-3.5 hover:bg-slate-50/50 transition-[background-color] duration-150 ease-out">
+							<div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+								<div class="space-y-1.5 min-w-0">
+									<div class="flex flex-wrap items-center gap-2">
+										<span class="font-bold text-slate-900">{app.name}</span>
+										<span class="text-xs font-medium text-slate-600">• {app.department}</span>
+										<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {statusBadgeClass(app.status)}">
+											{app.status}
+										</span>
 									</div>
-								{/if}
+									<p class="text-sm text-slate-700 tabular-nums">
+										<strong class="text-slate-900">{app.leaveType}</strong>: {formatDate(app.startDate)} → {formatDate(app.endDate)}
+										<span class="text-slate-600 font-medium">({formatDays(app.duration)} d)</span>
+									</p>
+									<p class="text-xs text-slate-600 text-pretty">{app.reason}</p>
+									{#if app.handoverName}
+										<div class="flex flex-wrap items-center gap-2 text-xs text-slate-700 pt-0.5">
+											<span class="inline-flex items-center gap-1.5 font-medium text-slate-800">
+												<i class="fa-solid fa-handshake text-[#1073af] bg-transparent text-[11px]" aria-hidden="true"></i>
+												<span>Handover: <strong class="font-semibold text-slate-900">{app.handoverName}</strong></span>
+											</span>
+											{#if app.handoverStatus}
+												<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border {statusBadgeClass(app.handoverStatus)}">
+													{app.handoverStatus}
+												</span>
+											{/if}
+										</div>
+									{/if}
+									{#if app.attachmentUrl}
+										<div class="pt-0.5">
+											<a
+												href={app.attachmentUrl}
+												target="_blank"
+												rel="noopener noreferrer"
+												class="min-h-[44px] px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-emerald-800 hover:text-emerald-900 text-xs font-semibold inline-flex items-center gap-2 transition-[background-color,color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+											>
+												<i class="fa-solid fa-paperclip bg-transparent text-emerald-700 shrink-0" aria-hidden="true"></i>
+												<span>View Supporting Document</span>
+												<i class="fa-solid fa-arrow-up-right-from-square text-[10px] bg-transparent text-slate-500 shrink-0" aria-hidden="true"></i>
+											</a>
+										</div>
+									{/if}
+								</div>
+								<div class="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto shrink-0">
+									<button
+										type="button"
+										disabled={endorsingId === app.id}
+										onclick={() => endorse(app.id, 'Approved')}
+										class="flex-1 sm:flex-initial justify-center min-h-[44px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 inline-flex items-center gap-1.5"
+									>
+										<i class="fa-solid {endorsingId === app.id ? 'fa-circle-notch fa-spin' : 'fa-check'}" aria-hidden="true"></i>
+										<span>{endorsingId === app.id ? 'Processing...' : 'Endorse & Approve'}</span>
+									</button>
+									<button
+										type="button"
+										disabled={endorsingId === app.id}
+										onclick={() => endorse(app.id, 'Declined')}
+										class="flex-1 sm:flex-initial justify-center min-h-[44px] px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 inline-flex items-center gap-1.5"
+									>
+										<i class="fa-solid fa-xmark" aria-hidden="true"></i>
+										<span>Decline</span>
+									</button>
+								</div>
 							</div>
-							<div class="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto shrink-0">
-								<button
-									type="button"
-									disabled={endorsingId === app.id}
-									onclick={() => endorse(app.id, 'Approved')}
-									class="flex-1 sm:flex-initial justify-center min-h-[44px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 inline-flex items-center gap-1.5"
-								>
-									<i class="fa-solid {endorsingId === app.id ? 'fa-circle-notch fa-spin' : 'fa-check'}" aria-hidden="true"></i>
-									<span>{endorsingId === app.id ? 'Processing...' : 'Endorse & Approve'}</span>
-								</button>
-								<button
-									type="button"
-									disabled={endorsingId === app.id}
-									onclick={() => endorse(app.id, 'Declined')}
-									class="flex-1 sm:flex-initial justify-center min-h-[44px] px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 inline-flex items-center gap-1.5"
-								>
-									<i class="fa-solid fa-xmark" aria-hidden="true"></i>
-									<span>Decline</span>
-								</button>
+
+							<div class="space-y-2">
+								<label for={`hr-comment-${app.id}`} class="sr-only">Optional HR Tier-2 review comment for {app.name}</label>
+								<input
+									id={`hr-comment-${app.id}`}
+									type="text"
+									bind:value={hrComments[app.id]}
+									placeholder="Optional HR review comment..."
+									class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-xs text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+								/>
+								<div class="flex flex-wrap gap-1.5" aria-label="HR quick comment chips">
+									{#each ['Endorsed by HR', 'Approved — policy verified', 'Declined — please contact HR'] as chip (chip)}
+										<button
+											type="button"
+											onclick={() => (hrComments[app.id] = chip)}
+											class="quick-chip"
+										>
+											{chip}
+										</button>
+									{/each}
+								</div>
 							</div>
 						</article>
 					{/each}
@@ -367,7 +422,7 @@
 		</section>
 	{:else if activeTab === 'wallchart'}
 		<div class="space-y-6">
-			<TeamWallchart scope="hr" />
+			<TeamWallchart scope="hr" refreshKey={wallchartRefreshKey} />
 
 			<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
 			<section aria-labelledby="wallchart-heading" class="lg:col-span-2 glass-panel rounded-2xl overflow-hidden">

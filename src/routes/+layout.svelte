@@ -134,6 +134,67 @@
 	let initializing = false;
 	let initError = $state('');
 
+	let accountModalOpen = $state(false);
+	let currentPassword = $state('');
+	let newPassword = $state('');
+	let confirmPassword = $state('');
+	let showPasswords = $state(false);
+	let pwError = $state('');
+	let changingPassword = $state(false);
+
+	function openAccountModal() {
+		appState.sidebarOpen = false;
+		currentPassword = '';
+		newPassword = '';
+		confirmPassword = '';
+		showPasswords = false;
+		pwError = '';
+		accountModalOpen = true;
+	}
+
+	function closeAccountModal() {
+		if (changingPassword) return;
+		accountModalOpen = false;
+		currentPassword = '';
+		newPassword = '';
+		confirmPassword = '';
+		pwError = '';
+	}
+
+	async function handleChangePassword(e: SubmitEvent) {
+		e.preventDefault();
+		pwError = '';
+		if (!currentPassword) {
+			pwError = 'Please enter your current password.';
+			return;
+		}
+		if (newPassword.length < 8) {
+			pwError = 'New password must be at least 8 characters long.';
+			return;
+		}
+		if (newPassword !== confirmPassword) {
+			pwError = 'New password and confirmation do not match.';
+			return;
+		}
+		if (newPassword === currentPassword) {
+			pwError = 'New password must be different from your current password.';
+			return;
+		}
+		changingPassword = true;
+		try {
+			await api.changePassword(currentPassword, newPassword);
+			notifySuccess('Password updated successfully.');
+			changingPassword = false;
+			closeAccountModal();
+		} catch (err) {
+			pwError =
+				err instanceof ApiError
+					? err.message
+					: 'Unable to update password. Please try again.';
+			changingPassword = false;
+		}
+	}
+
 	async function initSession() {
 		if (isLoginPage) {
 			appState.loading = false;
@@ -186,7 +247,10 @@
 
 <svelte:window
 	onkeydown={(e) => {
-		if (e.key === 'Escape' && appState.sidebarOpen) {
+		if (e.key !== 'Escape') return;
+		if (accountModalOpen) {
+			closeAccountModal();
+		} else if (appState.sidebarOpen) {
 			appState.sidebarOpen = false;
 		}
 	}}
@@ -356,14 +420,27 @@
 					</div>
 				{/if}
 
-				<button
-					type="button"
-					onclick={handleLogout}
-					class="w-full min-h-[44px] flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-[#0b1f1c]/80 hover:bg-rose-50 hover:text-rose-700 border border-transparent hover:border-rose-200/80 transition-ui pressable cursor-pointer"
-				>
-					<i class="fa-solid fa-right-from-bracket w-4 text-center text-xs" aria-hidden="true"></i>
-					<span>Sign Out</span>
-				</button>
+				<div class="space-y-1">
+					{#if user}
+						<button
+							type="button"
+							onclick={openAccountModal}
+							class="w-full min-h-[44px] flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-[#0b1f1c]/80 hover:bg-brand-green-950/[0.05] hover:text-[#0b1f1c] border border-transparent hover:border-slate-200/80 transition-ui pressable cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2b6b2f]"
+						>
+							<i class="fa-solid fa-user-shield w-4 text-center text-xs text-[#2b6b2f]/80" aria-hidden="true"></i>
+							<span>Account &amp; Password</span>
+						</button>
+					{/if}
+
+					<button
+						type="button"
+						onclick={handleLogout}
+						class="w-full min-h-[44px] flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-[#0b1f1c]/80 hover:bg-rose-50 hover:text-rose-700 border border-transparent hover:border-rose-200/80 transition-ui pressable cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600"
+					>
+						<i class="fa-solid fa-right-from-bracket w-4 text-center text-xs" aria-hidden="true"></i>
+						<span>Sign Out</span>
+					</button>
+				</div>
 			</div>
 		</aside>
 
@@ -400,14 +477,20 @@
 							<span class="text-[11px] text-slate-600">{user.email}</span>
 						</div>
 
-						<div class="flex items-center gap-2 pl-2 pr-2.5 py-1 rounded-full glass-pill">
-							<span class="w-6 h-6 rounded-full bg-[#2b6b2f] text-white text-[10px] font-bold flex items-center justify-center shrink-0">
+						<button
+							type="button"
+							onclick={openAccountModal}
+							aria-label="Open account and security settings"
+							class="min-h-[44px] flex items-center gap-2 pl-2 pr-3 py-1 rounded-full glass-pill hover:bg-white/95 hover:border-[#4ca850]/50 active:scale-[0.98] transition-[background-color,border-color,transform,box-shadow] duration-150 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2b6b2f] focus-visible:ring-offset-2"
+						>
+							<span class="w-7 h-7 rounded-full bg-[#2b6b2f] text-white text-[10px] font-bold flex items-center justify-center shrink-0">
 								{getInitials(user.name)}
 							</span>
 							<span class="text-[11px] font-semibold uppercase tracking-wider text-[#1073af]">
 								{user.role}
 							</span>
-						</div>
+							<i class="fa-solid fa-chevron-down text-[9px] text-slate-500" aria-hidden="true"></i>
+						</button>
 					</div>
 				{/if}
 			</header>
@@ -512,5 +595,181 @@
 
 	{#if user && config.feature_ai_assistant !== 'false'}
 		<AiAssistantWidget />
+	{/if}
+
+	<!-- Account Profile & Self-Service Change Password Modal -->
+	{#if accountModalOpen && user}
+		<div
+			class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs p-0 sm:p-4 animate-fade-in"
+			role="dialog"
+			aria-modal="true"
+			aria-labelledby="account-modal-title"
+			tabindex="-1"
+			onclick={(e) => {
+				if (e.target === e.currentTarget) closeAccountModal();
+			}}
+			onkeydown={(e) => {
+				if (e.key === 'Escape') closeAccountModal();
+			}}
+		>
+			<div class="glass-modal rounded-t-2xl sm:rounded-2xl max-w-lg w-full max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto animate-modal-pop">
+				<header class="sticky top-0 z-10 overflow-hidden px-4 sm:px-6 py-4 brand-header-dark text-white flex items-center justify-between gap-3">
+					<div class="absolute inset-x-0 top-0 h-[2px] brand-accent-bar" aria-hidden="true"></div>
+					<div class="flex items-center gap-3 min-w-0">
+						<span class="w-9 h-9 rounded-full bg-[#4ca850] text-[#0b1f1c] text-xs font-extrabold flex items-center justify-center shrink-0">
+							{getInitials(user.name)}
+						</span>
+						<div class="min-w-0">
+							<h2 id="account-modal-title" class="text-base font-bold truncate">Account &amp; Security</h2>
+							<p class="text-xs text-emerald-200 truncate">{user.email}</p>
+						</div>
+					</div>
+					<button
+						type="button"
+						onclick={closeAccountModal}
+						disabled={changingPassword}
+						class="min-w-[44px] min-h-[44px] -mr-2 rounded-xl text-slate-200 hover:text-white hover:bg-white/10 disabled:opacity-50 flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ca850]"
+						aria-label="Close account and security settings"
+					>
+						<i class="fa-solid fa-xmark" aria-hidden="true"></i>
+					</button>
+				</header>
+
+				<div class="p-4 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-6 text-sm">
+					<!-- Account Summary -->
+					<section aria-label="Account summary" class="space-y-2.5">
+						<h3 class="text-xs font-semibold uppercase tracking-wider text-slate-600">Account Summary</h3>
+						<dl class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+							<div class="p-3 rounded-xl bg-slate-50/85 border border-slate-200/75">
+								<dt class="text-slate-600 mb-0.5">Full Name</dt>
+								<dd class="font-semibold text-[#0b1f1c] truncate">{user.name}</dd>
+							</div>
+							<div class="p-3 rounded-xl bg-slate-50/85 border border-slate-200/75">
+								<dt class="text-slate-600 mb-0.5">Email Address</dt>
+								<dd class="font-semibold text-[#0b1f1c] truncate">{user.email}</dd>
+							</div>
+							<div class="p-3 rounded-xl bg-slate-50/85 border border-slate-200/75">
+								<dt class="text-slate-600 mb-0.5">Role</dt>
+								<dd class="font-semibold uppercase tracking-wide text-[#1073af]">{user.role}</dd>
+							</div>
+							<div class="p-3 rounded-xl bg-slate-50/85 border border-slate-200/75">
+								<dt class="text-slate-600 mb-0.5">Department</dt>
+								<dd class="font-semibold text-[#0b1f1c] truncate">{user.department || 'Unassigned'}</dd>
+							</div>
+							<div class="p-3 rounded-xl bg-slate-50/85 border border-slate-200/75">
+								<dt class="text-slate-600 mb-0.5">Supervisor</dt>
+								<dd class="font-semibold text-[#0b1f1c] truncate">
+									{user.supervisorName || user.supervisorEmail || 'Not assigned'}
+								</dd>
+							</div>
+							<div class="p-3 rounded-xl bg-slate-50/85 border border-slate-200/75">
+								<dt class="text-slate-600 mb-0.5">Working Schedule</dt>
+								<dd class="font-semibold text-[#0b1f1c] tabular-nums">{user.workingHoursPerDay} hrs/day</dd>
+							</div>
+						</dl>
+					</section>
+
+					<!-- Change Password Form -->
+					<section aria-label="Change password" class="pt-4 border-t border-slate-200/80 space-y-4">
+						<div class="flex items-center justify-between gap-2">
+							<div>
+								<h3 class="text-xs font-semibold uppercase tracking-wider text-slate-600">Change Password</h3>
+								<p class="text-xs text-slate-600 mt-0.5">Use at least 8 characters different from your current password.</p>
+							</div>
+							<button
+								type="button"
+								onclick={() => (showPasswords = !showPasswords)}
+								aria-pressed={showPasswords}
+								class="min-h-[44px] px-3 py-1.5 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2b6b2f]"
+							>
+								<i class="fa-solid {showPasswords ? 'fa-eye-slash' : 'fa-eye'} text-[11px]" aria-hidden="true"></i>
+								<span>{showPasswords ? 'Hide' : 'Show'}</span>
+							</button>
+						</div>
+
+						{#if pwError}
+							<div role="alert" class="p-3 rounded-xl bg-rose-50/90 border border-rose-200/80 text-rose-800 text-xs font-medium flex items-start gap-2">
+								<i class="fa-solid fa-circle-exclamation text-rose-700 mt-0.5 shrink-0" aria-hidden="true"></i>
+								<span>{pwError}</span>
+							</div>
+						{/if}
+
+						<form onsubmit={handleChangePassword} class="space-y-3.5" novalidate>
+							<div>
+								<label for="acct-current-password" class="block text-xs font-semibold text-slate-700 mb-1.5">
+									Current Password
+								</label>
+								<input
+									id="acct-current-password"
+									type={showPasswords ? 'text' : 'password'}
+									autocomplete="current-password"
+									bind:value={currentPassword}
+									required
+									disabled={changingPassword}
+									class="min-h-[44px] w-full px-3.5 py-2 rounded-xl border border-slate-200/80 bg-white text-base sm:text-sm text-[#0b1f1c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ca850]/35 focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150"
+								/>
+							</div>
+
+							<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+								<div>
+									<label for="acct-new-password" class="block text-xs font-semibold text-slate-700 mb-1.5">
+										New Password (min 8 chars)
+									</label>
+									<input
+										id="acct-new-password"
+										type={showPasswords ? 'text' : 'password'}
+										autocomplete="new-password"
+										minlength="8"
+										bind:value={newPassword}
+										required
+										disabled={changingPassword}
+										class="min-h-[44px] w-full px-3.5 py-2 rounded-xl border border-slate-200/80 bg-white text-base sm:text-sm text-[#0b1f1c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ca850]/35 focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150"
+									/>
+								</div>
+								<div>
+									<label for="acct-confirm-password" class="block text-xs font-semibold text-slate-700 mb-1.5">
+										Confirm New Password
+									</label>
+									<input
+										id="acct-confirm-password"
+										type={showPasswords ? 'text' : 'password'}
+										autocomplete="new-password"
+										minlength="8"
+										bind:value={confirmPassword}
+										required
+										disabled={changingPassword}
+										class="min-h-[44px] w-full px-3.5 py-2 rounded-xl border border-slate-200/80 bg-white text-base sm:text-sm text-[#0b1f1c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ca850]/35 focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150"
+									/>
+								</div>
+							</div>
+
+							<div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-2">
+								<button
+									type="button"
+									onclick={closeAccountModal}
+									disabled={changingPassword}
+									class="min-h-[44px] w-full sm:w-auto px-4 py-2 rounded-xl border border-slate-200/80 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 active:scale-[0.98] disabled:opacity-50 inline-flex items-center justify-center transition-[background-color,transform] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500"
+								>
+									Close
+								</button>
+								<button
+									type="submit"
+									disabled={changingPassword}
+									class="min-h-[44px] w-full sm:w-auto px-4 py-2 rounded-xl bg-[#2b6b2f] hover:bg-[#215325] active:scale-[0.98] disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-[background-color,transform,opacity] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2b6b2f] focus-visible:ring-offset-2"
+								>
+									{#if changingPassword}
+										<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
+										<span>Updating...</span>
+									{:else}
+										<i class="fa-solid fa-key text-[11px]" aria-hidden="true"></i>
+										<span>Update Password</span>
+									{/if}
+								</button>
+							</div>
+						</form>
+					</section>
+				</div>
+			</div>
+		</div>
 	{/if}
 {/if}

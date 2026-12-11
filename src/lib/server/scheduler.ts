@@ -78,7 +78,7 @@ export async function runDailyAutomation(options?: {
 
 		// 2. Automatic Monthly Accrual (always check for due/unaccrued staff; idempotent and quiet when 0 due)
 		if (cfg.auto_monthly_accrual !== 'false') {
-			const accrualRes = await processMonthlyAccrual(actorEmail);
+			const accrualRes = await processMonthlyAccrual(actorEmail, today);
 			result.monthlyAccrual = {
 				ran: accrualRes.success,
 				message: accrualRes.message || accrualRes.error,

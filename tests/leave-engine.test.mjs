@@ -2037,4 +2037,40 @@ describe('Leave Engine: 4-tier waterfall, approvals, amend, cancel, accrual, rol
 		assert.equal(overlap14.conflicts[0].department, 'Agronomy');
 		assert.equal(overlap14.conflicts[0].count, 2);
 	});
+
+	test('processMonthlyAccrual blocks January accrual before Year-End Rollover and succeeds after rollover', async () => {
+		const janDate = new Date(2027, 0, 2); // Jan 2, 2027
+		const emp = seedStaff({
+			id: 240,
+			email: 'jan-guard@agri-experience.com',
+			accruedYearToDate: '21.000',
+			usedYearToDate: '5.000',
+			availableBalance: '16.000',
+			totalAccruedSinceJoin: '21.000',
+			lastAccrualDate: '2026-12-01',
+			nextAccrualDate: '2027-01-01'
+		});
+
+		// Without 2026 rollover log, January 2027 accrual must be blocked without mutating balances
+		const blocked = await processMonthlyAccrual('admin@agri-experience.com', janDate);
+		assert.equal(blocked.success, false);
+		assert.match(blocked.error, /Year-End Rollover for 2026 must be completed before running January 2027 monthly accrual/);
+		assert.equal(emp.accruedYearToDate, '21.000');
+		assert.equal(emp.availableBalance, '16.000');
+		assert.equal(emp.lastAccrualDate, '2026-12-01');
+
+		// Once 2026 -> 2027 Year-End Rollover runs, January 2027 accrual succeeds cleanly
+		const rollover = await processYearEndRollover('admin@agri-experience.com', 2027);
+		assert.equal(rollover.success, true);
+		assert.equal(emp.bfwDays, '16.000');
+		assert.equal(emp.accruedYearToDate, '0.000');
+
+		const allowed = await processMonthlyAccrual('admin@agri-experience.com', janDate);
+		assert.equal(allowed.success, true);
+		assert.equal(allowed.data.processedCount, 1);
+		assert.equal(emp.accruedYearToDate, '1.750');
+		assert.equal(emp.availableBalance, '1.750');
+		assert.equal(emp.lastAccrualDate, '2027-01-01');
+		assert.equal(emp.nextAccrualDate, '2027-02-01');
+	});
 });

@@ -4,6 +4,7 @@
 	import { appState } from '$lib/nav.svelte';
 	import { formatDate, formatDays, statusBadgeClass } from '$lib/format';
 	import { notifySuccess, notifyError } from '$lib/toast.svelte';
+	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
 	import TeamWallchart from '$lib/components/TeamWallchart.svelte';
 
 	let pending = $state<LeaveApplication[]>([]);
@@ -12,6 +13,8 @@
 	let selectedIds = $state<Set<string>>(new Set());
 	let processing = $state(false);
 	let comments = $state<Record<string, string>>({});
+	let wallchartRefreshKey = $state(0);
+	let pendingBatchDecision = $state<'Approved' | 'Declined' | null>(null);
 
 	let clashResults = $state<Record<string, LeaveApplication[]>>({});
 	let checkingClashId = $state<string | null>(null);
@@ -29,7 +32,7 @@
 		)
 	);
 
-	async function loadTeam() {
+	async function loadTeam(syncWallchart = false) {
 		loading = true;
 		loadError = null;
 		try {
@@ -46,6 +49,9 @@
 				actingEndDate = acting.endDate ? acting.endDate.slice(0, 10) : '';
 				actingNotes = acting.notes || '';
 			}
+			if (syncWallchart) {
+				wallchartRefreshKey += 1;
+			}
 		} catch (err) {
 			loadError = err instanceof ApiError ? err.message : 'Failed to load pending team approvals.';
 		} finally {
@@ -53,7 +59,7 @@
 		}
 	}
 
-	onMount(loadTeam);
+	onMount(() => loadTeam(false));
 
 	async function refreshBootstrap() {
 		try {
@@ -83,7 +89,7 @@
 		try {
 			const res = await api.processDecision(appId, decision, comments[appId] || '');
 			notifySuccess(res.message || `Application ${decision.toLowerCase()}.`);
-			await Promise.all([loadTeam(), refreshBootstrap()]);
+			await Promise.all([loadTeam(true), refreshBootstrap()]);
 		} catch (err) {
 			notifyError(err instanceof ApiError ? err.message : 'Failed to process decision.');
 		} finally {
@@ -102,11 +108,21 @@
 			}));
 			const res = await api.batchDecision(items);
 			notifySuccess(`Batch processed: ${res.processed} succeeded, ${res.failed} failed.`);
-			await Promise.all([loadTeam(), refreshBootstrap()]);
+			await Promise.all([loadTeam(true), refreshBootstrap()]);
 		} catch (err) {
 			notifyError(err instanceof ApiError ? err.message : 'Batch processing failed.');
 		} finally {
 			processing = false;
+		}
+	}
+
+	async function confirmBatchDecision() {
+		if (!pendingBatchDecision || processing) return;
+		const decision = pendingBatchDecision;
+		try {
+			await handleBatch(decision);
+		} finally {
+			pendingBatchDecision = null;
 		}
 	}
 
@@ -179,7 +195,7 @@
 				<button
 					type="button"
 					disabled={processing}
-					onclick={() => handleBatch('Approved')}
+					onclick={() => (pendingBatchDecision = 'Approved')}
 					class="min-h-[44px] px-4 py-2 rounded-lg bg-[#2b6b2f] hover:bg-[#215325] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] inline-flex items-center gap-1.5"
 				>
 					<i class="fa-solid fa-check" aria-hidden="true"></i>
@@ -188,7 +204,7 @@
 				<button
 					type="button"
 					disabled={processing}
-					onclick={() => handleBatch('Declined')}
+					onclick={() => (pendingBatchDecision = 'Declined')}
 					class="min-h-[44px] px-4 py-2 rounded-lg bg-rose-700 hover:bg-rose-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 inline-flex items-center gap-1.5"
 				>
 					<i class="fa-solid fa-xmark" aria-hidden="true"></i>
@@ -227,7 +243,7 @@
 			</div>
 			<button
 				type="button"
-				onclick={loadTeam}
+				onclick={() => loadTeam(true)}
 				disabled={loading}
 				class="min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-semibold text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50/80 border border-transparent hover:border-emerald-200/70 cursor-pointer transition-[background-color,border-color,color] duration-150 ease-out inline-flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
 			>
@@ -249,7 +265,7 @@
 				<p class="text-xs text-rose-800">{loadError}</p>
 				<button
 					type="button"
-					onclick={loadTeam}
+					onclick={() => loadTeam(true)}
 					class="min-h-[44px] px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
 				>
 					Retry
@@ -301,6 +317,19 @@
 									<p class="text-xs text-slate-700 border-l-2 border-[#0b1f1c]/15 pl-3 py-0.5 italic text-pretty">
 										"{app.reason}"
 									</p>
+									{#if app.handoverName}
+										<div class="flex flex-wrap items-center gap-2 text-xs text-slate-700">
+											<span class="inline-flex items-center gap-1.5 font-medium text-slate-800">
+												<i class="fa-solid fa-handshake text-[#1073af] bg-transparent text-[11px]" aria-hidden="true"></i>
+												<span>Handover: <strong class="font-semibold text-slate-900">{app.handoverName}</strong></span>
+											</span>
+											{#if app.handoverStatus}
+												<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border {statusBadgeClass(app.handoverStatus)}">
+													{app.handoverStatus}
+												</span>
+											{/if}
+										</div>
+									{/if}
 									{#if app.attachmentUrl}
 										<div>
 											<a
@@ -508,5 +537,22 @@
 	</section>
 
 	<!-- Supervisor Team Availability Wallchart -->
-	<TeamWallchart scope="supervisor" />
+	<TeamWallchart scope="supervisor" refreshKey={wallchartRefreshKey} />
 </div>
+
+<ConfirmDialog
+	open={Boolean(pendingBatchDecision)}
+	title={pendingBatchDecision === 'Approved' ? 'Confirm Batch Approval' : 'Confirm Batch Decline'}
+	message={pendingBatchDecision
+		? `Are you sure you want to ${pendingBatchDecision === 'Approved' ? 'approve' : 'decline'} ${selectedIds.size} selected leave ${selectedIds.size === 1 ? 'request' : 'requests'}?`
+		: ''}
+	confirmLabel={pendingBatchDecision === 'Approved'
+		? `Approve ${selectedIds.size}`
+		: `Decline ${selectedIds.size}`}
+	tone={pendingBatchDecision === 'Approved' ? 'brand' : 'danger'}
+	busy={processing}
+	onConfirm={confirmBatchDecision}
+	onCancel={() => {
+		if (!processing) pendingBatchDecision = null;
+	}}
+/>

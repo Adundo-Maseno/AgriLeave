@@ -4,6 +4,7 @@
 	import { appState } from '$lib/nav.svelte';
 	import { DEPARTMENTS, formatDate } from '$lib/format';
 	import { notifySuccess, notifyError } from '$lib/toast.svelte';
+	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
 
 	type AdminTab = 'operations' | 'holidays' | 'blackouts' | 'config' | 'audit';
 
@@ -96,6 +97,28 @@
 	let health = $state<SystemHealth | null>(null);
 	let checkingHealth = $state(false);
 
+	let pendingConfirm = $state<{
+		title: string;
+		message: string;
+		confirmLabel: string;
+		tone: 'brand' | 'danger' | 'blue';
+		action: () => Promise<void>;
+	} | null>(null);
+
+	const confirmBusy = $derived(
+		runningAccrual || runningRollover || Boolean(deletingHolidayId) || Boolean(deletingBlackoutId)
+	);
+
+	async function executeConfirm() {
+		if (!pendingConfirm || confirmBusy) return;
+		const fn = pendingConfirm.action;
+		try {
+			await fn();
+		} finally {
+			pendingConfirm = null;
+		}
+	}
+
 	async function refreshHealth() {
 		checkingHealth = true;
 		try {
@@ -138,8 +161,19 @@
 
 	onMount(loadAdmin);
 
+	function requestAccrual() {
+		if (runningAccrual) return;
+		pendingConfirm = {
+			title: 'Trigger Monthly Leave Accrual',
+			message:
+				'Run monthly leave accrual for all eligible active staff? This will credit monthly annual leave entitlement and automatically recover any outstanding leave deficit.',
+			confirmLabel: 'Run Accrual',
+			tone: 'brand',
+			action: runAccrual
+		};
+	}
+
 	async function runAccrual() {
-		if (!confirm('Run monthly leave accrual for all eligible active staff?')) return;
 		runningAccrual = true;
 		try {
 			const res = await api.triggerMonthlyAccrual();
@@ -167,11 +201,22 @@
 		}
 	}
 
-	async function runRollover() {
-		if (!confirm(`Execute Year-End Rollover into ${rolloverYear}? This will carry forward up to 21 annual days (expiring at Easter) and record deficit carryovers.`)) return;
+	function requestRollover() {
+		if (runningRollover) return;
+		const targetYear = rolloverYear;
+		pendingConfirm = {
+			title: `Execute Year-End Rollover (${targetYear})`,
+			message: `Execute Year-End Rollover into ${targetYear}? This will carry forward up to 21 annual days (expiring at Easter) and record deficit carryovers.`,
+			confirmLabel: 'Run Rollover',
+			tone: 'blue',
+			action: () => runRollover(targetYear)
+		};
+	}
+
+	async function runRollover(targetYear = rolloverYear) {
 		runningRollover = true;
 		try {
-			const res = await api.triggerYearEndRollover(rolloverYear);
+			const res = await api.triggerYearEndRollover(targetYear);
 			notifySuccess(res.message || `Year-end rollover completed for ${res.processedCount ?? 0} staff.`);
 		} catch (err) {
 			notifyError(err instanceof ApiError ? err.message : 'Rollover failed.');
@@ -248,9 +293,19 @@
 		}
 	}
 
+	function requestRemoveHoliday(holiday: GazettedHoliday) {
+		if (deletingHolidayId) return;
+		pendingConfirm = {
+			title: 'Delete Gazetted Holiday',
+			message: `Delete the custom gazetted holiday "${holiday.name}" (${formatDate(holiday.date)})?`,
+			confirmLabel: 'Delete Holiday',
+			tone: 'danger',
+			action: () => removeHoliday(holiday.id)
+		};
+	}
+
 	async function removeHoliday(holidayId: string) {
 		if (deletingHolidayId) return;
-		if (!confirm('Delete this custom gazetted holiday?')) return;
 		deletingHolidayId = holidayId;
 		try {
 			await api.deleteHoliday(holidayId);
@@ -301,9 +356,19 @@
 		}
 	}
 
+	function requestRemoveBlackout(period: BlackoutPeriod) {
+		if (deletingBlackoutId) return;
+		pendingConfirm = {
+			title: 'Delete Blackout Period',
+			message: `Delete the blackout period "${period.name}" (${formatDate(period.startDate)} → ${formatDate(period.endDate)})?`,
+			confirmLabel: 'Delete Blackout',
+			tone: 'danger',
+			action: () => removeBlackout(period.id)
+		};
+	}
+
 	async function removeBlackout(periodId: string) {
 		if (deletingBlackoutId) return;
-		if (!confirm('Delete this blackout period?')) return;
 		deletingBlackoutId = periodId;
 		try {
 			await api.deleteBlackout(periodId);
@@ -474,7 +539,7 @@
 					<button
 						type="button"
 						disabled={runningAccrual}
-						onclick={runAccrual}
+						onclick={requestAccrual}
 						class="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
 					>
 						{runningAccrual ? 'Processing Accrual...' : 'Trigger Monthly Accrual'}
@@ -511,7 +576,7 @@
 					<button
 						type="button"
 						disabled={runningRollover}
-						onclick={runRollover}
+						onclick={requestRollover}
 						class="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#1073af] hover:bg-[#0d5f92] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1073af]"
 					>
 						{runningRollover ? 'Running Rollover...' : 'Run Year-End Rollover'}
@@ -791,7 +856,7 @@
 									<button
 										type="button"
 										disabled={deletingHolidayId === h.id}
-										onclick={() => removeHoliday(h.id)}
+										onclick={() => requestRemoveHoliday(h)}
 										class="min-h-[44px] px-3.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 disabled:opacity-50 border border-rose-200/80 text-rose-800 font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 shrink-0"
 									>
 										{deletingHolidayId === h.id ? 'Deleting...' : 'Delete'}
@@ -930,7 +995,7 @@
 								<button
 									type="button"
 									disabled={deletingBlackoutId === b.id}
-									onclick={() => removeBlackout(b.id)}
+									onclick={() => requestRemoveBlackout(b)}
 									class="min-h-[44px] px-3.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 disabled:opacity-50 border border-rose-200/80 text-rose-800 font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 shrink-0"
 								>
 									{deletingBlackoutId === b.id ? 'Deleting...' : 'Delete'}
@@ -1113,3 +1178,16 @@
 		</section>
 	{/if}
 </div>
+
+<ConfirmDialog
+	open={Boolean(pendingConfirm)}
+	title={pendingConfirm?.title ?? ''}
+	message={pendingConfirm?.message ?? ''}
+	confirmLabel={pendingConfirm?.confirmLabel ?? 'Confirm'}
+	tone={pendingConfirm?.tone ?? 'brand'}
+	busy={confirmBusy}
+	onConfirm={executeConfirm}
+	onCancel={() => {
+		if (!confirmBusy) pendingConfirm = null;
+	}}
+/>

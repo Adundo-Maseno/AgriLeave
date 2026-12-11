@@ -1,3 +1,4 @@
+import { isIP } from 'node:net';
 import type { RequestHandler } from './$types';
 import { authenticateUser, createSession, setSessionCookie } from '$lib/server/auth';
 import { fail, ok, readJsonBody } from '$lib/server/http';
@@ -21,14 +22,53 @@ function pruneExpiredAttempts(now: number): void {
 	}
 }
 
-function isRateLimited(key: string, now: number): boolean {
+function getRateLimitRetryAfterSeconds(key: string, now: number): number {
 	const entry = failedLoginAttempts.get(key);
-	if (!entry) return false;
+	if (!entry) return 0;
 	if (now >= entry.resetAt) {
 		failedLoginAttempts.delete(key);
-		return false;
+		return 0;
 	}
-	return entry.count >= MAX_FAILED_ATTEMPTS;
+	if (entry.count < MAX_FAILED_ATTEMPTS) return 0;
+	return Math.max(1, Math.ceil((entry.resetAt - now) / 1000));
+}
+
+function isLoopbackIp(ip: string): boolean {
+	const normalized = ip.trim().toLowerCase();
+	return normalized === '127.0.0.1' || normalized === '::1' || normalized === '::ffff:127.0.0.1';
+}
+
+function extractValidIp(headerValue: string | null): string | null {
+	if (!headerValue) return null;
+	for (const part of headerValue.split(',')) {
+		const candidate = part.trim();
+		if (candidate && isIP(candidate) !== 0) {
+			return candidate;
+		}
+	}
+	return null;
+}
+
+function resolveClientIp(event: Parameters<RequestHandler>[0]): string {
+	let directIp = '';
+	try {
+		directIp = event.getClientAddress() || '';
+	} catch {
+		directIp = '';
+	}
+
+	if (directIp && !isLoopbackIp(directIp)) {
+		return directIp;
+	}
+
+	const forwardedIp =
+		extractValidIp(event.request.headers.get('x-forwarded-for')) ||
+		extractValidIp(event.request.headers.get('x-real-ip'));
+	if (forwardedIp) {
+		return forwardedIp;
+	}
+
+	return directIp || 'unknown';
 }
 
 function recordFailedAttempt(key: string, now: number): void {
@@ -80,22 +120,21 @@ export const POST: RequestHandler = async (event) => {
 	if (!body) return fail('Invalid JSON body', 400);
 
 	const now = Date.now();
-	let clientIp = 'unknown';
-	try {
-		clientIp = event.getClientAddress();
-	} catch {
-		const forwarded = request.headers.get('x-forwarded-for');
-		if (forwarded) {
-			clientIp = forwarded.split(',')[0].trim() || 'unknown';
-		}
-	}
+	const clientIp = resolveClientIp(event);
 
 	const normalizedEmail = (body.email || '').trim().toLowerCase();
 	const ipKey = `ip:${clientIp}`;
 	const emailKey = normalizedEmail ? `email:${normalizedEmail}` : '';
 
-	if (isRateLimited(ipKey, now) || (emailKey && isRateLimited(emailKey, now))) {
-		return fail('Too many failed login attempts. Please try again in 15 minutes.', 429);
+	const retryAfterSeconds = Math.max(
+		getRateLimitRetryAfterSeconds(ipKey, now),
+		emailKey ? getRateLimitRetryAfterSeconds(emailKey, now) : 0
+	);
+
+	if (retryAfterSeconds > 0) {
+		const res = fail('Too many failed login attempts. Please try again in 15 minutes.', 429);
+		res.headers.set('Retry-After', String(retryAfterSeconds));
+		return res;
 	}
 
 	try {

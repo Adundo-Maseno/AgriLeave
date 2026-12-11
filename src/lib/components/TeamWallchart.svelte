@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { api, ApiError, type TeamAvailabilityPayload } from '$lib/api';
 
-	let { scope = 'hr' }: { scope?: 'supervisor' | 'hr' } = $props();
+	let { scope = 'hr', refreshKey = 0 }: { scope?: 'supervisor' | 'hr'; refreshKey?: number } = $props();
 
 	const now = new Date();
 	const todayYear = now.getFullYear();
@@ -150,7 +150,22 @@
 		loadWallchart();
 	}
 
-	onMount(loadWallchart);
+	let mounted = false;
+	let lastRefreshKey = 0;
+
+	onMount(() => {
+		lastRefreshKey = refreshKey;
+		mounted = true;
+		loadWallchart();
+	});
+
+	$effect(() => {
+		const current = refreshKey;
+		if (mounted && current > 0 && current !== lastRefreshKey) {
+			lastRefreshKey = current;
+			loadWallchart();
+		}
+	});
 </script>
 
 <section
@@ -217,6 +232,17 @@
 					class="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#2b6b2f] hover:bg-[#215325] text-white text-xs font-semibold transition-ui active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 shrink-0"
 				>
 					Today
+				</button>
+
+				<button
+					type="button"
+					onclick={loadWallchart}
+					disabled={loading}
+					aria-label="Refresh wallchart"
+					title="Refresh wallchart"
+					class="min-w-[44px] min-h-[44px] rounded-xl bg-white/10 hover:bg-white/15 disabled:opacity-50 border border-white/20 text-white flex items-center justify-center transition-ui active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 shrink-0"
+				>
+					<i class="fa-solid fa-rotate {loading ? 'fa-spin' : ''} text-xs" aria-hidden="true"></i>
 				</button>
 			</div>
 		</div>

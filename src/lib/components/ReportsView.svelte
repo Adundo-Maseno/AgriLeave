@@ -77,6 +77,23 @@
 		});
 	});
 
+	function parseIsoYearMonth(dateStr?: string | null): { year: number; monthIndex: number } | null {
+		if (!dateStr) return null;
+		const match = String(dateStr).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+		if (!match) return null;
+		const year = Number(match[1]);
+		const monthIndex = Number(match[2]) - 1;
+		if (!Number.isFinite(year) || monthIndex < 0 || monthIndex > 11) return null;
+		return { year, monthIndex };
+	}
+
+	function displayApplicationStatus(app: LeaveApplication): string {
+		if (app.status === 'Pending' && app.approvalStage === 'pending_hr') {
+			return 'Pending HR';
+		}
+		return app.status;
+	}
+
 	const yearApplications = $derived.by(() => {
 		const deptEmails = new Set(
 			staffList
@@ -90,8 +107,8 @@
 
 		return applications.filter((app) => {
 			const dateStr = app.startDate || app.dateApplied || app.createdAt;
-			const parsed = dateStr ? new Date(dateStr) : null;
-			const appYear = parsed && !Number.isNaN(parsed.getTime()) ? parsed.getFullYear() : selectedYear;
+			const parsed = parseIsoYearMonth(dateStr);
+			const appYear = parsed ? parsed.year : selectedYear;
 			if (appYear !== selectedYear) return false;
 
 			if (selectedDepartment !== 'all') {
@@ -112,7 +129,8 @@
 				return false;
 			}
 			if (q) {
-				const haystack = `${app.id} ${app.name} ${app.email} ${app.department} ${app.leaveType} ${app.status}`.toLowerCase();
+				const statusLabel = displayApplicationStatus(app);
+				const haystack = `${app.id} ${app.name} ${app.email} ${app.department} ${app.leaveType} ${app.status} ${statusLabel}`.toLowerCase();
 				if (!haystack.includes(q)) return false;
 			}
 			return true;
@@ -121,9 +139,7 @@
 
 	const summaryKpis = $derived.by(() => {
 		const approvedApps = yearApplications.filter((a) => a.status === 'Approved');
-		const pendingApps = yearApplications.filter(
-			(a) => a.status === 'Pending' || a.status === 'Pending HR Approval'
-		);
+		const pendingApps = yearApplications.filter((a) => a.status === 'Pending');
 		const approvedDays = approvedApps.reduce((sum, a) => sum + (Number(a.duration) || 0), 0);
 		const staffInScope =
 			selectedDepartment === 'all'
@@ -189,7 +205,7 @@
 			const row = ensure(app.department);
 			if (app.status === 'Approved') {
 				row.approvedDays += Number(app.duration) || 0;
-			} else if (app.status === 'Pending' || app.status === 'Pending HR Approval') {
+			} else if (app.status === 'Pending') {
 				row.pendingCount += 1;
 			}
 		}
@@ -238,14 +254,14 @@
 
 		for (const app of yearApplications) {
 			const dateStr = app.startDate || app.dateApplied || app.createdAt;
-			const d = dateStr ? new Date(dateStr) : null;
-			if (!d || Number.isNaN(d.getTime())) continue;
-			const row = rows[d.getMonth()];
+			const parsed = parseIsoYearMonth(dateStr);
+			if (!parsed) continue;
+			const row = rows[parsed.monthIndex];
 			if (!row) continue;
 			if (app.status === 'Approved') {
 				row.approvedCount += 1;
 				row.approvedDays += Number(app.duration) || 0;
-			} else if (app.status === 'Pending' || app.status === 'Pending HR Approval') {
+			} else if (app.status === 'Pending') {
 				row.pendingCount += 1;
 			} else if (app.status === 'Declined') {
 				row.declinedCount += 1;
@@ -258,8 +274,11 @@
 
 	function exportFilteredCsv() {
 		const escapeCsv = (val: unknown) => {
-			const s = String(val ?? '');
-			return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+			let s = String(val ?? '');
+			if (/^[=+\-@\t\r]/.test(s)) {
+				s = `'${s}`;
+			}
+			return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 		};
 
 		let headers: string[] = [];
@@ -267,7 +286,19 @@
 		let filename = `agrileave-report-${reportType}-${selectedYear}.csv`;
 
 		if (reportType === 'applications') {
-			headers = ['ID', 'Staff', 'Email', 'Department', 'Leave Type', 'Start Date', 'End Date', 'Days', 'Status', 'Applied'];
+			headers = [
+				'ID',
+				'Staff',
+				'Email',
+				'Department',
+				'Leave Type',
+				'Start Date',
+				'End Date',
+				'Days',
+				'Status',
+				'Approval Stage',
+				'Applied'
+			];
 			rows = filteredApplications.map((a) => [
 				a.id,
 				a.name,
@@ -278,6 +309,9 @@
 				a.endDate,
 				a.duration,
 				a.status,
+				a.status === 'Pending' && a.approvalStage === 'pending_hr'
+					? 'Pending HR'
+					: (a.approvalStage || ''),
 				a.dateApplied || a.createdAt
 			]);
 		} else if (reportType === 'trends') {
@@ -604,14 +638,15 @@
 					</div>
 				{:else}
 					{#each filteredApplications as app (app.id)}
+						{@const statusLabel = displayApplicationStatus(app)}
 						<article class="px-4 py-3.5 space-y-2 text-xs">
 							<div class="flex items-start justify-between gap-2">
 								<div class="min-w-0">
 									<p class="font-bold text-sm text-slate-900">{app.name}</p>
 									<p class="text-[11px] text-slate-500 break-all">{app.email}</p>
 								</div>
-								<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0 {statusBadgeClass(app.status)}">
-									{app.status}
+								<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border shrink-0 {statusBadgeClass(statusLabel)}">
+									{statusLabel}
 								</span>
 							</div>
 							<div class="flex flex-wrap items-center justify-between gap-2 text-slate-700">
@@ -650,6 +685,7 @@
 							</tr>
 						{:else}
 							{#each filteredApplications as app (app.id)}
+								{@const statusLabel = displayApplicationStatus(app)}
 								<tr class="hover:bg-slate-50/80 transition-colors">
 									<td class="py-3 px-3">
 										<p class="font-semibold text-slate-900">{app.name}</p>
@@ -664,8 +700,8 @@
 										{formatDays(app.duration)}
 									</td>
 									<td class="py-3 px-3">
-										<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold {statusBadgeClass(app.status)}">
-											{app.status}
+										<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {statusBadgeClass(statusLabel)}">
+											{statusLabel}
 										</span>
 									</td>
 									<td class="py-3 px-3 text-slate-600">{app.processedBy || '—'}</td>

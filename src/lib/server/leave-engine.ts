@@ -3226,9 +3226,12 @@ export async function deleteBlackoutPeriod(actor: SessionUser, periodId: string)
 // 9. ACCRUAL, YEAR-END ROLLOVER, HR & ADMIN
 // =============================================
 
-export async function processMonthlyAccrual(actorEmail: string): Promise<EngineResult> {
+export async function processMonthlyAccrual(
+	actorEmail: string,
+	nowOverride?: Date
+): Promise<EngineResult> {
 	return withDbTransaction<EngineResult>(async (tx) => {
-		const now = new Date();
+		const now = nowOverride ? new Date(nowOverride.getTime()) : new Date();
 		const firstOfCurrentMonth = new Date(now.getFullYear(), now.getMonth(), 1);
 		const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
 		const firstStr = formatLocalDate(firstOfCurrentMonth);
@@ -3239,6 +3242,32 @@ export async function processMonthlyAccrual(actorEmail: string): Promise<EngineR
 			.from(staffTable)
 			.where(and(eq(staffTable.active, true), eq(staffTable.eligibleForLeave, true)))
 			.for('update');
+
+		if (now.getMonth() === 0) {
+			const targetYear = now.getFullYear();
+			const sourceYear = targetYear - 1;
+			const existingRollover = await tx
+				.select({ id: annualResetLogs.id })
+				.from(annualResetLogs)
+				.where(eq(annualResetLogs.sourceYear, sourceYear))
+				.limit(1);
+
+			if (existingRollover.length === 0) {
+				const hasPriorYearState = staffList.some((staff) => {
+					const lastAccrual = parseLocalDate(staff.lastAccrualDate);
+					if (lastAccrual != null && lastAccrual < firstOfCurrentMonth) return true;
+					if (lastAccrual == null && Number(staff.accruedYearToDate || 0) > 0) return true;
+					return false;
+				});
+
+				if (hasPriorYearState) {
+					return {
+						success: false,
+						error: `Year-End Rollover for ${sourceYear} must be completed before running January ${targetYear} monthly accrual.`
+					};
+				}
+			}
+		}
 
 		let processedCount = 0;
 		let totalAccrued = 0;
