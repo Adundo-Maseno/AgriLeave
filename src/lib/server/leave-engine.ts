@@ -9,6 +9,7 @@ import {
 	compensationClaims,
 	gazettedHolidays,
 	leaveApplications,
+	sessions,
 	staff as staffTable,
 	systemConfig,
 	type BlackoutPeriodSelect,
@@ -2939,6 +2940,75 @@ export async function deactivateStaff(actor: SessionUser, targetEmail: string): 
 
 	await insertAuditLog('DEACTIVATE_STAFF', actor.email, { targetEmail });
 	return { success: true, data: { email: targetEmail }, message: 'Staff member deactivated' };
+}
+
+export async function resetStaffPassword(
+	actor: SessionUser,
+	targetEmail: string,
+	temporaryPassword?: string
+): Promise<EngineResult> {
+	if (!isAdminOrHR(actor)) return { success: false, error: 'Admin or HR access required' };
+
+	const normalizedEmail = (targetEmail || '').trim().toLowerCase();
+	if (!normalizedEmail) {
+		return { success: false, error: 'Target staff email is required' };
+	}
+
+	const rows = await db
+		.select()
+		.from(staffTable)
+		.where(sql`LOWER(${staffTable.email}) = LOWER(${normalizedEmail})`)
+		.limit(1);
+	const target = rows[0];
+	if (!target) {
+		return { success: false, error: 'Staff member not found' };
+	}
+
+	if (normalizeRole(target.role) === 'admin' && normalizeRole(actor.role) !== 'admin') {
+		return {
+			success: false,
+			error: "Only System Administrators can reset another Administrator's password"
+		};
+	}
+
+	let tempPw: string;
+	const customProvided = typeof temporaryPassword === 'string' && temporaryPassword.length > 0;
+	if (customProvided) {
+		if (temporaryPassword.length < 8) {
+			return { success: false, error: 'Temporary password must be at least 8 characters long' };
+		}
+		if (temporaryPassword.length > 72 || Buffer.byteLength(temporaryPassword, 'utf8') > 72) {
+			return { success: false, error: 'Temporary password must be 72 bytes or fewer' };
+		}
+		tempPw = temporaryPassword;
+	} else {
+		tempPw = `Agri-${crypto.randomBytes(4).toString('hex')}!9`;
+	}
+
+	const passwordHash = await hashPassword(tempPw);
+	await withDbTransaction(async (tx) => {
+		await tx
+			.update(staffTable)
+			.set({ passwordHash, mustChangePassword: true })
+			.where(eq(staffTable.id, target.id));
+		await tx.delete(sessions).where(eq(sessions.staffId, target.id));
+		await insertAuditLog(
+			'RESET_STAFF_PASSWORD',
+			actor.email,
+			{
+				targetEmail: target.email,
+				targetStaffId: Number(target.id),
+				customPasswordProvided: customProvided
+			},
+			tx
+		);
+	});
+
+	return {
+		success: true,
+		data: { email: target.email, temporaryPassword: tempPw },
+		message: `Temporary password generated for ${target.email}. Active sessions have been revoked.`
+	};
 }
 
 export async function reconcileStaffBalances(

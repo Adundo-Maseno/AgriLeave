@@ -12,6 +12,7 @@
 	let year = $state(todayYear);
 	let month = $state(todayMonth);
 	let department = $state('all');
+	let staffSearch = $state('');
 	let loading = $state(true);
 	let loadError = $state('');
 	let data = $state<TeamAvailabilityPayload | null>(null);
@@ -98,6 +99,67 @@
 		}
 		return map;
 	});
+
+	const filteredMatrix = $derived.by(() => {
+		const rows = data?.matrix ?? [];
+		const q = staffSearch.trim().toLowerCase();
+		if (!q) return rows;
+		return rows.filter(
+			(row) =>
+				row.name.toLowerCase().includes(q) ||
+				row.department.toLowerCase().includes(q)
+		);
+	});
+
+	function csvCell(value: unknown): string {
+		const raw = String(value ?? '');
+		const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+		return `"${safe.replace(/"/g, '""')}"`;
+	}
+
+	function exportWallchartCsv() {
+		if (!data || filteredMatrix.length === 0) return;
+		const daysCount = data.daysInMonth;
+		const headers = ['Staff Name', 'Department'];
+		for (let d = 1; d <= daysCount; d++) {
+			headers.push(String(d));
+		}
+
+		const lines: string[] = [headers.map(csvCell).join(',')];
+		for (const row of filteredMatrix) {
+			const dayMap = new Map(row.days.map((c) => [c.day, c]));
+			const cols: unknown[] = [row.name, row.department];
+			for (let d = 1; d <= daysCount; d++) {
+				const cell = dayMap.get(d);
+				if (!cell) {
+					cols.push('');
+				} else if (cell.status === 'leave') {
+					cols.push(cell.code || 'Leave');
+				} else if (cell.status === 'pending') {
+					cols.push(cell.code ? `${cell.code} (Pending)` : 'Pending');
+				} else if (cell.status === 'handover') {
+					cols.push('Handover');
+				} else if (cell.status === 'holiday') {
+					cols.push(cell.detail ? `Holiday: ${cell.detail}` : 'Holiday');
+				} else if (cell.status === 'weekend') {
+					cols.push('Weekend');
+				} else {
+					cols.push('Working');
+				}
+			}
+			lines.push(cols.map(csvCell).join(','));
+		}
+
+		const blob = new Blob([`\uFEFF${lines.join('\r\n')}`], { type: 'text/csv;charset=utf-8;' });
+		const url = URL.createObjectURL(blob);
+		const a = document.createElement('a');
+		a.href = url;
+		a.download = `agrileave-wallchart-${year}-${month}.csv`;
+		document.body.appendChild(a);
+		a.click();
+		a.remove();
+		URL.revokeObjectURL(url);
+	}
 
 	let reqSeq = 0;
 
@@ -190,6 +252,18 @@
 		</div>
 
 		<div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full lg:w-auto">
+			<div class="relative w-full sm:w-44">
+				<i class="fa-solid fa-magnifying-glass text-emerald-200/75 text-[11px] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
+				<label for="wallchart-search-{scope}" class="sr-only">Filter staff by name or department</label>
+				<input
+					id="wallchart-search-{scope}"
+					type="search"
+					bind:value={staffSearch}
+					placeholder="Filter staff..."
+					class="w-full min-h-[44px] pl-8 pr-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white placeholder:text-emerald-100/70 text-base sm:text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 transition-[background-color,border-color] duration-150 ease-out"
+				/>
+			</div>
+
 			<label for="wallchart-dept-{scope}" class="sr-only">Filter by department</label>
 			<select
 				id="wallchart-dept-{scope}"
@@ -236,6 +310,18 @@
 
 				<button
 					type="button"
+					onclick={exportWallchartCsv}
+					disabled={!data || filteredMatrix.length === 0}
+					aria-label="Export wallchart as CSV"
+					title="Export CSV"
+					class="min-h-[44px] px-3 py-2 rounded-xl bg-[#1073af] hover:bg-[#0d5f92] disabled:opacity-45 border border-white/15 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 shrink-0"
+				>
+					<i class="fa-solid fa-file-csv text-xs" aria-hidden="true"></i>
+					<span class="hidden sm:inline">Export CSV</span>
+				</button>
+
+				<button
+					type="button"
 					onclick={loadWallchart}
 					disabled={loading}
 					aria-label="Refresh wallchart"
@@ -268,6 +354,17 @@
 		<div class="p-10 text-center text-xs text-slate-600">
 			No active team members found for this scope/department.
 		</div>
+	{:else if filteredMatrix.length === 0}
+		<div class="p-10 text-center text-xs text-slate-600 space-y-2.5">
+			<p class="font-semibold text-slate-800">No staff members match "{staffSearch.trim()}"</p>
+			<button
+				type="button"
+				onclick={() => (staffSearch = '')}
+				class="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200/80 text-slate-800 text-xs font-semibold cursor-pointer transition-[background-color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
+			>
+				Clear Filter
+			</button>
+		</div>
 	{:else}
 		<div class="overflow-x-auto max-h-[65dvh] sm:max-h-[520px] overflow-y-auto overscroll-x-contain relative">
 			<table class="w-full border-collapse text-[11px]">
@@ -296,7 +393,7 @@
 				</thead>
 
 				<tbody class="divide-y divide-slate-100">
-					{#each data.matrix as row (row.email)}
+					{#each filteredMatrix as row (row.email)}
 						<tr class="hover:bg-slate-50/70 transition-colors">
 							<th
 								scope="row"
@@ -479,7 +576,11 @@
 				</span>
 			</div>
 			<span class="font-medium text-slate-600 tabular-nums">
-				Showing {data.totalStaff} team {data.totalStaff === 1 ? 'member' : 'members'} &bull; Monthly coverage matrix
+				{#if staffSearch.trim()}
+					Showing {filteredMatrix.length} of {data.totalStaff} team {data.totalStaff === 1 ? 'member' : 'members'} &bull; Monthly coverage matrix
+				{:else}
+					Showing {data.totalStaff} team {data.totalStaff === 1 ? 'member' : 'members'} &bull; Monthly coverage matrix
+				{/if}
 			</span>
 		</footer>
 	{/if}

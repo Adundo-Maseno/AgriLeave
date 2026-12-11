@@ -547,10 +547,13 @@ const {
 	getDashboardData,
 	getGazettedHolidays,
 	getAllApplications,
-	resolveEscalationSupervisor
+	resolveEscalationSupervisor,
+	resetStaffPassword
 } = await import('../src/lib/server/leave-engine.ts');
 
-const { normalizeRole, hashPassword, verifyPassword } = await import('../src/lib/server/auth.ts');
+const { normalizeRole, hashPassword, verifyPassword, changeUserPassword } = await import(
+	'../src/lib/server/auth.ts'
+);
 const { askLeaveAssistant, resetGeminiModelCacheForTest, WORKING_MODEL_TTL_MS } = await import(
 	'../src/lib/server/ai-assistant.ts'
 );
@@ -2411,5 +2414,123 @@ describe('Leave Engine: 4-tier waterfall, approvals, amend, cancel, accrual, rol
 			!capturedSystemPrompt.includes('PRIVATE_MEDICAL_DIAGNOSIS_SECRET'),
 			'Team/HR pending queue context must omit private reason prose'
 		);
+	});
+
+	test('resetStaffPassword updates passwordHash, enforces mustChangePassword, revokes active sessions, and logs RESET_STAFF_PASSWORD without plaintext password', async () => {
+		const hr = seedStaff({
+			id: 290,
+			email: 'hr-reset@agri-experience.com',
+			name: 'HR Officer',
+			role: 'hr',
+			department: 'HR'
+		});
+		const target = seedStaff({
+			id: 291,
+			email: 'staff-reset@agri-experience.com',
+			name: 'Target Staff',
+			role: 'staff',
+			department: 'Operations',
+			passwordHash: await hashPassword('OldPassword123!'),
+			mustChangePassword: false
+		});
+		const bystander = seedStaff({
+			id: 292,
+			email: 'other-staff@agri-experience.com',
+			name: 'Other Staff',
+			role: 'staff',
+			department: 'Operations'
+		});
+
+		const futureExpiry = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+		store.sessions.push(
+			{ id: nextId++, sessionToken: 'tok-target-1', staffId: target.id, expiresAt: futureExpiry },
+			{ id: nextId++, sessionToken: 'tok-target-2', staffId: target.id, expiresAt: futureExpiry },
+			{ id: nextId++, sessionToken: 'tok-other-1', staffId: bystander.id, expiresAt: futureExpiry }
+		);
+
+		const res = await resetStaffPassword(toSessionUser(hr), 'STAFF-RESET@agri-experience.com');
+		assert.equal(res.success, true);
+		assert.equal(res.data.email, target.email);
+		assert.equal(typeof res.data.temporaryPassword, 'string');
+		assert.ok(res.data.temporaryPassword.length >= 12);
+
+		const updated = store.staff.find((s) => s.id === target.id);
+		assert.equal(updated.mustChangePassword, true);
+		assert.equal(await verifyPassword(res.data.temporaryPassword, updated.passwordHash), true);
+		assert.equal(await verifyPassword('OldPassword123!', updated.passwordHash), false);
+
+		// Target's active sessions must be revoked while bystander's session remains intact
+		assert.equal(store.sessions.filter((s) => s.staffId === target.id).length, 0);
+		assert.equal(store.sessions.filter((s) => s.staffId === bystander.id).length, 1);
+
+		// Audit log must record RESET_STAFF_PASSWORD without ever storing the plaintext temporary password
+		const resetLog = store.auditLogs.find((l) => l.action === 'RESET_STAFF_PASSWORD');
+		assert.ok(resetLog, 'Expected RESET_STAFF_PASSWORD audit log');
+		assert.equal(resetLog.performedBy, hr.email);
+		assert.equal(resetLog.detailsJson.targetEmail, target.email);
+		assert.ok(
+			!JSON.stringify(resetLog).includes(res.data.temporaryPassword),
+			'Audit log must never contain plaintext temporary password'
+		);
+
+		// Also verify changeUserPassword writes CHANGE_PASSWORD audit log without plaintext password
+		const chgRes = await changeUserPassword(target.id, res.data.temporaryPassword, 'BrandNewSecret!2026');
+		assert.equal(chgRes.success, true);
+		const chgLog = store.auditLogs.find((l) => l.action === 'CHANGE_PASSWORD');
+		assert.ok(chgLog, 'Expected CHANGE_PASSWORD audit log');
+		assert.equal(chgLog.performedBy, target.email);
+		assert.ok(!JSON.stringify(chgLog).includes('BrandNewSecret!2026'));
+		assert.ok(!JSON.stringify(chgLog).includes(res.data.temporaryPassword));
+	});
+
+	test('resetStaffPassword blocks HR from resetting an Admin account password while allowing Admin to reset Admin', async () => {
+		const hr = seedStaff({
+			id: 295,
+			email: 'hr-guard@agri-experience.com',
+			name: 'HR Guard',
+			role: 'hr',
+			department: 'HR'
+		});
+		const admin1 = seedStaff({
+			id: 296,
+			email: 'admin1@agri-experience.com',
+			name: 'Admin One',
+			role: 'admin',
+			department: 'Administration',
+			passwordHash: 'original-admin-hash',
+			mustChangePassword: false
+		});
+		const admin2 = seedStaff({
+			id: 297,
+			email: 'admin2@agri-experience.com',
+			name: 'Admin Two',
+			role: 'admin',
+			department: 'Administration'
+		});
+
+		const futureExpiry = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+		store.sessions.push({
+			id: nextId++,
+			sessionToken: 'tok-admin1',
+			staffId: admin1.id,
+			expiresAt: futureExpiry
+		});
+
+		const blocked = await resetStaffPassword(toSessionUser(hr), admin1.email, 'NewAdminPass123!');
+		assert.equal(blocked.success, false);
+		assert.match(blocked.error, /Only System Administrators can reset another Administrator's password/i);
+		assert.equal(store.staff.find((s) => s.id === admin1.id).passwordHash, 'original-admin-hash');
+		assert.equal(store.sessions.filter((s) => s.staffId === admin1.id).length, 1);
+
+		// Short custom password is rejected even for Admin
+		const tooShort = await resetStaffPassword(toSessionUser(admin2), admin1.email, 'short');
+		assert.equal(tooShort.success, false);
+		assert.match(tooShort.error, /at least 8 characters/i);
+
+		// Admin resetting another Admin succeeds
+		const allowed = await resetStaffPassword(toSessionUser(admin2), admin1.email, 'ValidAdminReset#2026');
+		assert.equal(allowed.success, true);
+		assert.equal(allowed.data.temporaryPassword, 'ValidAdminReset#2026');
+		assert.equal(store.sessions.filter((s) => s.staffId === admin1.id).length, 0);
 	});
 });

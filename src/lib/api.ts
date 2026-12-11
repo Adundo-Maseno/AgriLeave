@@ -526,6 +526,14 @@ export const api = {
 		apiFetch<{ ok?: boolean }>(`/api/staff/${encodeURIComponent(email)}`, {
 			method: 'DELETE'
 		}),
+	resetStaffPassword: (email: string, temporaryPassword?: string) =>
+		apiFetch<{ email: string; temporaryPassword: string; message?: string }>(
+			`/api/staff/${encodeURIComponent(email)}/reset-password`,
+			{
+				method: 'POST',
+				body: JSON.stringify(temporaryPassword ? { temporaryPassword } : {})
+			}
+		),
 	reconcileStaffBalances: (targetEmail?: string) =>
 		apiFetch<{ processedCount: number; updatedCount: number }>('/api/staff/reconcile', {
 			method: 'POST',

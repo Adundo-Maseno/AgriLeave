@@ -101,6 +101,16 @@
 
 	onMount(loadApplications);
 
+	$effect(() => {
+		const targetId = appState.selectedApplicationId;
+		if (!targetId || loading) return;
+		const match = applications.find((a) => a.id === targetId);
+		if (match) {
+			selectedApp = match;
+		}
+		appState.selectedApplicationId = null;
+	});
+
 	function openAmend(app: LeaveApplication) {
 		amendApp = app;
 		amendStart = app.startDate.slice(0, 10);

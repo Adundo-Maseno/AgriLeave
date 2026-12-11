@@ -1,6 +1,7 @@
 import { building } from '$app/environment';
 import { eq } from 'drizzle-orm';
 import { db } from './db';
+import { pruneExpiredSessions } from './auth';
 import { annualResetLogs, systemConfig } from './schema';
 import {
 	formatLocalDate,
@@ -21,6 +22,7 @@ export interface DailyAutomationResult {
 	yearEndRollover: { ran: boolean; message?: string; processedCount?: number };
 	monthlyAccrual: { ran: boolean; message?: string; processedCount?: number };
 	dailyHeartbeat: { ran: boolean; message?: string; expiredBfwUpdated?: number; awayTodayCount?: number };
+	prunedSessions?: number;
 }
 
 let activeRunPromise: Promise<DailyAutomationResult> | null = null;
@@ -112,6 +114,13 @@ export async function runDailyAutomation(options?: {
 				.onDuplicateKeyUpdate({
 					set: { configValue: todayStr, updatedBy: actorEmail }
 				});
+		}
+
+		// 4. Prune expired sessions (best-effort; never breaks daily leave automation)
+		try {
+			result.prunedSessions = await pruneExpiredSessions();
+		} catch (err) {
+			console.error('[scheduler] pruneExpiredSessions failed:', err);
 		}
 
 		return result;

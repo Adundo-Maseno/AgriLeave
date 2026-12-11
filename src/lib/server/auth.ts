@@ -3,12 +3,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import bcrypt from 'bcryptjs';
 import type { Cookies } from '@sveltejs/kit';
-import { and, eq, gt, sql } from 'drizzle-orm';
+import { and, eq, gt, lte, sql } from 'drizzle-orm';
 import { db, pool } from '$lib/server/db';
-import { sessions, staff } from '$lib/server/schema';
+import { auditLogs, sessions, staff } from '$lib/server/schema';
 
 export const SESSION_COOKIE_NAME = 'agrileave_session';
 const SESSION_TTL_DAYS = 7;
+// Valid cost-10 bcrypt hash used to equalize timing when a login email is unknown/inactive
+const DUMMY_PASSWORD_HASH = '$2a$10$D8ithyhPU6m/AcoPqqTYcOYF/dI6E9.epMlg60Jm4GPual8Z.NQUa';
 
 export type UserRole = 'admin' | 'hr' | 'supervisor' | 'staff';
 
@@ -120,6 +122,12 @@ export async function deleteSession(cookies: Cookies): Promise<void> {
 	clearSessionCookie(cookies);
 }
 
+export async function pruneExpiredSessions(): Promise<number> {
+	const res = await db.delete(sessions).where(lte(sessions.expiresAt, new Date()));
+	const header = Array.isArray(res) ? res[0] : res;
+	return Number((header as { affectedRows?: number } | undefined)?.affectedRows ?? 0);
+}
+
 export function normalizeRole(role?: string | null): UserRole {
 	const r = (role || 'staff').toLowerCase().trim();
 	if (r === 'admin' || r.includes('admin')) return 'admin';
@@ -168,11 +176,9 @@ export async function authenticateUser(
 		.limit(1);
 
 	const row = rows[0];
-	if (!row || !row.active) {
-		return { success: false, error: 'Invalid email or password' };
-	}
-
-	if (!row.passwordHash) {
+	if (!row || !row.active || !row.passwordHash) {
+		// Perform a dummy bcrypt comparison to prevent email-enumeration timing attacks
+		await verifyPassword(password, DUMMY_PASSWORD_HASH);
 		return { success: false, error: 'Invalid email or password' };
 	}
 
@@ -214,6 +220,7 @@ export async function changeUserPassword(
 	const rows = await db
 		.select({
 			id: staff.id,
+			email: staff.email,
 			passwordHash: staff.passwordHash,
 			mustChangePassword: staff.mustChangePassword
 		})
@@ -239,6 +246,15 @@ export async function changeUserPassword(
 		.set({ passwordHash: newHash, mustChangePassword: false })
 		.where(eq(staff.id, staffId));
 	await db.delete(sessions).where(eq(sessions.staffId, staffId));
+	await db.insert(auditLogs).values({
+		action: 'CHANGE_PASSWORD',
+		performedBy: row.email,
+		detailsJson: {
+			staffId: Number(row.id),
+			email: row.email,
+			wasForcedChange: Boolean(row.mustChangePassword)
+		}
+	});
 
 	return { success: true };
 }

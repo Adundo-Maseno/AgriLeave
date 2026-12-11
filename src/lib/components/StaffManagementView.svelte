@@ -39,6 +39,12 @@
 	let awarding = $state(false);
 	let deactivateTarget = $state<{ email: string; name: string } | null>(null);
 
+	let resetPwTarget = $state<StaffMember | null>(null);
+	let resetCustomPassword = $state('');
+	let resettingPw = $state(false);
+	let issuedTempPassword = $state<string | null>(null);
+	let copiedTempPw = $state(false);
+
 	const modalDepartmentOptions = $derived.by(() => {
 		const opts: string[] = [...DEPARTMENTS];
 		if (editingOriginalDepartment && !opts.includes(editingOriginalDepartment)) {
@@ -190,12 +196,64 @@
 		}
 	}
 
+	function openResetPw(s: StaffMember) {
+		resetPwTarget = s;
+		resetCustomPassword = '';
+		issuedTempPassword = null;
+		copiedTempPw = false;
+	}
+
+	function closeResetPw() {
+		if (resettingPw) return;
+		resetPwTarget = null;
+		resetCustomPassword = '';
+		issuedTempPassword = null;
+		copiedTempPw = false;
+	}
+
+	async function submitResetPassword(e: SubmitEvent) {
+		e.preventDefault();
+		if (!resetPwTarget || resettingPw) return;
+		const custom = resetCustomPassword.trim().length > 0 ? resetCustomPassword : undefined;
+		if (custom !== undefined && custom.length < 8) {
+			notifyError('Custom temporary password must be at least 8 characters.');
+			return;
+		}
+		resettingPw = true;
+		try {
+			const res = await api.resetStaffPassword(resetPwTarget.email, custom);
+			issuedTempPassword = res.temporaryPassword;
+			copiedTempPw = false;
+			notifySuccess(res.message || `Temporary password issued for ${resetPwTarget.name}.`);
+		} catch (err) {
+			notifyError(err instanceof ApiError ? err.message : 'Failed to reset password.');
+		} finally {
+			resettingPw = false;
+		}
+	}
+
+	async function copyIssuedPassword() {
+		if (!issuedTempPassword) return;
+		try {
+			await navigator.clipboard.writeText(issuedTempPassword);
+			copiedTempPw = true;
+			notifySuccess('Temporary password copied to clipboard.');
+			setTimeout(() => {
+				copiedTempPw = false;
+			}, 2500);
+		} catch {
+			notifyError('Unable to copy password. Please select and copy it manually.');
+		}
+	}
+
 	function handleWindowKeydown(e: KeyboardEvent) {
 		if (e.key !== 'Escape') return;
 		if (showStaffModal && !savingStaff) {
 			showStaffModal = false;
 		} else if (awardTarget && !awarding) {
 			awardTarget = null;
+		} else if (resetPwTarget && !resettingPw) {
+			closeResetPw();
 		}
 	}
 
@@ -399,6 +457,15 @@
 							>
 								Edit
 							</button>
+							<button
+								type="button"
+								onclick={() => openResetPw(s)}
+								aria-label="Reset password for {s.name}"
+								class="flex-1 justify-center inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-[#0a4c75] border border-sky-200/80 font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1073af]"
+							>
+								<i class="fa-solid fa-key text-[10px]" aria-hidden="true"></i>
+								<span>Reset PW</span>
+							</button>
 							{#if s.active}
 								<button
 									type="button"
@@ -487,6 +554,15 @@
 											class="min-h-[44px] px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 border border-slate-200/80 text-slate-800 font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
 										>
 											Edit
+										</button>
+										<button
+											type="button"
+											onclick={() => openResetPw(s)}
+											aria-label="Reset password for {s.name}"
+											class="min-h-[44px] px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-[#0a4c75] border border-sky-200/80 font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1073af]"
+										>
+											<i class="fa-solid fa-key text-[10px]" aria-hidden="true"></i>
+											<span>Reset PW</span>
 										</button>
 										{#if s.active}
 											<button
@@ -667,21 +743,6 @@
 	</div>
 {/if}
 
-<ConfirmDialog
-	open={Boolean(deactivateTarget)}
-	title="Deactivate Staff Member"
-	message={deactivateTarget
-		? `Deactivate ${deactivateTarget.name} (${deactivateTarget.email})? They will no longer be able to sign in or submit leave requests.`
-		: ''}
-	confirmLabel="Deactivate"
-	tone="danger"
-	busy={Boolean(togglingEmail)}
-	onConfirm={confirmDeactivate}
-	onCancel={() => {
-		if (!togglingEmail) deactivateTarget = null;
-	}}
-/>
-
 <!-- Award / Adjust TOIL Modal -->
 {#if compensationEnabled && awardTarget}
 	<div
@@ -760,6 +821,135 @@
 					</button>
 				</div>
 			</form>
+		</div>
+	</div>
+{/if}
+
+<!-- Reset Temporary Password Modal -->
+{#if resetPwTarget}
+	<div
+		role="dialog"
+		aria-modal="true"
+		aria-labelledby="reset-pw-modal-title"
+		tabindex="-1"
+		onclick={(e) => { if (e.target === e.currentTarget) closeResetPw(); }}
+		onkeydown={(e) => { if (e.key === 'Escape') closeResetPw(); }}
+		class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs p-0 sm:p-4 animate-fade-in"
+	>
+		<div class="relative glass-modal rounded-t-2xl sm:rounded-2xl max-w-md w-full max-h-[92dvh] sm:max-h-[90vh] pb-[env(safe-area-inset-bottom)] overflow-y-auto animate-modal-pop">
+			<div class="brand-accent-bar absolute inset-x-0 top-0 h-[2px] z-20" aria-hidden="true"></div>
+			<div class="sticky top-0 z-10 bg-white/95 backdrop-blur-md shade-card-blue px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200/70 flex items-center justify-between gap-2">
+				<div class="flex items-center gap-2.5 min-w-0">
+					<span class="text-[#1073af] shrink-0" aria-hidden="true">
+						<i class="fa-solid fa-key text-base"></i>
+					</span>
+					<h3 id="reset-pw-modal-title" class="text-base font-bold text-[#0b1f1c] text-balance truncate">
+						Reset Temporary Password
+					</h3>
+				</div>
+				<button
+					type="button"
+					onclick={closeResetPw}
+					disabled={resettingPw}
+					class="min-w-[44px] min-h-[44px] -mr-2 rounded-xl flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 disabled:opacity-50 cursor-pointer transition-[background-color,color,opacity] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
+					aria-label="Close reset password modal"
+				>
+					<i class="fa-solid fa-xmark" aria-hidden="true"></i>
+				</button>
+			</div>
+
+			{#if issuedTempPassword}
+				<div class="p-4 sm:p-6 space-y-4 text-sm">
+					<div class="p-3.5 rounded-xl bg-emerald-50/80 border border-emerald-200/80 text-emerald-900 text-xs flex items-start gap-2.5">
+						<i class="fa-solid fa-circle-check text-emerald-700 mt-0.5 shrink-0" aria-hidden="true"></i>
+						<div class="space-y-0.5">
+							<p class="font-bold">Temporary password issued for {resetPwTarget.name}</p>
+							<p class="text-emerald-800 break-all">{resetPwTarget.email}</p>
+						</div>
+					</div>
+
+					<div class="space-y-1.5">
+						<span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+							One-Time Temporary Password
+						</span>
+						<div class="flex items-center gap-2 p-3 rounded-xl bg-sky-50/90 border border-sky-200/90">
+							<code class="flex-1 font-mono text-base font-bold tracking-wide text-[#0b1f1c] select-all break-all">
+								{issuedTempPassword}
+							</code>
+							<button
+								type="button"
+								onclick={copyIssuedPassword}
+								class="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#1073af] hover:bg-[#0d5f92] text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1073af]"
+							>
+								<i class="fa-solid {copiedTempPw ? 'fa-check' : 'fa-copy'}" aria-hidden="true"></i>
+								<span>{copiedTempPw ? 'Copied' : 'Copy Password'}</span>
+							</button>
+						</div>
+					</div>
+
+					<div class="p-3 rounded-xl bg-amber-50/80 border border-amber-200/80 text-amber-900 text-xs leading-relaxed">
+						<i class="fa-solid fa-shield-halved mr-1.5 text-amber-700" aria-hidden="true"></i>
+						Share this password securely with the staff member. It is only displayed once, all active sessions have been revoked, and they will be forced to change it on their next login.
+					</div>
+
+					<div class="flex justify-end pt-3 border-t border-slate-200/70">
+						<button
+							type="button"
+							onclick={closeResetPw}
+							class="w-full sm:w-auto min-h-[44px] px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+						>
+							Done
+						</button>
+					</div>
+				</div>
+			{:else}
+				<form onsubmit={submitResetPassword} class="p-4 sm:p-6 space-y-4 text-sm">
+					<div class="p-3.5 rounded-xl bg-slate-50/90 border border-slate-200/80 text-xs space-y-1">
+						<p class="font-bold text-slate-900">{resetPwTarget.name}</p>
+						<p class="text-slate-600 break-all">{resetPwTarget.email}</p>
+						<p class="text-slate-600 pt-1">
+							Issuing a temporary password revokes all active sessions and requires the user to set a new password upon next sign-in.
+						</p>
+					</div>
+
+					<div>
+						<label for="reset-custom-pw" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+							Custom Temporary Password (optional)
+						</label>
+						<input
+							id="reset-custom-pw"
+							type="password"
+							bind:value={resetCustomPassword}
+							minlength="8"
+							autocomplete="new-password"
+							placeholder="Leave blank to auto-generate a secure password"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1073af]/35 focus:border-[#1073af] transition-[border-color,box-shadow] duration-150 ease-out"
+						/>
+						<p class="text-[11px] text-slate-600 mt-1.5">
+							Minimum 8 characters if specified, or leave empty to generate a strong one-time password automatically.
+						</p>
+					</div>
+
+					<div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-3 border-t border-slate-200/70">
+						<button
+							type="button"
+							onclick={closeResetPw}
+							disabled={resettingPw}
+							class="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-xl border border-slate-200/90 bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-700 text-xs font-semibold cursor-pointer transition-[background-color,opacity] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
+						>
+							Cancel
+						</button>
+						<button
+							type="submit"
+							disabled={resettingPw}
+							class="w-full sm:w-auto min-h-[44px] px-5 py-2 rounded-xl bg-[#1073af] hover:bg-[#0d5f92] disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1073af]"
+						>
+							<i class="fa-solid {resettingPw ? 'fa-circle-notch fa-spin' : 'fa-key'}" aria-hidden="true"></i>
+							<span>{resettingPw ? 'Resetting...' : 'Reset Password'}</span>
+						</button>
+					</div>
+				</form>
+			{/if}
 		</div>
 	</div>
 {/if}

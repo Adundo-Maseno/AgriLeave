@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { api, ApiError } from '$lib/api';
-	import { appState, setActiveView, type ViewId } from '$lib/nav.svelte';
+	import { appState, getInitialViewFromUrl, navigateToApplyLeave, setActiveView, type ViewId } from '$lib/nav.svelte';
 	import { getInitials } from '$lib/format';
 	import { toastState, dismissToast, notifySuccess } from '$lib/toast.svelte';
 	import AiAssistantWidget from '$lib/components/AiAssistantWidget.svelte';
@@ -134,6 +134,138 @@
 	let initializing = false;
 	let initError = $state('');
 
+	let showCommandPalette = $state(false);
+	let paletteQuery = $state('');
+	let paletteIndex = $state(0);
+	let paletteInputEl = $state<HTMLInputElement | null>(null);
+
+	type PaletteEntry = {
+		id: string;
+		label: string;
+		section: string;
+		icon: string;
+		badge?: number;
+		keywords?: string;
+		danger?: boolean;
+		run: () => void;
+	};
+
+	const paletteEntries = $derived.by((): PaletteEntry[] => {
+		const navEntries: PaletteEntry[] = navItems.map((item) => ({
+			id: `nav-${item.id}`,
+			label: item.label,
+			section: item.section,
+			icon: item.icon,
+			badge: item.badge,
+			keywords: `${item.shortLabel} ${item.id}`,
+			run: () => setActiveView(item.id)
+		}));
+
+		const quickActions: PaletteEntry[] = [
+			{
+				id: 'action-apply-leave',
+				label: 'Apply for Leave',
+				section: 'Quick Actions',
+				icon: 'fa-calendar-plus',
+				keywords: 'new request vacation sick toil annual',
+				run: () => navigateToApplyLeave(null)
+			},
+			{
+				id: 'action-account-password',
+				label: 'Account & Password',
+				section: 'Quick Actions',
+				icon: 'fa-user-shield',
+				keywords: 'profile security change password settings',
+				run: () => openAccountModal()
+			},
+			{
+				id: 'action-sign-out',
+				label: 'Sign Out',
+				section: 'Quick Actions',
+				icon: 'fa-right-from-bracket',
+				keywords: 'logout exit session',
+				danger: true,
+				run: () => {
+					void handleLogout();
+				}
+			}
+		];
+
+		return [...navEntries, ...quickActions];
+	});
+
+	const filteredPaletteEntries = $derived.by(() => {
+		const q = paletteQuery.trim().toLowerCase();
+		if (!q) return paletteEntries;
+		return paletteEntries.filter((entry) => {
+			const hay = `${entry.label} ${entry.section} ${entry.keywords ?? ''}`.toLowerCase();
+			return hay.includes(q);
+		});
+	});
+
+	$effect(() => {
+		const len = filteredPaletteEntries.length;
+		if (len === 0 || paletteIndex >= len) {
+			paletteIndex = 0;
+		}
+	});
+
+	function resolveAuthorizedView(candidate: ViewId | null): ViewId {
+		if (candidate && navItems.some((item) => item.id === candidate)) {
+			return candidate;
+		}
+		return 'dashboard';
+	}
+
+	function openCommandPalette() {
+		if (isLoginPage || !user) return;
+		appState.sidebarOpen = false;
+		paletteQuery = '';
+		paletteIndex = 0;
+		showCommandPalette = true;
+		queueMicrotask(() => {
+			paletteInputEl?.focus();
+		});
+	}
+
+	function closeCommandPalette() {
+		showCommandPalette = false;
+		paletteQuery = '';
+		paletteIndex = 0;
+	}
+
+	function executePaletteEntry(entry: PaletteEntry) {
+		closeCommandPalette();
+		entry.run();
+	}
+
+	function handlePaletteKeydown(e: KeyboardEvent) {
+		if (e.key === 'Escape') {
+			e.preventDefault();
+			closeCommandPalette();
+			return;
+		}
+		const total = filteredPaletteEntries.length;
+		if (total === 0) return;
+		if (e.key === 'ArrowDown') {
+			e.preventDefault();
+			paletteIndex = (paletteIndex + 1) % total;
+		} else if (e.key === 'ArrowUp') {
+			e.preventDefault();
+			paletteIndex = (paletteIndex - 1 + total) % total;
+		} else if (e.key === 'Enter') {
+			e.preventDefault();
+			const selected = filteredPaletteEntries[paletteIndex] ?? filteredPaletteEntries[0];
+			if (selected) executePaletteEntry(selected);
+		}
+	}
+
+	function handlePopState() {
+		if (isLoginPage || !appState.bootstrap) return;
+		const target = resolveAuthorizedView(getInitialViewFromUrl());
+		setActiveView(target, { syncUrl: false });
+	}
+
 	let accountModalOpen = $state(false);
 	let currentPassword = $state('');
 	let newPassword = $state('');
@@ -208,6 +340,9 @@
 			appState.bootstrap = await api.getBootstrap();
 			if (appState.bootstrap.user?.mustChangePassword) {
 				await goto('/login?forcePasswordChange=1');
+			} else {
+				const initialView = resolveAuthorizedView(getInitialViewFromUrl());
+				setActiveView(initialView, { replace: true });
 			}
 		} catch (err) {
 			if (err instanceof ApiError && err.status === 401) {
@@ -240,15 +375,31 @@
 		}
 		appState.bootstrap = null;
 		appState.activeView = 'dashboard';
+		appState.selectedApplicationId = null;
+		showCommandPalette = false;
 		notifySuccess('Signed out.');
 		await goto('/login');
 	}
 </script>
 
 <svelte:window
+	onpopstate={handlePopState}
 	onkeydown={(e) => {
+		if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+			if (!isLoginPage && user) {
+				e.preventDefault();
+				if (showCommandPalette) {
+					closeCommandPalette();
+				} else {
+					openCommandPalette();
+				}
+			}
+			return;
+		}
 		if (e.key !== 'Escape') return;
-		if (accountModalOpen) {
+		if (showCommandPalette) {
+			closeCommandPalette();
+		} else if (accountModalOpen) {
 			closeAccountModal();
 		} else if (appState.sidebarOpen) {
 			appState.sidebarOpen = false;
@@ -471,7 +622,21 @@
 				</div>
 
 				{#if user}
-					<div class="flex items-center gap-3 shrink-0">
+					<div class="flex items-center gap-2 sm:gap-3 shrink-0">
+						<button
+							type="button"
+							onclick={openCommandPalette}
+							aria-label="Open command palette (Ctrl+K)"
+							aria-keyshortcuts="Control+K Meta+K"
+							class="min-h-[44px] min-w-[44px] sm:min-w-0 px-2.5 sm:px-3 py-1.5 rounded-full glass-pill hover:bg-white/95 hover:border-[#4ca850]/50 active:scale-[0.98] text-xs font-medium text-slate-700 hover:text-[#0b1f1c] inline-flex items-center justify-center gap-2 transition-[background-color,border-color,color,transform,box-shadow] duration-150 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2b6b2f] focus-visible:ring-offset-2"
+						>
+							<i class="fa-solid fa-magnifying-glass text-[11px] text-[#2b6b2f]" aria-hidden="true"></i>
+							<span class="hidden sm:inline whitespace-nowrap">Search / Jump</span>
+							<kbd class="hidden md:inline-flex items-center px-1.5 py-0.5 rounded-md bg-slate-100/90 border border-slate-200/90 text-[10px] font-semibold text-slate-600 font-mono leading-none">
+								Ctrl K
+							</kbd>
+						</button>
+
 						<div class="hidden md:flex flex-col items-end leading-tight">
 							<span class="text-xs font-semibold text-[#0b1f1c]">{user.name}</span>
 							<span class="text-[11px] text-slate-600">{user.email}</span>
@@ -596,6 +761,142 @@
 	{#if user && config.feature_ai_assistant !== 'false'}
 		<div class="print:hidden">
 			<AiAssistantWidget />
+		</div>
+	{/if}
+
+	<!-- Global Command Palette Modal -->
+	{#if showCommandPalette && user}
+		<div
+			class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs p-0 sm:p-4 animate-fade-in print:hidden"
+			role="dialog"
+			aria-modal="true"
+			aria-label="Command palette"
+			tabindex="-1"
+			onclick={(e) => {
+				if (e.target === e.currentTarget) closeCommandPalette();
+			}}
+			onkeydown={handlePaletteKeydown}
+		>
+			<div class="glass-modal rounded-t-2xl sm:rounded-2xl max-w-lg w-full max-h-[85dvh] sm:max-h-[78vh] overflow-hidden flex flex-col animate-modal-pop">
+				<div class="h-[2px] w-full brand-accent-bar shrink-0" aria-hidden="true"></div>
+
+				<div class="px-4 py-3 border-b border-slate-200/80 bg-white/85 flex items-center gap-2.5 shrink-0">
+					<i class="fa-solid fa-magnifying-glass text-sm text-[#2b6b2f] shrink-0" aria-hidden="true"></i>
+					<input
+						bind:this={paletteInputEl}
+						type="text"
+						bind:value={paletteQuery}
+						oninput={() => {
+							paletteIndex = 0;
+						}}
+						placeholder="Jump to a section or run an action..."
+						aria-label="Search navigation and quick actions"
+						aria-controls="command-palette-list"
+						autocomplete="off"
+						class="min-h-[40px] flex-1 min-w-0 bg-transparent text-base sm:text-sm text-[#0b1f1c] placeholder:text-slate-500 focus:outline-none"
+					/>
+					{#if paletteQuery}
+						<button
+							type="button"
+							onclick={() => {
+								paletteQuery = '';
+								paletteIndex = 0;
+								paletteInputEl?.focus();
+							}}
+							class="min-w-[36px] min-h-[36px] rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2b6b2f]"
+							aria-label="Clear search"
+						>
+							<i class="fa-solid fa-delete-left text-xs" aria-hidden="true"></i>
+						</button>
+					{/if}
+					<button
+						type="button"
+						onclick={closeCommandPalette}
+						class="min-w-[44px] min-h-[44px] -mr-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2b6b2f]"
+						aria-label="Close command palette"
+					>
+						<i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
+					</button>
+				</div>
+
+				<div
+					id="command-palette-list"
+					role="listbox"
+					aria-label="Available views and actions"
+					class="flex-1 overflow-y-auto p-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-2 space-y-1"
+				>
+					{#if filteredPaletteEntries.length === 0}
+						<div class="py-10 px-4 text-center space-y-1">
+							<p class="text-sm font-semibold text-slate-800">No matching commands</p>
+							<p class="text-xs text-slate-600">Try searching for Dashboard, Apply, Handover, or Password.</p>
+						</div>
+					{:else}
+						{#each filteredPaletteEntries as entry, idx (entry.id)}
+							{@const isSelected = idx === paletteIndex}
+							<button
+								type="button"
+								role="option"
+								aria-selected={isSelected}
+								onmouseenter={() => (paletteIndex = idx)}
+								onclick={() => executePaletteEntry(entry)}
+								class="w-full min-h-[44px] px-3 py-2.5 rounded-xl flex items-center justify-between gap-3 text-left transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2b6b2f] {isSelected
+									? entry.danger
+										? 'bg-rose-50 text-rose-800 border border-rose-200/80'
+										: 'bg-brand-green-50/95 text-[#0b1f1c] border border-[#4ca850]/40'
+									: 'text-[#0b1f1c]/85 border border-transparent hover:bg-slate-100/75'}"
+							>
+								<span class="flex items-center gap-3 min-w-0">
+									<span
+										class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-xs {entry.danger
+											? isSelected
+												? 'bg-rose-100 text-rose-700'
+												: 'bg-rose-50/80 text-rose-600'
+											: isSelected
+												? 'bg-[#2b6b2f] text-white'
+												: 'bg-slate-100 text-[#2b6b2f]'}"
+									>
+										<i class="fa-solid {entry.icon}" aria-hidden="true"></i>
+									</span>
+									<span class="min-w-0">
+										<span class="block text-sm font-semibold truncate">{entry.label}</span>
+										<span class="block text-[11px] text-slate-500 truncate">{entry.section}</span>
+									</span>
+								</span>
+								<span class="flex items-center gap-2 shrink-0">
+									{#if entry.badge && entry.badge > 0}
+										<span class="tabular-nums px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400 text-[#0b1f1c]">
+											{entry.badge}
+										</span>
+									{/if}
+									{#if isSelected}
+										<i class="fa-solid fa-turn-down rotate-90 text-[10px] text-slate-400 hidden sm:inline" aria-hidden="true"></i>
+									{/if}
+								</span>
+							</button>
+						{/each}
+					{/if}
+				</div>
+
+				<footer class="hidden sm:flex items-center justify-between gap-3 px-4 py-2.5 border-t border-slate-200/80 bg-slate-50/85 text-[11px] text-slate-600 shrink-0">
+					<div class="flex items-center gap-3">
+						<span class="inline-flex items-center gap-1">
+							<kbd class="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px] text-slate-700">&uarr;&darr;</kbd>
+							<span>Navigate</span>
+						</span>
+						<span class="inline-flex items-center gap-1">
+							<kbd class="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px] text-slate-700">&crarr;</kbd>
+							<span>Open</span>
+						</span>
+						<span class="inline-flex items-center gap-1">
+							<kbd class="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px] text-slate-700">Esc</kbd>
+							<span>Close</span>
+						</span>
+					</div>
+					<span class="font-medium text-[#2b6b2f] tabular-nums">
+						{filteredPaletteEntries.length} {filteredPaletteEntries.length === 1 ? 'item' : 'items'}
+					</span>
+				</footer>
+			</div>
 		</div>
 	{/if}
 

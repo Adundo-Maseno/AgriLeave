@@ -53,6 +53,39 @@
 	let newConfigKey = $state('');
 	let newConfigValue = $state('');
 	let auditLogs = $state<{ id: number; action: string; performedBy: string | null; details: unknown; createdAt: string }[]>([]);
+	let auditSearch = $state('');
+	let auditActionFilter = $state('ALL');
+	let refreshingAudit = $state(false);
+
+	const auditActionOptions = $derived(
+		Array.from(new Set(auditLogs.map((l) => l.action).filter(Boolean))).sort((a, b) =>
+			a.localeCompare(b)
+		)
+	);
+
+	const filteredAuditLogs = $derived.by(() => {
+		const q = auditSearch.trim().toLowerCase();
+		return auditLogs.filter((log) => {
+			if (auditActionFilter !== 'ALL' && log.action !== auditActionFilter) return false;
+			if (!q) return true;
+			const actionMatch = log.action.toLowerCase().includes(q);
+			const actorMatch = (log.performedBy || 'System').toLowerCase().includes(q);
+			const detailsText = formatAuditDetails(log.details)?.toLowerCase() ?? '';
+			return actionMatch || actorMatch || detailsText.includes(q);
+		});
+	});
+
+	async function refreshAuditLogs() {
+		if (refreshingAudit) return;
+		refreshingAudit = true;
+		try {
+			auditLogs = await api.getAuditLogs(150);
+		} catch (err) {
+			notifyError(err instanceof ApiError ? err.message : 'Failed to refresh audit logs.');
+		} finally {
+			refreshingAudit = false;
+		}
+	}
 
 	const FEATURE_TOGGLES = [
 		{ key: 'feature_ai_assistant', label: 'AI Leave Assistant' },
@@ -1145,11 +1178,48 @@
 		</div>
 	{:else}
 		<section aria-labelledby="audit-logs-heading" class="glass-panel rounded-2xl overflow-hidden">
-			<div class="shade-card-slate px-4 sm:px-6 py-4 border-b border-slate-200/70 flex items-center justify-between gap-2">
-				<h2 id="audit-logs-heading" class="text-sm font-bold text-slate-900 text-balance">Recent Audit Logs</h2>
-				<span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200/80 text-[11px] font-bold text-slate-700 tabular-nums shrink-0">
-					{auditLogs.length}
-				</span>
+			<div class="shade-card-slate px-4 sm:px-6 py-4 border-b border-slate-200/70 space-y-3">
+				<div class="flex items-center justify-between gap-2">
+					<h2 id="audit-logs-heading" class="text-sm font-bold text-slate-900 text-balance">Recent Audit Logs</h2>
+					<span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200/80 text-[11px] font-bold text-slate-700 tabular-nums shrink-0">
+						{filteredAuditLogs.length} / {auditLogs.length}
+					</span>
+				</div>
+				<div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
+					<div class="relative flex-1">
+						<i class="fa-solid fa-magnifying-glass text-slate-500 text-xs absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
+						<label for="audit-search" class="sr-only">Filter audit logs by keyword</label>
+						<input
+							id="audit-search"
+							type="search"
+							bind:value={auditSearch}
+							placeholder="Search action, user, or details..."
+							class="w-full min-h-[44px] pl-8 pr-3 py-2 rounded-xl border border-slate-200/90 text-base sm:text-xs text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+						/>
+					</div>
+					<div class="w-full sm:w-52">
+						<label for="audit-action-filter" class="sr-only">Filter by action type</label>
+						<select
+							id="audit-action-filter"
+							bind:value={auditActionFilter}
+							class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200/90 text-base sm:text-xs font-semibold text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+						>
+							<option value="ALL">All Actions</option>
+							{#each auditActionOptions as action (action)}
+								<option value={action}>{action}</option>
+							{/each}
+						</select>
+					</div>
+					<button
+						type="button"
+						onclick={refreshAuditLogs}
+						disabled={refreshingAudit}
+						class="w-full sm:w-auto min-h-[44px] px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200/90 disabled:opacity-50 text-slate-800 text-xs font-semibold inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
+					>
+						<i class="fa-solid fa-rotate {refreshingAudit ? 'fa-spin' : ''}" aria-hidden="true"></i>
+						<span>{refreshingAudit ? 'Refreshing...' : 'Refresh'}</span>
+					</button>
+				</div>
 			</div>
 			<div class="divide-y divide-slate-200/60 max-h-[520px] overflow-y-auto text-xs">
 				{#if auditLogs.length === 0}
@@ -1157,8 +1227,22 @@
 						<p class="font-semibold text-slate-800">No audit logs recorded</p>
 						<p class="mt-0.5">Administrative actions and configuration changes will appear here.</p>
 					</div>
+				{:else if filteredAuditLogs.length === 0}
+					<div class="p-10 text-center text-xs text-slate-600 space-y-2.5">
+						<p class="font-semibold text-slate-800">No audit logs match your filters</p>
+						<button
+							type="button"
+							onclick={() => {
+								auditSearch = '';
+								auditActionFilter = 'ALL';
+							}}
+							class="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200/80 text-slate-800 text-xs font-semibold cursor-pointer transition-[background-color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
+						>
+							Clear Filters
+						</button>
+					</div>
 				{:else}
-					{#each auditLogs as log (log.id)}
+					{#each filteredAuditLogs as log (log.id)}
 						{@const formattedDetails = formatAuditDetails(log.details)}
 						<article class="px-4 sm:px-6 py-3.5 space-y-2 hover:bg-slate-50/50 transition-[background-color] duration-150 ease-out">
 							<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">

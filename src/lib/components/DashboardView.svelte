@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { api, type DashboardPayload, type GazettedHoliday, type LeaveApplication, type LeaveBalances } from '$lib/api';
-	import { appState, navigateToApplyLeave, setActiveView } from '$lib/nav.svelte';
+	import { appState, navigateToApplication, navigateToApplyLeave, setActiveView } from '$lib/nav.svelte';
 	import { formatDate, formatDays, statusBadgeClass } from '$lib/format';
 
 	let loading = $state(true);
@@ -389,6 +389,21 @@
 						Accrued: <strong class="text-slate-800">{formatDays(balances.annual.accrued)}</strong> • Used:
 						<strong class="text-slate-800">{formatDays(balances.annual.used)}</strong>
 					</p>
+					<div class="pt-1">
+						<button
+							type="button"
+							onclick={() =>
+								navigateToApplyLeave({
+									startDate: '',
+									endDate: '',
+									reason: '',
+									leaveType: 'Annual Leave'
+								})}
+							class="inline-flex items-center gap-1 text-xs font-semibold text-[#2b6b2f] hover:text-[#215325] py-1 -my-0.5 rounded-md transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2b6b2f] focus-visible:ring-offset-1"
+						>
+							<span>Apply &rarr;</span>
+						</button>
+					</div>
 				</div>
 			</article>
 
@@ -436,9 +451,28 @@
 							<span class="text-xs font-medium text-slate-600">days</span>
 						</div>
 					</div>
-					<p class="text-xs text-slate-600 mt-3.5 tabular-nums">
-						Earned YTD: <strong class="text-slate-800">{formatDays(balances.compensation.earnedYtd)}</strong> • Never expires
-					</p>
+					<div class="mt-3.5 space-y-1.5">
+						<p class="text-xs text-slate-600 tabular-nums">
+							Earned YTD: <strong class="text-slate-800">{formatDays(balances.compensation.earnedYtd)}</strong> • Never expires
+						</p>
+						{#if balances.compensation.balance > 0}
+							<div class="pt-1">
+								<button
+									type="button"
+									onclick={() =>
+										navigateToApplyLeave({
+											startDate: '',
+											endDate: '',
+											reason: '',
+											leaveType: 'Compensation Leave'
+										})}
+									class="inline-flex items-center gap-1 text-xs font-semibold text-[#1073af] hover:text-[#0d5f92] py-1 -my-0.5 rounded-md transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1073af] focus-visible:ring-offset-1"
+								>
+									<span>Use TOIL &rarr;</span>
+								</button>
+							</div>
+						{/if}
+					</div>
 				</article>
 			{/if}
 
@@ -475,6 +509,21 @@
 					<p class="text-xs text-slate-600 tabular-nums">
 						Used: <strong class="text-slate-800">{formatDays(balances.sick.used)}</strong> / {formatDays(balances.sick.allocation)} days
 					</p>
+					<div class="pt-1">
+						<button
+							type="button"
+							onclick={() =>
+								navigateToApplyLeave({
+									startDate: '',
+									endDate: '',
+									reason: '',
+									leaveType: 'Sick Leave'
+								})}
+							class="inline-flex items-center gap-1 text-xs font-semibold text-amber-800 hover:text-amber-950 py-1 -my-0.5 rounded-md transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700 focus-visible:ring-offset-1"
+						>
+							<span>Log Sick &rarr;</span>
+						</button>
+					</div>
 				</div>
 			</article>
 
@@ -554,10 +603,14 @@
 				<div class="divide-y divide-slate-100">
 					{#each recentApplications.slice(0, 6) as app (app.id)}
 						{@const statusLabel = displayStatusLabel(app)}
-						<article class="px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 hover:bg-slate-50/70 transition-colors duration-150">
+						<button
+							type="button"
+							onclick={() => navigateToApplication(app.id)}
+							class="group w-full text-left px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 hover:bg-slate-50/75 active:bg-slate-100/70 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2b6b2f]"
+						>
 							<div class="min-w-0">
 								<div class="flex flex-wrap items-center gap-2">
-									<span class="font-semibold text-sm text-slate-900">{app.leaveType}</span>
+									<span class="font-semibold text-sm text-slate-900 group-hover:text-[#2b6b2f] transition-colors duration-150">{app.leaveType}</span>
 									<span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200/70">
 										{app.leaveMode}
 									</span>
@@ -570,14 +623,20 @@
 									• <strong class="text-slate-800">{formatDays(app.duration)} day(s)</strong>
 								</p>
 							</div>
-							<span
-								class="px-2.5 py-1 rounded-full text-xs font-semibold border self-start sm:self-center shrink-0 {statusLabel === 'Pending HR'
-									? 'bg-sky-50 text-[#1073af] border-sky-200/80'
-									: statusBadgeClass(app.status)}"
-							>
-								{statusLabel}
-							</span>
-						</article>
+							<div class="w-full sm:w-auto flex items-center justify-between sm:justify-end gap-2.5 shrink-0">
+								<span
+									class="px-2.5 py-1 rounded-full text-xs font-semibold border shrink-0 {statusLabel === 'Pending HR'
+										? 'bg-sky-50 text-[#1073af] border-sky-200/80'
+										: statusBadgeClass(app.status)}"
+								>
+									{statusLabel}
+								</span>
+								<i
+									class="fa-solid fa-chevron-right text-[11px] text-slate-400 group-hover:text-[#2b6b2f] group-hover:translate-x-0.5 transition-[color,transform] duration-150 shrink-0"
+									aria-hidden="true"
+								></i>
+							</div>
+						</button>
 					{/each}
 				</div>
 			{/if}
