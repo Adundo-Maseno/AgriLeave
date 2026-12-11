@@ -628,6 +628,24 @@ export const api = {
 				body: JSON.stringify(payload)
 			}
 		),
+	clearSystemData: (confirmationPhrase: string, currentPassword: string) =>
+		apiFetch<{
+			preservedSuperAdmin: string;
+			preservedTables: string[];
+			deleted: {
+				staff: number;
+				sessions: number;
+				leaveApplications: number;
+				compensationClaims: number;
+				compensationAwards: number;
+				blackoutPeriods: number;
+				annualResetLogs: number;
+				auditLogs: number;
+			};
+		}>('/api/admin/clear-data', {
+			method: 'POST',
+			body: JSON.stringify({ confirmationPhrase, currentPassword })
+		}),
 	exportCsvUrl: (params?: { year?: number; department?: string }) => {
 		const qs = new URLSearchParams();
 		if (params?.year !== undefined) qs.set('year', String(params.year));

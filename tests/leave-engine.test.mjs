@@ -443,6 +443,16 @@ function createMockDb() {
 					const before = store[key].length;
 					store[key] = store[key].filter((r) => !evaluateWhere(expr, table, r));
 					return Promise.resolve({ affectedRows: before - store[key].length });
+				},
+				then(resolve, reject) {
+					try {
+						const key = getStoreKey(table);
+						const before = store[key].length;
+						store[key] = [];
+						return Promise.resolve({ affectedRows: before }).then(resolve, reject);
+					} catch (err) {
+						return Promise.reject(err).then(resolve, reject);
+					}
 				}
 			};
 		}
@@ -548,7 +558,8 @@ const {
 	getGazettedHolidays,
 	getAllApplications,
 	resolveEscalationSupervisor,
-	resetStaffPassword
+	resetStaffPassword,
+	clearSystemData
 } = await import('../src/lib/server/leave-engine.ts');
 
 const { normalizeRole, hashPassword, verifyPassword, changeUserPassword } = await import(
@@ -2532,5 +2543,210 @@ describe('Leave Engine: 4-tier waterfall, approvals, amend, cancel, accrual, rol
 		assert.equal(allowed.success, true);
 		assert.equal(allowed.data.temporaryPassword, 'ValidAdminReset#2026');
 		assert.equal(store.sessions.filter((s) => s.staffId === admin1.id).length, 0);
+	});
+
+	test('clearSystemData enforces Super Admin, exact phrase, and password verification before wiping', async () => {
+		const superPwHash = await hashPassword('SuperSecret#2026');
+		const otherPwHash = await hashPassword('OtherAdmin#2026');
+		const prevSuperEnv = process.env.SUPER_ADMIN_EMAIL;
+		process.env.SUPER_ADMIN_EMAIL = 'super@agri-experience.com';
+
+		try {
+			const superAdmin = seedStaff({
+				id: 310,
+				email: 'super@agri-experience.com',
+				name: 'System Super Admin',
+				role: 'admin',
+				passwordHash: superPwHash
+			});
+			const otherAdmin = seedStaff({
+				id: 311,
+				email: 'other-admin@agri-experience.com',
+				name: 'Secondary Admin',
+				role: 'admin',
+				passwordHash: otherPwHash
+			});
+			const staffUser = seedStaff({
+				id: 312,
+				email: 'employee@agri-experience.com',
+				name: 'Regular Staff',
+				role: 'staff'
+			});
+
+			// Non-super-admin (even secondary admin) is rejected
+			const blockedSecondary = await clearSystemData(toSessionUser(otherAdmin), {
+				confirmationPhrase: 'CLEAR ALL DATA',
+				currentPassword: 'OtherAdmin#2026'
+			});
+			assert.equal(blockedSecondary.success, false);
+			assert.match(blockedSecondary.error, /Super Admin/i);
+
+			// Wrong confirmation phrase is rejected
+			const badPhrase = await clearSystemData(toSessionUser(superAdmin), {
+				confirmationPhrase: 'clear all data',
+				currentPassword: 'SuperSecret#2026'
+			});
+			assert.equal(badPhrase.success, false);
+			assert.match(badPhrase.error, /CLEAR ALL DATA/);
+
+			// Wrong password is rejected
+			const badPw = await clearSystemData(toSessionUser(superAdmin), {
+				confirmationPhrase: 'CLEAR ALL DATA',
+				currentPassword: 'WrongPassword!'
+			});
+			assert.equal(badPw.success, false);
+			assert.match(badPw.error, /password is incorrect/i);
+
+			// Nothing was deleted
+			assert.equal(store.staff.length, 3);
+			assert.ok(store.staff.some((s) => s.id === staffUser.id));
+		} finally {
+			if (prevSuperEnv === undefined) delete process.env.SUPER_ADMIN_EMAIL;
+			else process.env.SUPER_ADMIN_EMAIL = prevSuperEnv;
+		}
+	});
+
+	test('clearSystemData wipes all transactional and other staff data while preserving Super Admin, active session, system_config, and gazetted_holidays', async () => {
+		const superPwHash = await hashPassword('SuperSecret#2026');
+		const prevSuperEnv = process.env.SUPER_ADMIN_EMAIL;
+		process.env.SUPER_ADMIN_EMAIL = 'super@agri-experience.com';
+
+		try {
+			const superAdmin = seedStaff({
+				id: 320,
+				email: 'super@agri-experience.com',
+				name: 'System Super Admin',
+				role: 'admin',
+				passwordHash: superPwHash,
+				accruedYearToDate: '12.250',
+				usedYearToDate: '4.000',
+				availableBalance: '8.250',
+				bfwDays: '5.000',
+				compBalance: '2.000',
+				sickUsed: '1.000'
+			});
+			const emp = seedStaff({
+				id: 321,
+				email: 'emp-wipe@agri-experience.com',
+				name: 'Employee To Clear',
+				role: 'staff'
+			});
+
+			const futureExpiry = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+			store.sessions.push(
+				{ id: nextId++, sessionToken: 'super-tok', staffId: superAdmin.id, expiresAt: futureExpiry },
+				{ id: nextId++, sessionToken: 'emp-tok', staffId: emp.id, expiresAt: futureExpiry }
+			);
+			store.leaveApplications.push({
+				id: nextId++,
+				appId: 'APP-WIPE-1',
+				email: emp.email,
+				name: emp.name,
+				department: 'Operations',
+				role: 'staff',
+				leaveType: LEAVE_TYPES.ANNUAL,
+				leaveMode: 'Daily',
+				startDate: '2026-07-01',
+				endDate: '2026-07-03',
+				duration: '3.000',
+				calendarDays: 3,
+				reason: 'Test wipe',
+				status: LEAVE_STATUS.APPROVED
+			});
+			store.compensationClaims.push({
+				id: nextId++,
+				claimId: 'TOIL-WIPE-1',
+				staffId: emp.id,
+				email: emp.email,
+				name: emp.name,
+				department: 'Operations',
+				dateWorked: '2026-06-14',
+				hoursWorked: '8.000',
+				daysEarned: '1.000',
+				reason: 'Weekend',
+				status: 'Pending'
+			});
+			store.compensationAwards.push({
+				id: nextId++,
+				awardId: 'AWD-WIPE-1',
+				staffId: emp.id,
+				email: emp.email,
+				awardDate: '2026-06-15',
+				days: '1.000',
+				reason: 'Award',
+				awardedBy: superAdmin.email
+			});
+			store.blackoutPeriods.push({
+				id: nextId++,
+				periodId: 'BP-WIPE-1',
+				name: 'Q4 Freeze',
+				department: 'All',
+				startDate: '2026-12-01',
+				endDate: '2026-12-15',
+				severity: 'warning',
+				minimumStaffing: 2
+			});
+			store.annualResetLogs.push({
+				id: nextId++,
+				sourceYear: 2025,
+				targetYear: 2026,
+				easterDate: '2026-04-05',
+				performedBy: superAdmin.email,
+				processedCount: 2
+			});
+			store.systemConfig.push({
+				id: nextId++,
+				configKey: 'feature_ai_assistant',
+				configValue: 'true',
+				updatedBy: superAdmin.email
+			});
+			store.gazettedHolidays.push({
+				id: nextId++,
+				holidayId: 'HOL-KEEP-1',
+				name: 'Eid al-Fitr',
+				holidayDate: '2026-03-20',
+				isRecurring: false,
+				addedBy: superAdmin.email
+			});
+
+			const res = await clearSystemData(toSessionUser(superAdmin), {
+				confirmationPhrase: 'CLEAR ALL DATA',
+				currentPassword: 'SuperSecret#2026'
+			});
+			assert.equal(res.success, true);
+			assert.equal(res.data.preservedSuperAdmin, superAdmin.email);
+
+			// Only super admin remains in staff, with counters reset
+			assert.equal(store.staff.length, 1);
+			assert.equal(store.staff[0].email, superAdmin.email);
+			assert.equal(store.staff[0].accruedYearToDate, '0.000');
+			assert.equal(store.staff[0].availableBalance, '0.000');
+			assert.equal(store.staff[0].bfwDays, '0.000');
+			assert.equal(store.staff[0].compBalance, '0.000');
+			assert.equal(store.staff[0].sickUsed, '0.000');
+
+			// Super admin session preserved; other staff sessions removed
+			assert.equal(store.sessions.length, 1);
+			assert.equal(store.sessions[0].staffId, superAdmin.id);
+
+			// All transactional tables cleared
+			assert.equal(store.leaveApplications.length, 0);
+			assert.equal(store.compensationClaims.length, 0);
+			assert.equal(store.compensationAwards.length, 0);
+			assert.equal(store.blackoutPeriods.length, 0);
+			assert.equal(store.annualResetLogs.length, 0);
+
+			// Preserved tables untouched
+			assert.equal(store.systemConfig.length, 1);
+			assert.equal(store.gazettedHolidays.length, 1);
+			assert.equal(store.gazettedHolidays[0].holidayId, 'HOL-KEEP-1');
+
+			// Fresh CLEAR_SYSTEM_DATA audit log recorded
+			assert.equal(store.auditLogs.length, 1);
+			assert.equal(store.auditLogs[0].action, 'CLEAR_SYSTEM_DATA');
+		} finally {
+			if (prevSuperEnv === undefined) delete process.env.SUPER_ADMIN_EMAIL;
+			else process.env.SUPER_ADMIN_EMAIL = prevSuperEnv;
+		}
 	});
 });

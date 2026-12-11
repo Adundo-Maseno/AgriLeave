@@ -18,7 +18,14 @@ import {
 	type LeaveApplicationSelect,
 	type StaffSelect
 } from '$lib/server/schema';
-import { hashPassword, isAdminOrHR, isSupervisorOrAbove, normalizeRole, type SessionUser } from '$lib/server/auth';
+import {
+	hashPassword,
+	isAdminOrHR,
+	isSupervisorOrAbove,
+	normalizeRole,
+	verifyPassword,
+	type SessionUser
+} from '$lib/server/auth';
 import {
 	configureVacationResponder,
 	disableVacationResponder,
@@ -4239,4 +4246,180 @@ export async function getTeamAvailability(
 			totalStaff: matrix.length
 		}
 	};
+}
+
+export const CLEAR_DATA_CONFIRMATION_PHRASE = 'CLEAR ALL DATA';
+
+/**
+ * Super-Admin-only transactional data wipe.
+ * Clears all transactional & staff data while preserving:
+ *   - The Super Admin account (with leave/deficit/BFW/TOIL/sick counters reset to a clean baseline)
+ *   - The Super Admin's active session(s)
+ *   - `system_config` (governance flags & settings)
+ *   - `gazetted_holidays` (custom Kenya public holidays)
+ * Requires:
+ *   1. Active Super Admin role/account
+ *   2. Exact confirmation phrase: "CLEAR ALL DATA"
+ *   3. Verified current password of the Super Admin
+ */
+export async function clearSystemData(
+	actor: SessionUser,
+	payload: { confirmationPhrase?: string; currentPassword?: string }
+): Promise<EngineResult> {
+	if (normalizeRole(actor.role) !== 'admin') {
+		return { success: false, error: 'Super Administrator access is required to clear system data' };
+	}
+
+	const phrase = (payload.confirmationPhrase || '').trim();
+	if (phrase !== CLEAR_DATA_CONFIRMATION_PHRASE) {
+		return {
+			success: false,
+			error: `Confirmation phrase must match "${CLEAR_DATA_CONFIRMATION_PHRASE}" exactly`
+		};
+	}
+
+	const currentPassword = String(payload.currentPassword || '');
+	if (!currentPassword) {
+		return { success: false, error: 'Your current Super Admin password is required to authorize this action' };
+	}
+
+	const configuredSuperEmail = process.env.SUPER_ADMIN_EMAIL?.trim().toLowerCase() || '';
+
+	return withDbTransaction<EngineResult>(async (tx) => {
+		let superAdmin: StaffRow | undefined;
+
+		if (configuredSuperEmail) {
+			if (actor.email.toLowerCase() !== configuredSuperEmail) {
+				return {
+					success: false,
+					error: 'Only the configured Super Admin account can perform a system data reset'
+				};
+			}
+			const rows = await tx
+				.select()
+				.from(staffTable)
+				.where(and(sql`LOWER(${staffTable.email}) = ${configuredSuperEmail}`, eq(staffTable.active, true)))
+				.limit(1)
+				.for('update');
+			superAdmin = rows[0];
+		} else {
+			const admins = await tx
+				.select()
+				.from(staffTable)
+				.where(and(sql`LOWER(${staffTable.role}) = 'admin'`, eq(staffTable.active, true)))
+				.orderBy(asc(staffTable.id))
+				.limit(1)
+				.for('update');
+			const primaryAdmin = admins[0];
+			if (!primaryAdmin || primaryAdmin.email.toLowerCase() !== actor.email.toLowerCase()) {
+				return {
+					success: false,
+					error: 'Only the primary Super Admin account can perform a system data reset'
+				};
+			}
+			superAdmin = primaryAdmin;
+		}
+
+		if (!superAdmin) {
+			return { success: false, error: 'Super Admin account not found or inactive' };
+		}
+
+		if (!superAdmin.passwordHash) {
+			return {
+				success: false,
+				error: 'Super Admin account has no local password set; set a password before authorizing a system reset'
+			};
+		}
+
+		const passwordValid = await verifyPassword(currentPassword, superAdmin.passwordHash);
+		if (!passwordValid) {
+			return { success: false, error: 'Current Super Admin password is incorrect' };
+		}
+
+		const countRows = (res: unknown): number => {
+			if (Array.isArray(res) && res[0] && typeof (res[0] as { affectedRows?: number }).affectedRows === 'number') {
+				return Number((res[0] as { affectedRows: number }).affectedRows);
+			}
+			if (res && typeof (res as { affectedRows?: number }).affectedRows === 'number') {
+				return Number((res as { affectedRows: number }).affectedRows);
+			}
+			return 0;
+		};
+
+		const deletedApplications = countRows(await tx.delete(leaveApplications));
+		const deletedAwards = countRows(await tx.delete(compensationAwards));
+		const deletedClaims = countRows(await tx.delete(compensationClaims));
+		const deletedBlackouts = countRows(await tx.delete(blackoutPeriods));
+		const deletedResetLogs = countRows(await tx.delete(annualResetLogs));
+		const deletedAuditLogs = countRows(await tx.delete(auditLogs));
+		const deletedSessions = countRows(await tx.delete(sessions).where(ne(sessions.staffId, superAdmin.id)));
+		const deletedStaff = countRows(await tx.delete(staffTable).where(ne(staffTable.id, superAdmin.id)));
+
+		const now = new Date();
+		const firstOfCurrentMonth = formatLocalDate(new Date(now.getFullYear(), now.getMonth(), 1));
+		const nextYearJan1 = `${now.getFullYear() + 1}-01-01`;
+
+		await tx
+			.update(staffTable)
+			.set({
+				role: 'admin',
+				active: true,
+				supervisorEmail: null,
+				supervisorName: null,
+				accruedYearToDate: '0.000',
+				usedYearToDate: '0.000',
+				availableBalance: '0.000',
+				totalAccruedSinceJoin: '0.000',
+				lastAccrualDate: null,
+				nextAccrualDate: firstOfCurrentMonth,
+				annualDeficitAmount: '0.000',
+				annualDeficitInitialCarried: '0.000',
+				annualDeficitFromYear: null,
+				annualDeficitRecoveryJson: [],
+				bfwDays: '0.000',
+				bfwOriginalGrant: '0.000',
+				bfwExpiryDate: null,
+				bfwYearEarned: null,
+				bfwYearExpires: null,
+				bfwIsExpired: false,
+				bfwNote: null,
+				compBalance: '0.000',
+				compUsed: '0.000',
+				compEarnedYtd: '0.000',
+				compLastCredited: null,
+				sickUsed: '0.000',
+				sickResetDate: nextYearJan1,
+				actingSupervisorActive: false,
+				actingSupervisorEmail: null,
+				actingSupervisorName: null,
+				actingSupervisorStartDate: null,
+				actingSupervisorEndDate: null,
+				actingSupervisorNotes: null,
+				leaveHistoryJson: {}
+			})
+			.where(eq(staffTable.id, superAdmin.id));
+
+		const summary = {
+			preservedSuperAdmin: superAdmin.email,
+			preservedTables: ['system_config', 'gazetted_holidays'],
+			deleted: {
+				staff: deletedStaff,
+				sessions: deletedSessions,
+				leaveApplications: deletedApplications,
+				compensationClaims: deletedClaims,
+				compensationAwards: deletedAwards,
+				blackoutPeriods: deletedBlackouts,
+				annualResetLogs: deletedResetLogs,
+				auditLogs: deletedAuditLogs
+			}
+		};
+
+		await insertAuditLog('CLEAR_SYSTEM_DATA', superAdmin.email, summary, tx);
+
+		return {
+			success: true,
+			data: summary,
+			message: `Cleared ${deletedStaff} staff account(s), ${deletedApplications} leave application(s), and all transactional records. Preserved Super Admin (${superAdmin.email}), system configuration, and custom holidays.`
+		};
+	});
 }

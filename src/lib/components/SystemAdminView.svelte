@@ -30,6 +30,67 @@
 	let appsFileName = $state('');
 	let importingJson = $state(false);
 
+	// Danger Zone: Clear All System Data (Super Admin only)
+	let showClearDataModal = $state(false);
+	let clearPhrase = $state('');
+	let clearPassword = $state('');
+	let showClearPassword = $state(false);
+	let clearingData = $state(false);
+	let clearError = $state('');
+	let lastClearSummary = $state<{
+		preservedSuperAdmin: string;
+		deleted: {
+			staff: number;
+			sessions: number;
+			leaveApplications: number;
+			compensationClaims: number;
+			compensationAwards: number;
+			blackoutPeriods: number;
+			annualResetLogs: number;
+			auditLogs: number;
+		};
+	} | null>(null);
+
+	function openClearDataModal() {
+		clearPhrase = '';
+		clearPassword = '';
+		showClearPassword = false;
+		clearError = '';
+		showClearDataModal = true;
+	}
+
+	async function executeClearSystemData(e: SubmitEvent) {
+		e.preventDefault();
+		clearError = '';
+		if (clearPhrase.trim() !== 'CLEAR ALL DATA') {
+			clearError = 'Please type CLEAR ALL DATA exactly to confirm.';
+			return;
+		}
+		if (!clearPassword) {
+			clearError = 'Please enter your current Super Admin password.';
+			return;
+		}
+		clearingData = true;
+		try {
+			const res = await api.clearSystemData(clearPhrase.trim(), clearPassword);
+			lastClearSummary = {
+				preservedSuperAdmin: res.preservedSuperAdmin,
+				deleted: res.deleted
+			};
+			showClearDataModal = false;
+			clearPhrase = '';
+			clearPassword = '';
+			notifySuccess(
+				`System data cleared. Preserved Super Admin (${res.preservedSuperAdmin}), system configuration, and custom holidays.`
+			);
+			await Promise.all([refreshBootstrap(), loadAdmin()]);
+		} catch (err) {
+			clearError = err instanceof ApiError ? err.message : 'Failed to clear system data.';
+		} finally {
+			clearingData = false;
+		}
+	}
+
 	let holidays = $state<GazettedHoliday[]>([]);
 	let holName = $state('');
 	let holDate = $state('');
@@ -803,6 +864,54 @@
 					<span>{importingJson ? 'Importing to MySQL...' : 'Import JSON to MySQL'}</span>
 				</button>
 			</section>
+
+			<!-- Danger Zone: Clear All Data Except Super Admin -->
+			<section
+				aria-labelledby="danger-clear-data-heading"
+				class="md:col-span-2 glass-panel shade-card-rose rounded-2xl border-rose-200/90 p-4 sm:p-6 space-y-4"
+			>
+				<div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+					<div class="flex items-start gap-2.5">
+						<span class="mt-0.5 bg-transparent text-rose-700 shrink-0" aria-hidden="true">
+							<i class="fa-solid fa-triangle-exclamation text-base"></i>
+						</span>
+						<div class="space-y-1">
+							<div class="flex flex-wrap items-center gap-2">
+								<h2 id="danger-clear-data-heading" class="text-base font-bold text-rose-950 text-balance">
+									Danger Zone — Clear All System Data
+								</h2>
+								<span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-rose-100 text-rose-800 border border-rose-200/80">
+									Super Admin Only
+								</span>
+							</div>
+							<p class="text-xs text-rose-900/90 leading-relaxed text-pretty max-w-3xl">
+								Permanently removes all staff accounts (except the Super Admin), active sessions for other users, leave applications, TOIL claims &amp; awards, blackout periods, rollover logs, and prior audit logs, and resets the Super Admin's leave counters to zero.
+								<strong class="font-semibold">System configuration and custom gazetted holidays are preserved.</strong>
+							</p>
+						</div>
+					</div>
+					<button
+						type="button"
+						onclick={openClearDataModal}
+						class="min-h-[44px] px-4 py-2.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold cursor-pointer inline-flex items-center justify-center gap-2 shrink-0 transition-[background-color,transform] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
+					>
+						<i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+						<span>Clear All Data…</span>
+					</button>
+				</div>
+
+				{#if lastClearSummary}
+					<div role="status" class="p-3.5 rounded-xl bg-white/85 border border-rose-200/80 text-xs text-slate-700 space-y-1">
+						<p class="font-bold text-rose-900">
+							<i class="fa-solid fa-circle-check text-emerald-700 mr-1.5" aria-hidden="true"></i>
+							Last reset completed — preserved Super Admin: <span class="font-mono">{lastClearSummary.preservedSuperAdmin}</span>
+						</p>
+						<p class="tabular-nums text-[11px] text-slate-600">
+							Removed {lastClearSummary.deleted.staff} staff, {lastClearSummary.deleted.leaveApplications} applications, {lastClearSummary.deleted.compensationClaims} TOIL claims, {lastClearSummary.deleted.compensationAwards} TOIL awards, {lastClearSummary.deleted.blackoutPeriods} blackouts, {lastClearSummary.deleted.annualResetLogs} rollover logs, and {lastClearSummary.deleted.sessions} sessions.
+						</p>
+					</div>
+				{/if}
+			</section>
 		</div>
 	{:else if activeTab === 'holidays'}
 		<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
@@ -1275,3 +1384,132 @@
 		if (!confirmBusy) pendingConfirm = null;
 	}}
 />
+
+{#if showClearDataModal}
+	<div
+		role="dialog"
+		aria-modal="true"
+		aria-labelledby="clear-data-modal-title"
+		tabindex="-1"
+		onclick={(e) => {
+			if (e.target === e.currentTarget && !clearingData) showClearDataModal = false;
+		}}
+		onkeydown={(e) => {
+			if (e.key === 'Escape' && !clearingData) showClearDataModal = false;
+		}}
+		class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/65 backdrop-blur-xs p-0 sm:p-4 animate-fade-in"
+	>
+		<div class="glass-modal rounded-t-2xl sm:rounded-2xl max-w-lg w-full max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto pb-[env(safe-area-inset-bottom)] sm:pb-0 animate-modal-pop">
+			<div class="h-1 w-full bg-gradient-to-r from-rose-600 via-rose-500 to-amber-500" aria-hidden="true"></div>
+			<header class="sticky top-0 z-10 bg-rose-50/95 backdrop-blur-md px-4 sm:px-6 py-4 border-b border-rose-200/80 flex items-start justify-between gap-3">
+				<div class="flex items-start gap-2.5 min-w-0">
+					<span class="w-8 h-8 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0 mt-0.5" aria-hidden="true">
+						<i class="fa-solid fa-triangle-exclamation text-sm"></i>
+					</span>
+					<div class="min-w-0">
+						<h3 id="clear-data-modal-title" class="text-base font-bold text-rose-950">
+							Confirm Clear All System Data
+						</h3>
+						<p class="text-xs text-rose-800 mt-0.5">
+							This action is permanent and cannot be undone.
+						</p>
+					</div>
+				</div>
+				<button
+					type="button"
+					disabled={clearingData}
+					onclick={() => (showClearDataModal = false)}
+					class="min-w-[44px] min-h-[44px] -mr-2 rounded-xl flex items-center justify-center text-rose-700 hover:text-rose-950 hover:bg-rose-100/80 cursor-pointer transition-colors"
+					aria-label="Close clear system data modal"
+				>
+					<i class="fa-solid fa-xmark" aria-hidden="true"></i>
+				</button>
+			</header>
+
+			<form onsubmit={executeClearSystemData} class="p-4 sm:p-6 space-y-4">
+				<div class="p-3.5 rounded-xl bg-rose-50/80 border border-rose-200/80 text-xs text-rose-950 space-y-1.5">
+					<p class="font-semibold">What will be permanently deleted:</p>
+					<ul class="list-disc pl-5 space-y-0.5 text-rose-900">
+						<li>All staff accounts and sessions except the Super Admin</li>
+						<li>All leave applications, TOIL claims, and TOIL awards</li>
+						<li>All blackout periods, year-end rollover logs, and prior audit logs</li>
+					</ul>
+					<p class="pt-1 text-emerald-900 font-medium">
+						<i class="fa-solid fa-shield-check text-emerald-700 mr-1" aria-hidden="true"></i>
+						Preserved: Super Admin account, System Configuration, and Custom Gazetted Holidays.
+					</p>
+				</div>
+
+				{#if clearError}
+					<div role="alert" class="p-3 rounded-xl bg-rose-50 border border-rose-300 text-rose-800 text-xs font-medium">
+						{clearError}
+					</div>
+				{/if}
+
+				<div>
+					<label for="clear-data-phrase" class="block text-xs font-semibold text-slate-700 mb-1.5">
+						Type <code class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-900 font-mono font-bold">CLEAR ALL DATA</code> to confirm
+					</label>
+					<input
+						id="clear-data-phrase"
+						type="text"
+						bind:value={clearPhrase}
+						autocomplete="off"
+						required
+						placeholder="CLEAR ALL DATA"
+						class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 text-base sm:text-sm font-mono text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/35 focus:border-rose-600"
+					/>
+				</div>
+
+				<div>
+					<label for="clear-data-password" class="block text-xs font-semibold text-slate-700 mb-1.5">
+						Current Super Admin Password
+					</label>
+					<div class="relative">
+						<input
+							id="clear-data-password"
+							type={showClearPassword ? 'text' : 'password'}
+							bind:value={clearPassword}
+							autocomplete="current-password"
+							required
+							placeholder="Enter your Super Admin password"
+							class="w-full min-h-[44px] pl-3.5 pr-12 py-2 rounded-xl border border-slate-300 text-base sm:text-sm text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/35 focus:border-rose-600"
+						/>
+						<button
+							type="button"
+							onclick={() => (showClearPassword = !showClearPassword)}
+							class="absolute right-0.5 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-lg flex items-center justify-center text-slate-600 hover:text-slate-900 cursor-pointer"
+							aria-label={showClearPassword ? 'Hide password' : 'Show password'}
+						>
+							<i class="fa-solid {showClearPassword ? 'fa-eye-slash' : 'fa-eye'} text-sm" aria-hidden="true"></i>
+						</button>
+					</div>
+				</div>
+
+				<div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-2 border-t border-slate-200/70">
+					<button
+						type="button"
+						disabled={clearingData}
+						onclick={() => (showClearDataModal = false)}
+						class="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-xl border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer transition-colors"
+					>
+						Cancel
+					</button>
+					<button
+						type="submit"
+						disabled={clearingData || clearPhrase.trim() !== 'CLEAR ALL DATA' || !clearPassword}
+						class="w-full sm:w-auto min-h-[44px] px-5 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 disabled:opacity-45 text-white text-xs font-semibold cursor-pointer inline-flex items-center justify-center gap-2 transition-[background-color,opacity,transform] duration-150 ease-out active:scale-[0.98]"
+					>
+						{#if clearingData}
+							<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
+							<span>Clearing Data…</span>
+						{:else}
+							<i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+							<span>Permanently Clear Data</span>
+						{/if}
+					</button>
+				</div>
+			</form>
+		</div>
+	</div>
+{/if}
