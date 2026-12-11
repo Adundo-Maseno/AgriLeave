@@ -2,9 +2,9 @@
 @import "@fortawesome/fontawesome-free/css/all.min.css";
 
 @theme {
-	--font-sans: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
-	--font-display: "Playfair Display", Georgia, serif;
-	--font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+	--font-sans: "Manrope", system-ui, -apple-system, sans-serif;
+	--font-display: "Manrope", system-ui, -apple-system, sans-serif;
+	--font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
 	/* Agri Experience Limited Brand Tokens */
 	--color-leaf-500: #3f9a44;
@@ -58,10 +58,15 @@
 		color: #0d1914;
 	}
 
-	h1,
+	h1 {
+		text-wrap: balance;
+		letter-spacing: -0.025em;
+	}
+
 	h2,
 	h3 {
 		text-wrap: balance;
+		letter-spacing: -0.015em;
 	}
 
 	p,
