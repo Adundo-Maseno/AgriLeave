@@ -24,6 +24,7 @@
 	type NavItem = {
 		id: ViewId;
 		label: string;
+		shortLabel: string;
 		icon: string;
 		section: NavSection;
 		badge?: number;
@@ -35,6 +36,7 @@
 			{
 				id: 'dashboard',
 				label: 'Dashboard',
+				shortLabel: 'Home',
 				icon: 'fa-gauge-high',
 				section: 'Overview',
 				visible: true
@@ -42,6 +44,7 @@
 			{
 				id: 'apply',
 				label: 'Apply Leave',
+				shortLabel: 'Apply',
 				icon: 'fa-calendar-plus',
 				section: 'Leave & Coverage',
 				visible: true
@@ -49,6 +52,7 @@
 			{
 				id: 'my-applications',
 				label: 'My Applications',
+				shortLabel: 'Leaves',
 				icon: 'fa-file-lines',
 				section: 'Leave & Coverage',
 				visible: true
@@ -56,6 +60,7 @@
 			{
 				id: 'handover',
 				label: config.feature_compensation_leave === 'false' ? 'Handover' : 'Handover & TOIL',
+				shortLabel: 'Handover',
 				icon: 'fa-handshake',
 				section: 'Leave & Coverage',
 				badge: appState.bootstrap?.dashboard?.pendingHandoversCount || 0,
@@ -64,6 +69,7 @@
 			{
 				id: 'team',
 				label: 'Team Approvals',
+				shortLabel: 'Team',
 				icon: 'fa-user-check',
 				section: 'Management',
 				badge: appState.bootstrap?.dashboard?.pendingApprovalsCount || 0,
@@ -72,6 +78,7 @@
 			{
 				id: 'hr',
 				label: 'HR Dashboard',
+				shortLabel: 'HR',
 				icon: 'fa-chart-pie',
 				section: 'Management',
 				visible: isAdminOrHR
@@ -79,6 +86,7 @@
 			{
 				id: 'staff',
 				label: 'Staff Management',
+				shortLabel: 'Staff',
 				icon: 'fa-users-gear',
 				section: 'Management',
 				visible: isAdminOrHR
@@ -86,6 +94,7 @@
 			{
 				id: 'reports',
 				label: 'Reports',
+				shortLabel: 'Reports',
 				icon: 'fa-chart-line',
 				section: 'Management',
 				visible: isAdminOrHR
@@ -93,6 +102,7 @@
 			{
 				id: 'admin',
 				label: 'System Admin',
+				shortLabel: 'Admin',
 				icon: 'fa-sliders',
 				section: 'Management',
 				visible: isAdmin
@@ -100,6 +110,14 @@
 		];
 		return items.filter((i) => i.visible);
 	});
+
+	const overflowNavItems = $derived(navItems.slice(4));
+	const overflowBadgeCount = $derived(
+		overflowNavItems.reduce((sum, item) => sum + (item.badge || 0), 0)
+	);
+	const isOverflowActive = $derived(
+		overflowNavItems.some((item) => item.id === appState.activeView)
+	);
 
 	const navGroups = $derived.by(() => {
 		const order: NavSection[] = ['Overview', 'Leave & Coverage', 'Management'];
@@ -182,11 +200,11 @@
 		<div
 			role="status"
 			aria-live="polite"
-			class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full"
+			class="fixed top-[max(1rem,env(safe-area-inset-top))] inset-x-4 sm:inset-x-auto sm:right-4 z-50 flex flex-col gap-2 sm:max-w-sm sm:w-full pointer-events-none"
 		>
 			{#each toastState.items as t (t.id)}
 				<div
-					class="flex items-start gap-3 px-4 py-3 rounded-xl shadow-lg border backdrop-blur-md text-sm font-medium animate-slide-up {t.kind === 'success'
+					class="pointer-events-auto flex items-start gap-3 px-4 py-3 rounded-xl shadow-lg border backdrop-blur-md text-sm font-medium animate-slide-up {t.kind === 'success'
 						? 'bg-emerald-50/88 border-emerald-200/80 text-emerald-900'
 						: t.kind === 'error'
 							? 'bg-rose-50/88 border-rose-200/80 text-rose-900'
@@ -215,7 +233,7 @@
 		Skip to main content
 	</a>
 
-	<div class="min-h-screen flex glass-canvas text-[#0d1914]">
+	<div class="min-h-dvh overflow-x-clip flex glass-canvas text-[#0d1914]">
 		<!-- Mobile Backdrop -->
 		{#if appState.sidebarOpen}
 			<button
@@ -228,7 +246,7 @@
 
 		<!-- Sidebar -->
 		<aside
-			class="fixed inset-y-0 left-0 z-40 w-68 glass-sidebar text-[#0d1914] flex flex-col transition-transform duration-200 ease-out lg:static lg:translate-x-0 relative overflow-hidden {appState.sidebarOpen
+			class="fixed inset-y-0 left-0 z-40 w-72 max-w-[85vw] h-dvh pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] glass-sidebar text-[#0d1914] flex flex-col transition-transform duration-200 ease-out lg:relative lg:h-auto lg:pt-0 lg:pb-0 lg:w-68 lg:translate-x-0 overflow-hidden {appState.sidebarOpen
 				? 'translate-x-0'
 				: '-translate-x-full'}"
 		>
@@ -349,7 +367,7 @@
 		<!-- Main Content -->
 		<div class="relative flex-1 flex flex-col min-w-0">
 			<!-- Top Bar -->
-			<header class="h-16 glass-topbar px-4 sm:px-6 flex items-center justify-between sticky top-0 z-20">
+			<header class="min-h-[calc(4rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] glass-topbar px-3 sm:px-6 flex items-center justify-between gap-2 sticky top-0 z-20">
 				<div class="flex items-center gap-3 min-w-0">
 					<button
 						type="button"
@@ -392,11 +410,11 @@
 
 			<!-- Smooth Eased Top Canvas Wash -->
 			<div
-				class="pointer-events-none absolute inset-x-0 top-16 h-64 shade-canvas-top"
+				class="pointer-events-none absolute inset-x-0 top-[calc(4rem+env(safe-area-inset-top))] h-64 shade-canvas-top"
 				aria-hidden="true"
 			></div>
 
-			<main id="main-content" tabindex="-1" class="relative z-10 flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-8 max-w-7xl w-full mx-auto focus:outline-none">
+			<main id="main-content" tabindex="-1" class="relative z-10 flex-1 p-3.5 sm:p-6 lg:p-8 pb-[calc(8.5rem+env(safe-area-inset-bottom))] lg:pb-8 max-w-7xl w-full mx-auto focus:outline-none">
 				{#if appState.loading && !appState.bootstrap}
 					<div role="status" aria-live="polite" class="py-20 flex flex-col items-center justify-center animate-fade-in">
 						<div class="relative flex flex-col items-center p-8 rounded-2xl glass-card-strong max-w-xs w-full overflow-hidden">
@@ -440,9 +458,9 @@
 	{#if user}
 		<nav
 			aria-label="Mobile quick navigation"
-			class="lg:hidden fixed bottom-0 inset-x-0 z-30 glass-dock"
+			class="lg:hidden fixed bottom-0 inset-x-0 z-30 glass-dock pb-[env(safe-area-inset-bottom)]"
 		>
-			<div class="grid grid-cols-4 h-16">
+			<div class="grid {navItems.length > 4 ? 'grid-cols-5' : 'grid-cols-4'} h-16">
 				{#each navItems.slice(0, 4) as item (item.id)}
 					{@const isActive = appState.activeView === item.id}
 					<button
@@ -454,17 +472,42 @@
 							: 'text-slate-600'}"
 					>
 						{#if isActive}
-							<span class="absolute top-0 inset-x-5 h-0.5 rounded-b-full bg-[#2f7d32]" aria-hidden="true"></span>
+							<span class="absolute top-0 inset-x-3 h-0.5 rounded-b-full bg-[#2f7d32]" aria-hidden="true"></span>
 						{/if}
-						<i class="fa-solid {item.icon} text-base" aria-hidden="true"></i>
-						<span class="truncate max-w-[72px]">{item.label.split(' ')[0]}</span>
-						{#if item.badge && item.badge > 0}
-							<span class="absolute top-1.5 right-3 min-w-[16px] h-4 px-1 rounded-full bg-amber-400 text-[#0d1914] text-[9px] font-bold flex items-center justify-center tabular-nums">
-								{item.badge}
-							</span>
-						{/if}
+						<span class="relative inline-flex items-center justify-center">
+							<i class="fa-solid {item.icon} text-base" aria-hidden="true"></i>
+							{#if item.badge && item.badge > 0}
+								<span class="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-amber-400 text-[#0d1914] text-[9px] font-bold flex items-center justify-center tabular-nums">
+									{item.badge}
+								</span>
+							{/if}
+						</span>
+						<span class="truncate max-w-[68px]">{item.shortLabel}</span>
 					</button>
 				{/each}
+				{#if navItems.length > 4}
+					<button
+						type="button"
+						onclick={() => (appState.sidebarOpen = true)}
+						aria-label="More navigation options"
+						class="relative flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition-ui active:scale-[0.94] cursor-pointer {isOverflowActive
+							? 'text-[#2f7d32] font-semibold'
+							: 'text-slate-600'}"
+					>
+						{#if isOverflowActive}
+							<span class="absolute top-0 inset-x-3 h-0.5 rounded-b-full bg-[#2f7d32]" aria-hidden="true"></span>
+						{/if}
+						<span class="relative inline-flex items-center justify-center">
+							<i class="fa-solid fa-ellipsis text-base" aria-hidden="true"></i>
+							{#if overflowBadgeCount > 0}
+								<span class="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-amber-400 text-[#0d1914] text-[9px] font-bold flex items-center justify-center tabular-nums">
+									{overflowBadgeCount}
+								</span>
+							{/if}
+						</span>
+						<span class="truncate max-w-[68px]">More</span>
+					</button>
+				{/if}
 			</div>
 		</nav>
 	{/if}

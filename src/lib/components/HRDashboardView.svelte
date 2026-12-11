@@ -171,7 +171,7 @@
 	<!-- Executive Header -->
 	<section
 		aria-labelledby="hr-exec-heading"
-		class="glass-panel shade-card-emerald rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+		class="glass-panel shade-card-emerald rounded-2xl p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
 	>
 		<div class="flex items-start gap-3">
 			<span class="mt-0.5 text-emerald-700 bg-transparent shrink-0" aria-hidden="true">
@@ -190,7 +190,7 @@
 		<a
 			href={api.exportCsvUrl()}
 			download="agrileave-applications.csv"
-			class="min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center gap-2 w-fit transition-[background-color,transform] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 shrink-0"
+			class="min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 w-full sm:w-fit transition-[background-color,transform] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 shrink-0"
 		>
 			<i class="fa-solid fa-file-csv" aria-hidden="true"></i>
 			<span>Export CSV</span>
@@ -198,45 +198,45 @@
 	</section>
 
 	<!-- Executive KPI Summary -->
-	<section aria-label="HR Key Performance Indicators" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-		<article class="glass-card shade-card-amber rounded-2xl p-5 card-lift stagger-1">
+	<section aria-label="HR Key Performance Indicators" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+		<article class="glass-card shade-card-amber rounded-2xl p-4 sm:p-5 card-lift stagger-1">
 			<div class="flex items-center justify-between gap-2">
 				<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">HR Endorsement Queue</span>
-				<span class="bg-transparent text-amber-700 flex items-center justify-center text-sm" aria-hidden="true">
+				<span class="bg-transparent text-amber-700 flex items-center justify-center text-sm shrink-0" aria-hidden="true">
 					<i class="fa-solid fa-stamp"></i>
 				</span>
 			</div>
-			<p class="text-3xl font-extrabold text-[#0d1914] mt-2.5 tabular-nums tracking-tight">{tier2Queue.length}</p>
+			<p class="text-2xl sm:text-3xl font-extrabold text-[#0d1914] mt-2.5 tabular-nums tracking-tight">{tier2Queue.length}</p>
 		</article>
 
-		<article class="glass-card shade-card-emerald rounded-2xl p-5 card-lift stagger-2">
+		<article class="glass-card shade-card-emerald rounded-2xl p-4 sm:p-5 card-lift stagger-2">
 			<div class="flex items-center justify-between gap-2">
 				<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Upcoming Approved</span>
-				<span class="bg-transparent text-emerald-700 flex items-center justify-center text-sm" aria-hidden="true">
+				<span class="bg-transparent text-emerald-700 flex items-center justify-center text-sm shrink-0" aria-hidden="true">
 					<i class="fa-solid fa-calendar-check"></i>
 				</span>
 			</div>
-			<p class="text-3xl font-extrabold text-[#0d1914] mt-2.5 tabular-nums tracking-tight">{upcomingApproved.length}</p>
+			<p class="text-2xl sm:text-3xl font-extrabold text-[#0d1914] mt-2.5 tabular-nums tracking-tight">{upcomingApproved.length}</p>
 		</article>
 
-		<article class="glass-card shade-card-blue rounded-2xl p-5 card-lift stagger-3">
+		<article class="glass-card shade-card-blue rounded-2xl p-4 sm:p-5 card-lift stagger-3">
 			<div class="flex items-center justify-between gap-2">
 				<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Active Staff</span>
-				<span class="bg-transparent text-[#0b5f9e] flex items-center justify-center text-sm" aria-hidden="true">
+				<span class="bg-transparent text-[#0b5f9e] flex items-center justify-center text-sm shrink-0" aria-hidden="true">
 					<i class="fa-solid fa-users"></i>
 				</span>
 			</div>
-			<p class="text-3xl font-extrabold text-[#0d1914] mt-2.5 tabular-nums tracking-tight">{activeStaffCount}</p>
+			<p class="text-2xl sm:text-3xl font-extrabold text-[#0d1914] mt-2.5 tabular-nums tracking-tight">{activeStaffCount}</p>
 		</article>
 
-		<article class="glass-card shade-card-slate rounded-2xl p-5 card-lift stagger-4">
+		<article class="glass-card shade-card-slate rounded-2xl p-4 sm:p-5 card-lift stagger-4">
 			<div class="flex items-center justify-between gap-2">
 				<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Total Liability Pool</span>
-				<span class="bg-transparent text-slate-700 flex items-center justify-center text-sm" aria-hidden="true">
+				<span class="bg-transparent text-slate-700 flex items-center justify-center text-sm shrink-0" aria-hidden="true">
 					<i class="fa-solid fa-scale-balanced"></i>
 				</span>
 			</div>
-			<p class="text-3xl font-extrabold text-[#0d1914] mt-2.5 tabular-nums tracking-tight">{formatDays(totalLiabilityDays)} d</p>
+			<p class="text-2xl sm:text-3xl font-extrabold text-[#0d1914] mt-2.5 tabular-nums tracking-tight">{formatDays(totalLiabilityDays)} d</p>
 		</article>
 	</section>
 
@@ -244,14 +244,14 @@
 	<div
 		role="tablist"
 		aria-label="HR Dashboard Views"
-		class="inline-flex flex-wrap p-1 rounded-xl glass-pill gap-1"
+		class="flex w-full sm:w-auto sm:inline-flex overflow-x-auto flex-nowrap no-scrollbar p-1 rounded-xl glass-pill gap-1"
 	>
 		<button
 			type="button"
 			role="tab"
 			aria-selected={activeTab === 'queue'}
 			onclick={() => (activeTab = 'queue')}
-			class="min-h-[44px] px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-[background-color,color,box-shadow] duration-150 ease-out tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 {activeTab === 'queue'
+			class="shrink-0 whitespace-nowrap min-h-[44px] px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-[background-color,color,box-shadow] duration-150 ease-out tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 {activeTab === 'queue'
 				? 'bg-white text-slate-900 shadow-xs border border-slate-200/70'
 				: 'text-slate-600 hover:text-slate-900 border border-transparent'}"
 		>
@@ -262,7 +262,7 @@
 			role="tab"
 			aria-selected={activeTab === 'wallchart'}
 			onclick={() => (activeTab = 'wallchart')}
-			class="min-h-[44px] px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-[background-color,color,box-shadow] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 {activeTab === 'wallchart'
+			class="shrink-0 whitespace-nowrap min-h-[44px] px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-[background-color,color,box-shadow] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 {activeTab === 'wallchart'
 				? 'bg-white text-slate-900 shadow-xs border border-slate-200/70'
 				: 'text-slate-600 hover:text-slate-900 border border-transparent'}"
 		>
@@ -273,7 +273,7 @@
 			role="tab"
 			aria-selected={activeTab === 'liability'}
 			onclick={() => (activeTab = 'liability')}
-			class="min-h-[44px] px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-[background-color,color,box-shadow] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 {activeTab === 'liability'
+			class="shrink-0 whitespace-nowrap min-h-[44px] px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-[background-color,color,box-shadow] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 {activeTab === 'liability'
 				? 'bg-white text-slate-900 shadow-xs border border-slate-200/70'
 				: 'text-slate-600 hover:text-slate-900 border border-transparent'}"
 		>
@@ -310,7 +310,7 @@
 			{:else}
 				<div class="divide-y divide-slate-200/60">
 					{#each tier2Queue as app (app.id)}
-						<article class="p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 hover:bg-slate-50/50 transition-[background-color] duration-150 ease-out">
+						<article class="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 hover:bg-slate-50/50 transition-[background-color] duration-150 ease-out">
 							<div class="space-y-1.5 min-w-0">
 								<div class="flex flex-wrap items-center gap-2">
 									<span class="font-bold text-slate-900">{app.name}</span>
@@ -339,12 +339,12 @@
 									</div>
 								{/if}
 							</div>
-							<div class="flex items-center gap-2 shrink-0">
+							<div class="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto shrink-0">
 								<button
 									type="button"
 									disabled={endorsingId === app.id}
 									onclick={() => endorse(app.id, 'Approved')}
-									class="min-h-[44px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 inline-flex items-center gap-1.5"
+									class="flex-1 sm:flex-initial justify-center min-h-[44px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 inline-flex items-center gap-1.5"
 								>
 									<i class="fa-solid {endorsingId === app.id ? 'fa-circle-notch fa-spin' : 'fa-check'}" aria-hidden="true"></i>
 									<span>{endorsingId === app.id ? 'Processing...' : 'Endorse & Approve'}</span>
@@ -353,7 +353,7 @@
 									type="button"
 									disabled={endorsingId === app.id}
 									onclick={() => endorse(app.id, 'Declined')}
-									class="min-h-[44px] px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 inline-flex items-center gap-1.5"
+									class="flex-1 sm:flex-initial justify-center min-h-[44px] px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 inline-flex items-center gap-1.5"
 								>
 									<i class="fa-solid fa-xmark" aria-hidden="true"></i>
 									<span>Decline</span>
@@ -370,15 +370,15 @@
 
 			<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
 			<section aria-labelledby="wallchart-heading" class="lg:col-span-2 glass-panel rounded-2xl overflow-hidden">
-				<div class="shade-card-emerald px-6 py-4 border-b border-slate-200/70 flex items-center justify-between">
+				<div class="shade-card-emerald px-4 sm:px-6 py-4 border-b border-slate-200/70 flex items-center justify-between gap-2">
 					<h2 id="wallchart-heading" class="text-sm font-bold text-slate-900 text-balance">
 						Upcoming Approved Leave Wallchart
 					</h2>
-					<span class="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-[11px] font-bold text-emerald-800 tabular-nums">
+					<span class="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-[11px] font-bold text-emerald-800 tabular-nums shrink-0">
 						{upcomingApproved.length}
 					</span>
 				</div>
-				<div class="p-6">
+				<div class="p-4 sm:p-6">
 					{#if upcomingApproved.length === 0}
 						<p class="text-xs text-slate-600 py-8 text-center">No upcoming approved leaves.</p>
 					{:else}
@@ -479,10 +479,10 @@
 			</section>
 
 			<section aria-labelledby="dept-liability-heading" class="glass-panel rounded-2xl overflow-hidden">
-				<div class="shade-card-slate px-6 py-4 border-b border-slate-200/70">
+				<div class="shade-card-slate px-4 sm:px-6 py-4 border-b border-slate-200/70">
 					<h2 id="dept-liability-heading" class="text-sm font-bold text-slate-900 text-balance">Department Liability</h2>
 				</div>
-				<div class="p-6 space-y-1">
+				<div class="p-4 sm:p-6 space-y-1">
 					{#if departmentalSummary.length === 0}
 						<p class="text-xs text-slate-600 py-8 text-center">No departmental liability records available.</p>
 					{:else}
@@ -502,7 +502,49 @@
 		</div>
 	{:else}
 		<section aria-label="Financial Liability Pool" class="glass-panel rounded-2xl overflow-hidden">
-			<div class="overflow-x-auto">
+			<!-- Mobile Card List -->
+			<div class="md:hidden divide-y divide-slate-200/60">
+				{#if staffRecords.length === 0}
+					<div class="px-4 py-10 text-center text-xs text-slate-600">
+						No staff liability records available.
+					</div>
+				{:else}
+					{#each staffRecords as row (row.email)}
+						<article class="p-4 space-y-3">
+							<div class="flex items-start justify-between gap-3">
+								<div class="min-w-0">
+									<p class="font-bold text-sm text-slate-900 truncate">{row.name}</p>
+									<p class="text-xs text-slate-600 truncate mt-0.5">{row.department}</p>
+								</div>
+								<span class="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-xs font-bold text-emerald-900 tabular-nums shrink-0">
+									{formatDays(row.remainingLiabilityDays)} d
+								</span>
+							</div>
+							<div class="grid grid-cols-2 gap-2 text-xs">
+								<div class="p-2.5 rounded-xl bg-slate-50/80 border border-slate-200/70">
+									<span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500">Accrued YTD</span>
+									<span class="block mt-0.5 font-semibold text-slate-900 tabular-nums">{formatDays(row.accruedThisYear)} d</span>
+								</div>
+								<div class="p-2.5 rounded-xl bg-slate-50/80 border border-slate-200/70">
+									<span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500">BFW</span>
+									<span class="block mt-0.5 font-semibold text-slate-900 tabular-nums">{formatDays(row.carriedForwardDays)} d</span>
+								</div>
+								<div class="p-2.5 rounded-xl bg-slate-50/80 border border-slate-200/70">
+									<span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500">TOIL</span>
+									<span class="block mt-0.5 font-semibold text-[#0b5f9e] tabular-nums">{formatDays(row.compensationDays)} d</span>
+								</div>
+								<div class="p-2.5 rounded-xl bg-slate-50/80 border border-slate-200/70">
+									<span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500">Taken</span>
+									<span class="block mt-0.5 font-semibold text-slate-900 tabular-nums">{formatDays(row.daysTaken)} d</span>
+								</div>
+							</div>
+						</article>
+					{/each}
+				{/if}
+			</div>
+
+			<!-- Desktop Table -->
+			<div class="hidden md:block overflow-x-auto">
 				<table class="w-full text-left border-collapse text-xs">
 					<thead>
 						<tr class="bg-slate-50/90 border-b border-slate-200/80 text-[11px] font-semibold uppercase tracking-wider text-slate-600">

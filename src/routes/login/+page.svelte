@@ -111,7 +111,7 @@
 	}}
 />
 
-<div class="relative min-h-screen glass-canvas flex flex-col justify-center items-center p-4 sm:p-6 overflow-hidden">
+<div class="relative min-h-dvh glass-canvas flex flex-col justify-center items-center py-6 px-4 sm:p-6 overflow-x-clip">
 	<!-- Eased Top-Down Botanical Slate Backdrop -->
 	<div
 		class="pointer-events-none absolute inset-x-0 top-0 h-[58vh] min-h-[380px] shade-login-top"
@@ -123,11 +123,11 @@
 		<div
 			role="status"
 			aria-live="polite"
-			class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full"
+			class="fixed top-[max(1rem,env(safe-area-inset-top))] inset-x-4 sm:inset-x-auto sm:right-4 z-50 flex flex-col gap-2 sm:max-w-sm sm:w-full pointer-events-none"
 		>
 			{#each toastState.items as t (t.id)}
 				<div
-					class="flex items-start gap-3 px-4 py-3 rounded-xl shadow-lg border backdrop-blur-md text-sm font-medium animate-slide-up {t.kind === 'success'
+					class="pointer-events-auto flex items-start gap-3 px-4 py-3 rounded-xl shadow-lg border backdrop-blur-md text-sm font-medium animate-slide-up {t.kind === 'success'
 						? 'bg-emerald-50/88 border-emerald-200/80 text-emerald-900'
 						: t.kind === 'error'
 							? 'bg-rose-50/88 border-rose-200/80 text-rose-900'
@@ -149,7 +149,7 @@
 
 	<div class="relative z-10 w-full max-w-[440px] glass-card-strong rounded-2xl overflow-hidden animate-slide-up">
 		<!-- Brand Header (Transparent Logo on Clean Editorial Surface) -->
-		<div class="px-7 sm:px-8 pt-8 pb-6 text-center border-b border-[#0d1914]/8 shade-card-emerald">
+		<div class="px-5 pt-6 pb-5 sm:px-8 sm:pt-8 sm:pb-6 text-center border-b border-[#0d1914]/8 shade-card-emerald">
 			<img
 				src="/images/agri-experience-logo.png"
 				alt="Agri Experience Limited"
@@ -168,7 +168,7 @@
 		</div>
 
 		<!-- Login Form -->
-		<form onsubmit={handleLogin} class="p-7 sm:p-8 space-y-5">
+		<form onsubmit={handleLogin} class="p-5 sm:p-8 space-y-5">
 			<div>
 				<h2 class="text-base font-bold text-[#0d1914] tracking-tight">Sign in to your account</h2>
 				<p class="text-sm text-[#0d1914]/60 mt-0.5">
@@ -199,7 +199,7 @@
 						required
 						autocomplete="email"
 						placeholder="name@agri-experience.com"
-						class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#0d1914]/14 bg-[#f8faf9]/60 text-sm text-[#0d1914] placeholder:text-slate-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#3f9a44]/25 focus:border-[#2f7d32] transition-ui"
+						class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#0d1914]/14 bg-[#f8faf9]/60 text-base sm:text-sm text-[#0d1914] placeholder:text-slate-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#3f9a44]/25 focus:border-[#2f7d32] transition-ui"
 					/>
 				</div>
 			</div>
@@ -220,7 +220,7 @@
 						required
 						autocomplete="current-password"
 						placeholder="Enter your password"
-						class="w-full pl-10 pr-12 py-2.5 rounded-xl border border-[#0d1914]/14 bg-[#f8faf9]/60 text-sm text-[#0d1914] placeholder:text-slate-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#3f9a44]/25 focus:border-[#2f7d32] transition-ui"
+						class="w-full pl-10 pr-12 py-2.5 rounded-xl border border-[#0d1914]/14 bg-[#f8faf9]/60 text-base sm:text-sm text-[#0d1914] placeholder:text-slate-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#3f9a44]/25 focus:border-[#2f7d32] transition-ui"
 					/>
 					<button
 						type="button"
@@ -283,7 +283,7 @@
 			{/if}
 		</form>
 
-		<div class="px-7 sm:px-8 py-4 bg-white/45 border-t border-[#0d1914]/8 text-center text-xs text-slate-600">
+		<div class="px-5 sm:px-8 py-4 bg-white/45 border-t border-[#0d1914]/8 text-center text-xs text-slate-600">
 			Need access or password reset? Contact HR or System Administration.
 		</div>
 	</div>
@@ -295,10 +295,10 @@
 		role="dialog"
 		aria-modal="true"
 		aria-labelledby="force-pw-title"
-		class="fixed inset-0 z-50 flex items-center justify-center bg-[#0d1914]/70 backdrop-blur-sm p-4 animate-fade-in"
+		class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0d1914]/70 backdrop-blur-sm p-0 sm:p-4 animate-fade-in"
 	>
-		<div class="glass-modal rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto animate-modal-pop">
-			<div class="px-6 py-5 bg-amber-50/70 border-b border-amber-200/80 flex items-start gap-3">
+		<div class="glass-modal rounded-t-2xl sm:rounded-2xl max-w-md w-full max-h-[92dvh] pb-[env(safe-area-inset-bottom)] overflow-y-auto animate-modal-pop">
+			<div class="px-5 py-4 sm:px-6 sm:py-5 bg-amber-50/70 border-b border-amber-200/80 flex items-start gap-3">
 				<div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
 					<i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
 				</div>
@@ -310,7 +310,7 @@
 				</div>
 			</div>
 
-			<form onsubmit={handleForcePasswordChange} class="p-6 space-y-4">
+			<form onsubmit={handleForcePasswordChange} class="p-5 sm:p-6 space-y-4">
 				{#if changeError}
 					<div role="alert" class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
 						{changeError}
@@ -328,7 +328,7 @@
 							bind:value={currentPasswordForChange}
 							required
 							autocomplete="current-password"
-							class="w-full px-3.5 py-2.5 rounded-xl border border-[#0d1914]/14 text-sm text-[#0d1914] focus:outline-none focus:ring-2 focus:ring-[#3f9a44]/25 focus:border-[#2f7d32] transition-ui"
+							class="w-full px-3.5 py-2.5 rounded-xl border border-[#0d1914]/14 text-base sm:text-sm text-[#0d1914] focus:outline-none focus:ring-2 focus:ring-[#3f9a44]/25 focus:border-[#2f7d32] transition-ui"
 						/>
 					</div>
 				{/if}
@@ -343,7 +343,7 @@
 						bind:value={newPassword}
 						required
 						minlength="8"
-						class="w-full px-3.5 py-2.5 rounded-xl border border-[#0d1914]/14 text-sm text-[#0d1914] focus:outline-none focus:ring-2 focus:ring-[#3f9a44]/25 focus:border-[#2f7d32] transition-ui"
+						class="w-full px-3.5 py-2.5 rounded-xl border border-[#0d1914]/14 text-base sm:text-sm text-[#0d1914] focus:outline-none focus:ring-2 focus:ring-[#3f9a44]/25 focus:border-[#2f7d32] transition-ui"
 					/>
 				</div>
 
@@ -357,7 +357,7 @@
 						bind:value={confirmPassword}
 						required
 						minlength="8"
-						class="w-full px-3.5 py-2.5 rounded-xl border border-[#0d1914]/14 text-sm text-[#0d1914] focus:outline-none focus:ring-2 focus:ring-[#3f9a44]/25 focus:border-[#2f7d32] transition-ui"
+						class="w-full px-3.5 py-2.5 rounded-xl border border-[#0d1914]/14 text-base sm:text-sm text-[#0d1914] focus:outline-none focus:ring-2 focus:ring-[#3f9a44]/25 focus:border-[#2f7d32] transition-ui"
 					/>
 				</div>
 

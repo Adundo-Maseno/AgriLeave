@@ -129,7 +129,7 @@
 	<!-- Page Header -->
 	<section
 		aria-labelledby="handover-page-heading"
-		class="glass-panel shade-card-emerald rounded-2xl p-6 flex items-start gap-3"
+		class="glass-panel shade-card-emerald rounded-2xl p-4 sm:p-6 flex items-start gap-3"
 	>
 		<span class="mt-0.5 text-emerald-700 bg-transparent shrink-0" aria-hidden="true">
 			<i class="fa-solid fa-handshake text-lg"></i>
@@ -149,7 +149,7 @@
 	{#if loadError}
 		<div
 			role="alert"
-			class="bg-rose-50 border border-rose-200/90 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-sm text-rose-900"
+			class="bg-rose-50 border border-rose-200/90 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-sm text-rose-900"
 		>
 			<div class="flex items-start gap-3">
 				<i class="fa-solid fa-circle-exclamation text-rose-700 mt-0.5 shrink-0" aria-hidden="true"></i>
@@ -175,7 +175,7 @@
 			aria-labelledby="incoming-handovers-heading"
 			class="glass-panel rounded-2xl overflow-hidden"
 		>
-			<div class="shade-card-blue px-6 py-4 border-b border-slate-200/70 flex items-center justify-between gap-3">
+			<div class="shade-card-blue px-4 sm:px-6 py-4 border-b border-slate-200/70 flex items-center justify-between gap-3">
 				<div class="flex items-center gap-2.5">
 					<span class="text-[#0b5f9e] bg-transparent shrink-0" aria-hidden="true">
 						<i class="fa-solid fa-people-carry-box text-sm"></i>
@@ -212,7 +212,7 @@
 			{:else}
 				<div class="divide-y divide-slate-200/60">
 					{#each handovers as h (h.id)}
-						<article class="p-5 space-y-3.5 hover:bg-slate-50/50 transition-[background-color] duration-150 ease-out">
+						<article class="p-4 sm:p-5 space-y-3.5 hover:bg-slate-50/50 transition-[background-color] duration-150 ease-out">
 							<div class="flex items-start justify-between gap-3">
 								<div class="space-y-1 min-w-0">
 									<p class="font-bold text-sm text-slate-900">
@@ -254,7 +254,7 @@
 							{/if}
 
 							{#if !h.handoverStatus || h.handoverStatus.toLowerCase() === 'pending'}
-								<div class="flex flex-wrap items-center gap-2 pt-1">
+								<div class="flex flex-wrap items-center gap-2 pt-1 w-full sm:w-auto">
 									<button
 										type="button"
 										disabled={respondingHandoverId === h.id}
@@ -285,9 +285,9 @@
 		<div class="space-y-6">
 			<section
 				aria-labelledby="toil-form-heading"
-				class="glass-panel shade-card-amber rounded-2xl p-6 space-y-4"
+				class="glass-panel shade-card-amber rounded-2xl p-4 sm:p-6 space-y-4"
 			>
-				<div class="flex items-start justify-between gap-3">
+				<div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
 					<div class="flex items-start gap-2.5">
 						<span class="mt-0.5 text-amber-700 bg-transparent shrink-0" aria-hidden="true">
 							<i class="fa-solid fa-clock-rotate-left text-sm"></i>
@@ -301,7 +301,7 @@
 							</p>
 						</div>
 					</div>
-					<span class="px-3 py-1.5 rounded-xl bg-sky-50 text-sky-800 border border-sky-200/80 text-xs font-bold tabular-nums shrink-0">
+					<span class="px-3 py-1.5 rounded-xl bg-sky-50 text-sky-800 border border-sky-200/80 text-xs font-bold tabular-nums shrink-0 self-start">
 						+{formatDays(estimatedDays, 3)} Day(s)
 					</span>
 				</div>
@@ -317,7 +317,7 @@
 								type="date"
 								bind:value={dateWorked}
 								required
-								class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-sm text-slate-900 bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+								class="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 							/>
 						</div>
 						<div>
@@ -332,7 +332,7 @@
 								step="0.5"
 								bind:value={hoursWorked}
 								required
-								class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-sm text-slate-900 bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+								class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 							/>
 						</div>
 					</div>
@@ -345,7 +345,7 @@
 							type="text"
 							bind:value={location}
 							placeholder="e.g. Field Site / Nairobi Office"
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 					</div>
 					<div>
@@ -358,7 +358,7 @@
 							bind:value={reason}
 							required
 							placeholder="Describe the overtime or weekend duty..."
-							class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						></textarea>
 					</div>
 					<button
@@ -376,7 +376,7 @@
 					aria-labelledby="team-toil-claims-heading"
 					class="glass-panel rounded-2xl overflow-hidden"
 				>
-					<div class="shade-card-blue px-6 py-4 border-b border-slate-200/70 flex items-center justify-between gap-3">
+					<div class="shade-card-blue px-4 sm:px-6 py-4 border-b border-slate-200/70 flex items-center justify-between gap-3">
 						<div class="flex items-center gap-2.5">
 							<span class="text-[#0b5f9e] bg-transparent shrink-0" aria-hidden="true">
 								<i class="fa-solid fa-user-check text-sm"></i>
@@ -394,7 +394,7 @@
 					{:else}
 						<div class="divide-y divide-slate-200/60 max-h-96 overflow-y-auto">
 							{#each pendingTeamClaims as c (c.claimId)}
-								<article class="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs hover:bg-slate-50/50 transition-[background-color] duration-150 ease-out">
+								<article class="px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs hover:bg-slate-50/50 transition-[background-color] duration-150 ease-out">
 									<div class="space-y-1 min-w-0">
 										<p class="font-semibold text-slate-900 tabular-nums">
 											{c.name}
@@ -407,7 +407,7 @@
 										</p>
 										<p class="text-slate-600 text-pretty line-clamp-2">{c.reason}</p>
 									</div>
-									<div class="flex items-center gap-2 shrink-0">
+									<div class="flex flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
 										<span class="px-2.5 py-0.5 rounded-full font-semibold border {statusBadgeClass(c.status)}">
 											{c.status}
 										</span>
@@ -439,7 +439,7 @@
 				aria-labelledby="toil-claims-heading"
 				class="glass-panel rounded-2xl overflow-hidden"
 			>
-				<div class="shade-card-slate px-6 py-4 border-b border-slate-200/70 flex items-center justify-between">
+				<div class="shade-card-slate px-4 sm:px-6 py-4 border-b border-slate-200/70 flex items-center justify-between">
 					<h3 id="toil-claims-heading" class="text-sm font-bold text-slate-900 text-balance">My TOIL Claims</h3>
 					<span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200/80 text-[11px] font-bold text-slate-700 tabular-nums">
 						{claims.length}
@@ -450,7 +450,7 @@
 				{:else}
 					<div class="divide-y divide-slate-200/60 max-h-96 overflow-y-auto">
 						{#each claims as c (c.claimId)}
-							<article class="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs hover:bg-slate-50/50 transition-[background-color] duration-150 ease-out">
+							<article class="px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs hover:bg-slate-50/50 transition-[background-color] duration-150 ease-out">
 								<div class="space-y-1 min-w-0">
 									<p class="font-semibold text-slate-900 tabular-nums">
 										{c.name} <span class="text-slate-400" aria-hidden="true">•</span> {formatDate(c.dateWorked)}
@@ -458,7 +458,7 @@
 									</p>
 									<p class="text-slate-600 text-pretty line-clamp-2">{c.reason}</p>
 								</div>
-								<div class="flex items-center gap-2 shrink-0">
+								<div class="flex flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
 									<span class="px-2.5 py-0.5 rounded-full font-semibold border {statusBadgeClass(c.status)}">
 										{c.status}
 									</span>

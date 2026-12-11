@@ -69,6 +69,15 @@
 	body {
 		background-color: #f8faf9;
 		color: #0d1914;
+		overflow-x: clip;
+	}
+
+	@media (max-width: 639px) {
+		input:not([type='checkbox']):not([type='radio']),
+		select,
+		textarea {
+			font-size: 16px;
+		}
 	}
 
 	h1 {
@@ -205,7 +214,13 @@
 		radial-gradient(62% 52% at 6% 4%, rgba(63, 154, 68, 0.11) 0%, rgba(63, 154, 68, 0) 68%),
 		radial-gradient(56% 48% at 94% 12%, rgba(11, 95, 158, 0.095) 0%, rgba(11, 95, 158, 0) 66%),
 		radial-gradient(50% 46% at 52% 96%, rgba(47, 125, 50, 0.075) 0%, rgba(47, 125, 50, 0) 70%);
-	background-attachment: fixed;
+	background-attachment: scroll;
+}
+
+@media (min-width: 1024px) {
+	.glass-canvas {
+		background-attachment: fixed;
+	}
 }
 
 .glass-card {
@@ -357,6 +372,15 @@
 
 .concentric-inner {
 	border-radius: var(--radius-inner);
+}
+
+.no-scrollbar {
+	scrollbar-width: none;
+	-ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+	display: none;
 }
 
 /* ==========================================================================

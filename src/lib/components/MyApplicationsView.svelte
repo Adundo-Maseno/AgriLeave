@@ -142,7 +142,7 @@
 />
 
 <section class="space-y-6 animate-fade-in" aria-label="My Leave Applications">
-	<header class="glass-panel shade-card-slate rounded-2xl p-6 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+	<header class="glass-panel shade-card-slate rounded-2xl p-4 sm:p-6 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
 		<div>
 			<div class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Leave History</div>
 			<h1 class="font-display text-2xl sm:text-3xl font-bold text-slate-900 mt-1 tracking-tight">My Leave Applications</h1>
@@ -159,11 +159,11 @@
 					bind:value={searchQuery}
 					placeholder="Search ID, type, reason, dates..."
 					aria-label="Search applications"
-					class="min-h-[42px] pl-9 pr-3.5 py-2 rounded-xl border border-slate-200/80 text-xs text-slate-900 placeholder:text-slate-500 bg-white w-full sm:w-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus-visible:border-emerald-600 transition-[border-color,box-shadow] duration-150"
+					class="min-h-[44px] pl-9 pr-3.5 py-2 rounded-xl border border-slate-200/80 text-base sm:text-xs text-slate-900 placeholder:text-slate-500 bg-white w-full sm:w-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus-visible:border-emerald-600 transition-[border-color,box-shadow] duration-150"
 				/>
 			</div>
 			<div
-				class="inline-flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1 border border-slate-200/70"
+				class="flex w-full sm:w-auto overflow-x-auto flex-nowrap no-scrollbar gap-1 rounded-xl bg-slate-100 p-1 border border-slate-200/70"
 				role="tablist"
 				aria-label="Filter applications by status"
 			>
@@ -173,7 +173,7 @@
 						role="tab"
 						aria-selected={statusFilter === tab}
 						onclick={() => (statusFilter = tab)}
-						class="min-h-[44px] px-3.5 py-2 rounded-lg text-xs font-semibold transition-[background-color,color,box-shadow] duration-150 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 {statusFilter === tab
+						class="min-h-[44px] shrink-0 whitespace-nowrap px-3.5 py-2 rounded-lg text-xs font-semibold transition-[background-color,color,box-shadow] duration-150 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 {statusFilter === tab
 							? 'bg-white text-emerald-700 shadow-2xs'
 							: 'text-slate-600 hover:text-slate-900'}"
 					>
@@ -235,7 +235,7 @@
 							</span>
 						</div>
 
-						<div class="grid grid-cols-2 gap-2 text-xs">
+						<div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 text-xs">
 							<div>
 								<span class="text-slate-500 block">Dates</span>
 								<span class="font-medium text-slate-800 tabular-nums">
@@ -256,11 +256,11 @@
 							</div>
 						</div>
 
-						<div class="flex flex-wrap items-center gap-2 pt-1">
+						<div class="grid {canModify(app) ? 'grid-cols-3' : 'grid-cols-1'} sm:flex sm:flex-wrap items-center gap-2 pt-1">
 							<button
 								type="button"
 								onclick={() => (selectedApp = app)}
-								class="min-h-[44px] px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-[0.98] text-slate-800 text-xs font-semibold transition-[background-color,transform] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+								class="min-h-[44px] px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-[0.98] text-slate-800 text-xs font-semibold inline-flex items-center justify-center transition-[background-color,transform] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
 							>
 								Details
 							</button>
@@ -268,7 +268,7 @@
 								<button
 									type="button"
 									onclick={() => openAmend(app)}
-									class="min-h-[44px] px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 active:scale-[0.98] text-[#0b5f9e] border border-sky-200/80 text-xs font-semibold transition-[background-color,transform] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b5f9e]"
+									class="min-h-[44px] px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 active:scale-[0.98] text-[#0b5f9e] border border-sky-200/80 text-xs font-semibold inline-flex items-center justify-center transition-[background-color,transform] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b5f9e]"
 								>
 									Amend
 								</button>
@@ -278,7 +278,7 @@
 										cancelApp = app;
 										cancelReason = '';
 									}}
-									class="min-h-[44px] px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 active:scale-[0.98] text-rose-700 border border-rose-200/80 text-xs font-semibold transition-[background-color,transform] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600"
+									class="min-h-[44px] px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 active:scale-[0.98] text-rose-700 border border-rose-200/80 text-xs font-semibold inline-flex items-center justify-center transition-[background-color,transform] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600"
 								>
 									Cancel
 								</button>
@@ -379,7 +379,7 @@
 
 {#if selectedApp}
 	<div
-		class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 animate-fade-in"
+		class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs p-0 sm:p-4 animate-fade-in"
 		role="dialog"
 		aria-modal="true"
 		aria-labelledby="details-modal-title"
@@ -387,8 +387,8 @@
 		onclick={(e) => { if (e.target === e.currentTarget) selectedApp = null; }}
 		onkeydown={(e) => { if (e.key === 'Escape') selectedApp = null; }}
 	>
-		<div class="glass-modal rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto animate-modal-pop">
-			<header class="px-6 py-4 bg-[#0d1914] text-white flex items-center justify-between gap-3">
+		<div class="glass-modal rounded-t-2xl sm:rounded-2xl max-w-lg w-full max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto animate-modal-pop">
+			<header class="sticky top-0 z-10 px-4 sm:px-6 py-4 bg-[#0d1914] text-white flex items-center justify-between gap-3">
 				<div>
 					<h2 id="details-modal-title" class="text-base font-bold">{selectedApp.leaveType}</h2>
 					<p class="text-xs text-emerald-200 tabular-nums font-mono">{selectedApp.id}</p>
@@ -402,7 +402,7 @@
 					<i class="fa-solid fa-xmark" aria-hidden="true"></i>
 				</button>
 			</header>
-			<div class="p-6 space-y-4 text-sm">
+			<div class="p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-4 text-sm">
 				<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
 					<div class="p-3.5 rounded-xl bg-slate-50/80 border border-slate-200/70">
 						<span class="text-slate-600 block mb-0.5">Dates</span>
@@ -528,7 +528,7 @@
 
 {#if amendApp}
 	<div
-		class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 animate-fade-in"
+		class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs p-0 sm:p-4 animate-fade-in"
 		role="dialog"
 		aria-modal="true"
 		aria-labelledby="amend-modal-title"
@@ -536,8 +536,8 @@
 		onclick={(e) => { if (e.target === e.currentTarget) amendApp = null; }}
 		onkeydown={(e) => { if (e.key === 'Escape') amendApp = null; }}
 	>
-		<div class="glass-modal rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto animate-modal-pop">
-			<header class="px-6 py-4 shade-card-blue border-b border-slate-200/70 flex items-center justify-between gap-3">
+		<div class="glass-modal rounded-t-2xl sm:rounded-2xl max-w-md w-full max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto animate-modal-pop">
+			<header class="sticky top-0 z-10 px-4 sm:px-6 py-4 bg-white/95 backdrop-blur-sm shade-card-blue border-b border-slate-200/70 flex items-center justify-between gap-3">
 				<h2 id="amend-modal-title" class="text-base font-bold text-slate-900">Amend Leave Dates</h2>
 				<button
 					type="button"
@@ -548,33 +548,33 @@
 					<i class="fa-solid fa-xmark" aria-hidden="true"></i>
 				</button>
 			</header>
-			<form onsubmit={submitAmend} class="p-6 space-y-4">
+			<form onsubmit={submitAmend} class="p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-4">
 				<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
 					<div>
 						<label for="amend-start" class="block text-xs font-semibold text-slate-600 mb-1.5">New Start Date</label>
-						<input id="amend-start" type="date" bind:value={amendStart} required class="min-h-[42px] w-full px-3 py-2 rounded-xl border border-slate-200/80 text-sm text-slate-900 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/35 focus-visible:border-[#0b5f9e]" />
+						<input id="amend-start" type="date" bind:value={amendStart} required class="min-h-[44px] w-full min-w-0 max-w-full px-3 py-2 rounded-xl border border-slate-200/80 text-base sm:text-sm text-slate-900 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/35 focus-visible:border-[#0b5f9e]" />
 					</div>
 					<div>
 						<label for="amend-end" class="block text-xs font-semibold text-slate-600 mb-1.5">New End Date</label>
-						<input id="amend-end" type="date" bind:value={amendEnd} min={amendStart} required class="min-h-[42px] w-full px-3 py-2 rounded-xl border border-slate-200/80 text-sm text-slate-900 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/35 focus-visible:border-[#0b5f9e]" />
+						<input id="amend-end" type="date" bind:value={amendEnd} min={amendStart} required class="min-h-[44px] w-full min-w-0 max-w-full px-3 py-2 rounded-xl border border-slate-200/80 text-base sm:text-sm text-slate-900 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/35 focus-visible:border-[#0b5f9e]" />
 					</div>
 				</div>
 				<div>
 					<label for="amend-reason" class="block text-xs font-semibold text-slate-600 mb-1.5">Reason for Amendment</label>
-					<textarea id="amend-reason" rows="2" bind:value={amendReason} required class="w-full px-3 py-2 rounded-xl border border-slate-200/80 text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/35 focus-visible:border-[#0b5f9e]"></textarea>
+					<textarea id="amend-reason" rows="2" bind:value={amendReason} required class="min-h-[44px] w-full min-w-0 px-3 py-2 rounded-xl border border-slate-200/80 text-base sm:text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/35 focus-visible:border-[#0b5f9e]"></textarea>
 				</div>
-				<div class="flex justify-end gap-2.5 pt-2">
+				<div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-2">
 					<button
 						type="button"
 						onclick={() => (amendApp = null)}
-						class="min-h-[44px] px-4 py-2 rounded-xl border border-slate-200/80 text-xs font-semibold text-slate-700 hover:bg-slate-50 active:scale-[0.98] transition-[background-color,transform] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500"
+						class="min-h-[44px] w-full sm:w-auto px-4 py-2 rounded-xl border border-slate-200/80 text-xs font-semibold text-slate-700 hover:bg-slate-50 active:scale-[0.98] inline-flex items-center justify-center transition-[background-color,transform] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500"
 					>
 						Close
 					</button>
 					<button
 						type="submit"
 						disabled={amending}
-						class="min-h-[44px] px-4 py-2 rounded-xl bg-[#0b5f9e] hover:bg-[#094e82] active:scale-[0.98] disabled:opacity-50 text-white text-xs font-semibold transition-[background-color,transform,opacity] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b5f9e] focus-visible:ring-offset-2"
+						class="min-h-[44px] w-full sm:w-auto px-4 py-2 rounded-xl bg-[#0b5f9e] hover:bg-[#094e82] active:scale-[0.98] disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center justify-center transition-[background-color,transform,opacity] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b5f9e] focus-visible:ring-offset-2"
 					>
 						{amending ? 'Saving...' : 'Save Amendment'}
 					</button>
@@ -586,7 +586,7 @@
 
 {#if cancelApp}
 	<div
-		class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 animate-fade-in"
+		class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs p-0 sm:p-4 animate-fade-in"
 		role="dialog"
 		aria-modal="true"
 		aria-labelledby="cancel-modal-title"
@@ -594,8 +594,8 @@
 		onclick={(e) => { if (e.target === e.currentTarget) cancelApp = null; }}
 		onkeydown={(e) => { if (e.key === 'Escape') cancelApp = null; }}
 	>
-		<div class="glass-modal rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto animate-modal-pop">
-			<header class="px-6 py-4 shade-card-rose border-b border-slate-200/70 flex items-center justify-between gap-3">
+		<div class="glass-modal rounded-t-2xl sm:rounded-2xl max-w-md w-full max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto animate-modal-pop">
+			<header class="sticky top-0 z-10 px-4 sm:px-6 py-4 bg-white/95 backdrop-blur-sm shade-card-rose border-b border-slate-200/70 flex items-center justify-between gap-3">
 				<h2 id="cancel-modal-title" class="text-base font-bold text-rose-700">Cancel Leave Application</h2>
 				<button
 					type="button"
@@ -606,26 +606,26 @@
 					<i class="fa-solid fa-xmark" aria-hidden="true"></i>
 				</button>
 			</header>
-			<form onsubmit={submitCancel} class="p-6 space-y-4">
+			<form onsubmit={submitCancel} class="p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-4">
 				<p class="text-xs text-slate-700 tabular-nums">
 					Are you sure you want to cancel <strong>{cancelApp.leaveType}</strong> ({formatDate(cancelApp.startDate)} – {formatDate(cancelApp.endDate)})? Any deducted leave days will be restored.
 				</p>
 				<div>
 					<label for="cancel-reason" class="block text-xs font-semibold text-slate-600 mb-1.5">Cancellation Reason</label>
-					<textarea id="cancel-reason" rows="2" bind:value={cancelReason} required placeholder="Reason for cancelling..." class="w-full px-3 py-2 rounded-xl border border-slate-200/80 text-sm text-slate-900 placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/35 focus-visible:border-rose-600"></textarea>
+					<textarea id="cancel-reason" rows="2" bind:value={cancelReason} required placeholder="Reason for cancelling..." class="min-h-[44px] w-full min-w-0 px-3 py-2 rounded-xl border border-slate-200/80 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/35 focus-visible:border-rose-600"></textarea>
 				</div>
-				<div class="flex justify-end gap-2.5 pt-2">
+				<div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-2">
 					<button
 						type="button"
 						onclick={() => (cancelApp = null)}
-						class="min-h-[44px] px-4 py-2 rounded-xl border border-slate-200/80 text-xs font-semibold text-slate-700 hover:bg-slate-50 active:scale-[0.98] transition-[background-color,transform] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500"
+						class="min-h-[44px] w-full sm:w-auto px-4 py-2 rounded-xl border border-slate-200/80 text-xs font-semibold text-slate-700 hover:bg-slate-50 active:scale-[0.98] inline-flex items-center justify-center transition-[background-color,transform] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500"
 					>
 						Keep Application
 					</button>
 					<button
 						type="submit"
 						disabled={cancelling}
-						class="min-h-[44px] px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-[0.98] disabled:opacity-50 text-white text-xs font-semibold transition-[background-color,transform,opacity] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 focus-visible:ring-offset-2"
+						class="min-h-[44px] w-full sm:w-auto px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-[0.98] disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center justify-center transition-[background-color,transform,opacity] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 focus-visible:ring-offset-2"
 					>
 						{cancelling ? 'Cancelling...' : 'Confirm Cancel'}
 					</button>

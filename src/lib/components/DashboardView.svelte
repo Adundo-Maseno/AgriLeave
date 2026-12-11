@@ -208,7 +208,7 @@
 </script>
 
 <section class="space-y-6 animate-fade-in" aria-label="Employee Leave Dashboard">
-	<header class="glass-panel shade-card-slate rounded-2xl p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+	<header class="glass-panel shade-card-slate rounded-2xl p-4 sm:p-6 lg:p-7 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
 		<div class="min-w-0">
 			<div class="flex flex-wrap items-center gap-2.5 text-xs font-semibold uppercase tracking-wider text-emerald-700">
 				<span class="inline-flex items-center gap-1.5">
@@ -228,11 +228,11 @@
 			</p>
 		</div>
 
-		<div class="flex flex-wrap items-center gap-2.5 shrink-0">
+		<div class="grid grid-cols-1 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2.5 w-full lg:w-auto shrink-0">
 			<button
 				type="button"
 				onclick={() => setActiveView('apply')}
-				class="min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:scale-[0.98] text-white text-sm font-semibold shadow-xs transition-[background-color,transform,box-shadow] duration-150 ease-out inline-flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+				class="min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:scale-[0.98] text-white text-sm font-semibold shadow-xs transition-[background-color,transform,box-shadow] duration-150 ease-out inline-flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
 			>
 				<i class="fa-solid fa-calendar-plus text-xs" aria-hidden="true"></i>
 				<span>Apply for Leave</span>
@@ -240,7 +240,7 @@
 			<button
 				type="button"
 				onclick={() => setActiveView('handover')}
-				class="min-h-[44px] px-4 py-2.5 rounded-xl bg-white/75 hover:bg-white active:scale-[0.98] text-slate-700 border border-slate-200/80 text-sm font-semibold transition-[background-color,border-color,transform] duration-150 ease-out inline-flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+				class="min-h-[44px] px-4 py-2.5 rounded-xl bg-white/75 hover:bg-white active:scale-[0.98] text-slate-700 border border-slate-200/80 text-sm font-semibold transition-[background-color,border-color,transform] duration-150 ease-out inline-flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
 			>
 				<i class="fa-solid fa-handshake text-xs text-slate-600" aria-hidden="true"></i>
 				<span>{showCompensation ? 'Handover & TOIL' : 'Handover'}</span>
@@ -249,7 +249,7 @@
 				<button
 					type="button"
 					onclick={() => setActiveView('team')}
-					class="min-h-[44px] px-4 py-2.5 rounded-xl bg-sky-50/80 hover:bg-sky-100/80 active:scale-[0.98] text-[#0b5f9e] border border-sky-200/80 text-sm font-semibold transition-[background-color,border-color,transform] duration-150 ease-out inline-flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b5f9e] focus-visible:ring-offset-2"
+					class="min-h-[44px] px-4 py-2.5 rounded-xl bg-sky-50/80 hover:bg-sky-100/80 active:scale-[0.98] text-[#0b5f9e] border border-sky-200/80 text-sm font-semibold transition-[background-color,border-color,transform] duration-150 ease-out inline-flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b5f9e] focus-visible:ring-offset-2"
 				>
 					<i class="fa-solid fa-user-check text-xs" aria-hidden="true"></i>
 					<span>Team Approvals</span>
@@ -275,7 +275,7 @@
 			<button
 				type="button"
 				onclick={loadDashboard}
-				class="min-h-[44px] px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold transition-colors cursor-pointer shrink-0 inline-flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 focus-visible:ring-offset-2"
+				class="min-h-[44px] px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold transition-colors cursor-pointer shrink-0 inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 focus-visible:ring-offset-2"
 			>
 				<i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
 				<span>Retry</span>
@@ -304,7 +304,7 @@
 			<button
 				type="button"
 				onclick={() => setActiveView('team')}
-				class="min-h-[44px] px-4 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 active:scale-[0.98] text-white text-xs font-semibold shadow-xs transition-[background-color,transform] duration-150 ease-out inline-flex items-center gap-2 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 focus-visible:ring-offset-2"
+				class="min-h-[44px] px-4 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 active:scale-[0.98] text-white text-xs font-semibold shadow-xs transition-[background-color,transform] duration-150 ease-out inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-600 focus-visible:ring-offset-2"
 			>
 				<i class="fa-solid fa-user-check" aria-hidden="true"></i>
 				<span>Review Team Approvals</span>
@@ -334,7 +334,7 @@
 			<button
 				type="button"
 				onclick={() => setActiveView('apply')}
-				class="min-h-[44px] px-4 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 active:scale-[0.98] text-white text-xs font-semibold shadow-xs transition-[background-color,transform] duration-150 ease-out inline-flex items-center gap-2 shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
+				class="min-h-[44px] px-4 py-2 rounded-xl bg-amber-700 hover:bg-amber-800 active:scale-[0.98] text-white text-xs font-semibold shadow-xs transition-[background-color,transform] duration-150 ease-out inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
 			>
 				<i class="fa-solid fa-calendar-plus" aria-hidden="true"></i>
 				<span>Use Brought-Forward Days</span>
@@ -345,10 +345,10 @@
 	{#if balances}
 		<section
 			aria-label="Leave Balances"
-			class="grid grid-cols-1 sm:grid-cols-2 {showCompensation ? 'lg:grid-cols-5' : 'lg:grid-cols-4'} gap-4"
+			class="grid grid-cols-2 {showCompensation ? 'lg:grid-cols-5' : 'lg:grid-cols-4'} gap-3 sm:gap-4"
 		>
 			<!-- Annual Leave -->
-			<article class="glass-card shade-card-emerald rounded-2xl p-5 flex flex-col justify-between card-lift stagger-1">
+			<article class="glass-card shade-card-emerald rounded-2xl p-4 sm:p-5 flex flex-col justify-between card-lift stagger-1">
 				<div>
 					<div class="flex items-center justify-between gap-2">
 						<span class="text-xs font-semibold uppercase tracking-wider text-slate-600">Annual Leave</span>
@@ -357,7 +357,7 @@
 						</span>
 					</div>
 					<div class="mt-3 flex items-baseline gap-1.5">
-						<span class="text-3xl font-extrabold text-slate-900 tabular-nums tracking-tight">
+						<span class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums tracking-tight">
 							{formatDays(balances.annual.available)}
 						</span>
 						<span class="text-xs font-medium text-slate-600">days</span>
@@ -385,7 +385,7 @@
 			</article>
 
 			<!-- Brought Forward -->
-			<article class="glass-card shade-card-blue rounded-2xl p-5 flex flex-col justify-between card-lift stagger-2">
+			<article class="glass-card shade-card-blue rounded-2xl p-4 sm:p-5 flex flex-col justify-between card-lift stagger-2">
 				<div>
 					<div class="flex items-center justify-between gap-2">
 						<span class="text-xs font-semibold uppercase tracking-wider text-slate-600">Brought Forward</span>
@@ -394,7 +394,7 @@
 						</span>
 					</div>
 					<div class="mt-3 flex items-baseline gap-1.5">
-						<span class="text-3xl font-extrabold text-slate-900 tabular-nums tracking-tight">
+						<span class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums tracking-tight">
 							{formatDays(balances.broughtForward.available)}
 						</span>
 						<span class="text-xs font-medium text-slate-600">days</span>
@@ -413,7 +413,7 @@
 
 			{#if showCompensation}
 				<!-- Compensation / TOIL -->
-				<article class="glass-card shade-card-slate rounded-2xl p-5 flex flex-col justify-between card-lift stagger-3">
+				<article class="glass-card shade-card-slate rounded-2xl p-4 sm:p-5 flex flex-col justify-between card-lift stagger-3">
 					<div>
 						<div class="flex items-center justify-between gap-2">
 							<span class="text-xs font-semibold uppercase tracking-wider text-slate-600">Compensation (TOIL)</span>
@@ -422,7 +422,7 @@
 							</span>
 						</div>
 						<div class="mt-3 flex items-baseline gap-1.5">
-							<span class="text-3xl font-extrabold text-slate-900 tabular-nums tracking-tight">
+							<span class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums tracking-tight">
 								{formatDays(balances.compensation.balance)}
 							</span>
 							<span class="text-xs font-medium text-slate-600">days</span>
@@ -435,7 +435,7 @@
 			{/if}
 
 			<!-- Sick Leave -->
-			<article class="glass-card shade-card-amber rounded-2xl p-5 flex flex-col justify-between card-lift stagger-4">
+			<article class="glass-card shade-card-amber rounded-2xl p-4 sm:p-5 flex flex-col justify-between card-lift stagger-4">
 				<div>
 					<div class="flex items-center justify-between gap-2">
 						<span class="text-xs font-semibold uppercase tracking-wider text-slate-600">Sick Leave</span>
@@ -444,7 +444,7 @@
 						</span>
 					</div>
 					<div class="mt-3 flex items-baseline gap-1.5">
-						<span class="text-3xl font-extrabold text-slate-900 tabular-nums tracking-tight">
+						<span class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums tracking-tight">
 							{formatDays(balances.sick.available)}
 						</span>
 						<span class="text-xs font-medium text-slate-600">left</span>
@@ -472,7 +472,7 @@
 
 			<!-- Deficit Card -->
 			<article
-				class="glass-card rounded-2xl p-5 flex flex-col justify-between card-lift stagger-5 {balances.annual.deficit > 0
+				class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between card-lift stagger-5 {showCompensation ? 'col-span-2 lg:col-span-1' : ''} {balances.annual.deficit > 0
 					? 'shade-card-rose border-rose-200/80'
 					: 'shade-card-emerald border-emerald-200/80'}"
 			>
@@ -495,7 +495,7 @@
 					</div>
 					<div class="mt-3 flex items-baseline gap-1.5">
 						<span
-							class="text-3xl font-extrabold tabular-nums tracking-tight {balances.annual.deficit > 0
+							class="text-2xl sm:text-3xl font-extrabold tabular-nums tracking-tight {balances.annual.deficit > 0
 								? 'text-rose-700'
 								: 'text-emerald-800'}"
 						>
@@ -515,7 +515,7 @@
 
 	<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 		<section aria-label="Recent Leave Applications" class="lg:col-span-2 glass-panel rounded-2xl overflow-hidden">
-			<header class="px-6 py-4 shade-card-slate border-b border-slate-200/70 flex items-center justify-between gap-4">
+			<header class="px-4 sm:px-6 py-4 shade-card-slate border-b border-slate-200/70 flex items-center justify-between gap-4">
 				<div>
 					<h2 class="text-base font-bold text-slate-900">Recent Leave Applications</h2>
 					<p class="text-xs text-slate-600">Your latest requests and approval status</p>
@@ -546,7 +546,7 @@
 				<div class="divide-y divide-slate-100">
 					{#each recentApplications.slice(0, 6) as app (app.id)}
 						{@const statusLabel = displayStatusLabel(app)}
-						<article class="px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 hover:bg-slate-50/70 transition-colors duration-150">
+						<article class="px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 hover:bg-slate-50/70 transition-colors duration-150">
 							<div class="min-w-0">
 								<div class="flex flex-wrap items-center gap-2">
 									<span class="font-semibold text-sm text-slate-900">{app.leaveType}</span>
@@ -577,7 +577,7 @@
 
 		<div class="space-y-6">
 			<section aria-labelledby="absence-digest-heading" class="glass-panel rounded-2xl overflow-hidden flex flex-col">
-				<header class="px-6 py-4 shade-card-blue border-b border-slate-200/70 flex items-center justify-between gap-3">
+				<header class="px-4 sm:px-6 py-4 shade-card-blue border-b border-slate-200/70 flex items-center justify-between gap-3">
 					<div class="flex items-center gap-2.5 min-w-0">
 						<span class="text-[#0b5f9e] bg-transparent shrink-0" aria-hidden="true">
 							<i class="fa-solid fa-users-slash text-sm"></i>
@@ -598,9 +598,9 @@
 						</div>
 					{:else}
 						{#each absenceDigest as away, idx (`${away.email}-${away.startDate}-${idx}`)}
-							<article class="px-5 py-3.5 space-y-1 hover:bg-slate-50/60 transition-colors duration-150">
-								<div class="flex items-start justify-between gap-2">
-									<p class="text-sm font-semibold text-slate-900 truncate">
+							<article class="px-4 sm:px-5 py-3.5 space-y-1 hover:bg-slate-50/60 transition-colors duration-150">
+								<div class="flex flex-wrap items-start justify-between gap-1.5">
+									<p class="text-sm font-semibold text-slate-900 min-w-0 leading-snug">
 										{away.name}
 										<span class="text-xs font-medium text-slate-600">({away.department})</span>
 									</p>
@@ -628,7 +628,7 @@
 		aria-labelledby="long-weekend-planner-heading"
 		class="glass-panel rounded-2xl overflow-hidden"
 	>
-		<header class="px-6 py-4 border-b border-slate-200/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shade-card-emerald">
+		<header class="px-4 sm:px-6 py-4 border-b border-slate-200/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shade-card-emerald">
 			<div class="flex items-start gap-3">
 				<span class="mt-0.5 text-[#2f7d32] bg-transparent shrink-0" aria-hidden="true">
 					<i class="fa-solid fa-calendar-week text-base"></i>
@@ -643,12 +643,12 @@
 				</div>
 			</div>
 
-			<div class="flex items-center gap-2 shrink-0">
+			<div class="flex flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
 				{#if isAdmin}
 					<button
 						type="button"
 						onclick={() => setActiveView('admin')}
-						class="min-h-[44px] px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/80 text-xs font-semibold transition-ui pressable cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2f7d32]"
+						class="min-h-[44px] px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/80 text-xs font-semibold transition-ui pressable inline-flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2f7d32]"
 					>
 						Manage Holidays
 					</button>
@@ -656,7 +656,7 @@
 				<button
 					type="button"
 					onclick={() => navigateToApplyLeave(null)}
-					class="min-h-[44px] px-4 py-2 rounded-xl bg-[#2f7d32] hover:bg-[#256428] active:scale-[0.98] text-white text-xs font-semibold shadow-xs transition-[background-color,transform] duration-150 ease-out inline-flex items-center gap-2 shrink-0 w-fit cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2f7d32]"
+					class="min-h-[44px] px-4 py-2 rounded-xl bg-[#2f7d32] hover:bg-[#256428] active:scale-[0.98] text-white text-xs font-semibold shadow-xs transition-[background-color,transform] duration-150 ease-out inline-flex items-center justify-center gap-2 shrink-0 w-fit cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2f7d32]"
 				>
 					<i class="fa-solid fa-calendar-plus" aria-hidden="true"></i>
 					<span>Plan Leave Ahead</span>
@@ -670,10 +670,10 @@
 					No upcoming public holidays scheduled.
 				</p>
 			{:else}
-				<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-start">
+				<div class="flex overflow-x-auto snap-x snap-mandatory gap-3 pb-2 -mx-1 px-1 no-scrollbar sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-5 sm:overflow-visible items-stretch sm:items-start">
 					{#each plannedHolidays as h, idx (h.id)}
 						<article
-							class="glass-card rounded-xl p-3 flex flex-col gap-2 card-lift stagger-{Math.min(5, idx + 1)} {h.bridgeKind !== 'standard'
+							class="min-w-[240px] sm:min-w-0 snap-start glass-card rounded-xl p-3 flex flex-col gap-2 card-lift stagger-{Math.min(5, idx + 1)} {h.bridgeKind !== 'standard'
 								? 'border-[#0b5f9e]/25 border-l-[3px] border-l-[#0b5f9e] shade-card-blue'
 								: 'border-slate-200/80 border-l-[3px] border-l-[#2f7d32]'}"
 						>
@@ -690,15 +690,15 @@
 								</span>
 							</div>
 
-							<h3 class="text-xs font-bold text-[#0d1914] leading-snug truncate" title={h.name}>
+							<h3 class="text-xs font-bold text-[#0d1914] leading-snug line-clamp-2" title={h.name}>
 								{h.name}
 							</h3>
 
 							<div class="space-y-1.5 pt-1.5 border-t border-slate-200/60">
 								{#if h.bridgeTip}
-									<p class="text-[11px] font-medium text-[#0b5f9e] bg-[#0b5f9e]/[0.06] border border-[#0b5f9e]/20 rounded-lg px-2 py-1 flex items-center gap-1.5">
-										<i class="fa-solid fa-calendar-check text-[#0b5f9e] text-[10px] shrink-0" aria-hidden="true"></i>
-										<span class="truncate">{h.bridgeTip}</span>
+									<p class="text-[11px] font-medium text-[#0b5f9e] bg-[#0b5f9e]/[0.06] border border-[#0b5f9e]/20 rounded-lg px-2 py-1 flex items-start gap-1.5">
+										<i class="fa-solid fa-calendar-check text-[#0b5f9e] text-[10px] shrink-0 mt-0.5" aria-hidden="true"></i>
+										<span class="line-clamp-2">{h.bridgeTip}</span>
 									</p>
 									{#if h.bridgeDate && h.bridgeLabel}
 										<button

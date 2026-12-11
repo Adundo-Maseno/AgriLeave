@@ -15,6 +15,47 @@
 	let loading = $state(true);
 	let loadError = $state('');
 	let data = $state<TeamAvailabilityPayload | null>(null);
+	let selectedCell = $state<{
+		key: string;
+		staffName: string;
+		date: string;
+		status: 'leave' | 'pending' | 'handover' | 'holiday' | 'overlap';
+		detail: string;
+	} | null>(null);
+
+	function formatDayIso(dayNum: number): string {
+		return `${year}-${String(month).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+	}
+
+	function inspectCell(
+		key: string,
+		staffName: string,
+		date: string,
+		status: 'leave' | 'pending' | 'handover' | 'holiday' | 'overlap',
+		detail: string
+	) {
+		if (selectedCell?.key === key) {
+			selectedCell = null;
+			return;
+		}
+		selectedCell = { key, staffName, date, status, detail };
+	}
+
+	function selectedStatusLabel(status: 'leave' | 'pending' | 'handover' | 'holiday' | 'overlap'): string {
+		if (status === 'leave') return 'Approved Leave';
+		if (status === 'pending') return 'Pending Review';
+		if (status === 'handover') return 'Handover Cover';
+		if (status === 'holiday') return 'Public Holiday';
+		return 'Dept Overlap';
+	}
+
+	function selectedStatusBadgeClass(status: 'leave' | 'pending' | 'handover' | 'holiday' | 'overlap'): string {
+		if (status === 'leave') return 'bg-[#2f7d32] text-white';
+		if (status === 'pending') return 'bg-amber-400 text-amber-950';
+		if (status === 'handover') return 'bg-[#0b5f9e]/15 text-[#0b5f9e] border border-[#0b5f9e]/25';
+		if (status === 'holiday') return 'bg-amber-100 text-amber-900 border border-amber-200';
+		return 'bg-rose-600 text-white';
+	}
 
 	const monthNames = [
 		'January',
@@ -82,6 +123,7 @@
 	}
 
 	function shiftMonth(delta: number) {
+		selectedCell = null;
 		let nextMonth = month + delta;
 		let nextYear = year;
 		if (nextMonth < 1) {
@@ -97,12 +139,14 @@
 	}
 
 	function jumpToToday() {
+		selectedCell = null;
 		year = todayYear;
 		month = todayMonth;
 		loadWallchart();
 	}
 
 	function handleDeptChange() {
+		selectedCell = null;
 		loadWallchart();
 	}
 
@@ -114,7 +158,7 @@
 	class="glass-panel rounded-2xl overflow-hidden animate-fade-in"
 >
 	<!-- Header & Controls -->
-	<header class="px-5 py-4 bg-[#0d1914] text-white flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+	<header class="px-4 sm:px-5 py-4 bg-[#0d1914] text-white flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
 		<div class="flex items-start gap-3">
 			<span class="mt-0.5 text-emerald-400 bg-transparent shrink-0" aria-hidden="true">
 				<i class="fa-solid fa-calendar-days text-base"></i>
@@ -129,13 +173,13 @@
 			</div>
 		</div>
 
-		<div class="flex flex-wrap items-center gap-2">
+		<div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full lg:w-auto">
 			<label for="wallchart-dept-{scope}" class="sr-only">Filter by department</label>
 			<select
 				id="wallchart-dept-{scope}"
 				bind:value={department}
 				onchange={handleDeptChange}
-				class="min-h-[44px] px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 cursor-pointer"
+				class="w-full sm:w-auto min-h-[44px] px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white text-base sm:text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 cursor-pointer"
 			>
 				<option value="all" class="text-slate-900">All Departments</option>
 				{#each data?.departments ?? [] as dept (dept)}
@@ -143,35 +187,37 @@
 				{/each}
 			</select>
 
-			<div class="inline-flex items-center rounded-xl bg-white/10 border border-white/20 overflow-hidden">
+			<div class="flex items-center gap-2 w-full sm:w-auto">
+				<div class="flex-1 sm:flex-initial justify-between inline-flex items-center rounded-xl bg-white/10 border border-white/20 overflow-hidden">
+					<button
+						type="button"
+						onclick={() => shiftMonth(-1)}
+						class="min-w-[44px] min-h-[44px] px-3 hover:bg-white/15 text-white flex items-center justify-center transition-ui cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400"
+						aria-label="Previous month"
+					>
+						<i class="fa-solid fa-chevron-left text-xs" aria-hidden="true"></i>
+					</button>
+					<span class="px-3 text-xs font-bold tabular-nums min-w-[120px] text-center">
+						{monthLabel}
+					</span>
+					<button
+						type="button"
+						onclick={() => shiftMonth(1)}
+						class="min-w-[44px] min-h-[44px] px-3 hover:bg-white/15 text-white flex items-center justify-center transition-ui cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400"
+						aria-label="Next month"
+					>
+						<i class="fa-solid fa-chevron-right text-xs" aria-hidden="true"></i>
+					</button>
+				</div>
+
 				<button
 					type="button"
-					onclick={() => shiftMonth(-1)}
-					class="min-w-[44px] min-h-[44px] px-3 hover:bg-white/15 text-white flex items-center justify-center transition-ui cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400"
-					aria-label="Previous month"
+					onclick={jumpToToday}
+					class="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#2f7d32] hover:bg-[#256428] text-white text-xs font-semibold transition-ui active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 shrink-0"
 				>
-					<i class="fa-solid fa-chevron-left text-xs" aria-hidden="true"></i>
-				</button>
-				<span class="px-3 text-xs font-bold tabular-nums min-w-[120px] text-center">
-					{monthLabel}
-				</span>
-				<button
-					type="button"
-					onclick={() => shiftMonth(1)}
-					class="min-w-[44px] min-h-[44px] px-3 hover:bg-white/15 text-white flex items-center justify-center transition-ui cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400"
-					aria-label="Next month"
-				>
-					<i class="fa-solid fa-chevron-right text-xs" aria-hidden="true"></i>
+					Today
 				</button>
 			</div>
-
-			<button
-				type="button"
-				onclick={jumpToToday}
-				class="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#2f7d32] hover:bg-[#256428] text-white text-xs font-semibold transition-ui active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
-			>
-				Today
-			</button>
 		</div>
 	</header>
 
@@ -196,13 +242,13 @@
 			No active team members found for this scope/department.
 		</div>
 	{:else}
-		<div class="overflow-x-auto max-h-[520px] overflow-y-auto relative">
+		<div class="overflow-x-auto max-h-[65dvh] sm:max-h-[520px] overflow-y-auto overscroll-x-contain relative">
 			<table class="w-full border-collapse text-[11px]">
-				<thead class="sticky top-0 z-20 bg-slate-50/95 backdrop-blur-md shadow-[0_1px_0_rgba(15,23,42,0.08)]">
+				<thead class="sticky top-0 z-20 bg-slate-50 shadow-[0_1px_0_rgba(15,23,42,0.08)]">
 					<tr>
 						<th
 							scope="col"
-							class="sticky left-0 z-30 bg-slate-50/95 backdrop-blur-md text-left px-4 py-2.5 font-bold text-slate-700 uppercase tracking-wider text-[10px] min-w-[180px] border-r border-slate-200/80"
+							class="sticky left-0 z-30 bg-slate-50 text-left px-2.5 sm:px-4 py-2.5 font-bold text-slate-700 uppercase tracking-wider text-[10px] min-w-[116px] max-w-[128px] sm:min-w-[180px] sm:max-w-[200px] border-r border-slate-200/80"
 						>
 							Staff Member
 						</th>
@@ -227,16 +273,23 @@
 						<tr class="hover:bg-slate-50/70 transition-colors">
 							<th
 								scope="row"
-								class="sticky left-0 z-10 bg-white/92 backdrop-blur-md px-4 py-2 text-left border-r border-slate-200/80 min-w-[180px] max-w-[200px]"
+								class="sticky left-0 z-10 bg-white px-2.5 sm:px-4 py-2 text-left border-r border-slate-200/80 min-w-[116px] max-w-[128px] sm:min-w-[180px] sm:max-w-[200px]"
 							>
 								<p class="font-semibold text-slate-900 truncate text-xs">{row.name}</p>
 								<p class="text-[10px] text-slate-600 truncate font-normal">{row.department}</p>
 							</th>
 
 							{#each row.days as cell (cell.day)}
+								{@const cellKey = `${row.email}:${cell.day}`}
+								{@const isInspectable =
+									cell.status === 'leave' ||
+									cell.status === 'pending' ||
+									cell.status === 'handover' ||
+									cell.status === 'holiday'}
+								{@const isSelected = selectedCell?.key === cellKey}
 								<td
 									title="{row.name} • {cell.date} • {cell.status.toUpperCase()}{cell.detail ? `: ${cell.detail}` : ''}"
-									class="px-0.5 py-1.5 text-center border-r border-slate-100/80 tabular-nums select-none {cell.status === 'weekend'
+									class="px-0.5 py-1.5 text-center border-r border-slate-100/80 tabular-nums select-none {isSelected ? 'ring-2 ring-inset ring-slate-900' : ''} {cell.status === 'weekend'
 										? 'bg-slate-100/70 text-slate-500'
 										: cell.status === 'holiday'
 											? 'bg-amber-100/80 text-amber-900'
@@ -248,21 +301,37 @@
 														? 'bg-[#0b5f9e]/12 text-[#0b5f9e] font-semibold'
 														: 'bg-white text-emerald-800/45'}"
 								>
-									{#if cell.status === 'weekend'}
+									{#if isInspectable}
+										<button
+											type="button"
+											onclick={() =>
+												inspectCell(
+													cellKey,
+													row.name,
+													cell.date,
+													cell.status as 'leave' | 'pending' | 'handover' | 'holiday',
+													cell.detail || cell.code || cell.status
+												)}
+											aria-pressed={isSelected}
+											class="w-full min-h-[28px] flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-slate-900 rounded-xs"
+										>
+											{#if cell.status === 'holiday'}
+												<i class="fa-solid fa-flag text-[10px]" aria-hidden="true"></i>
+												<span class="sr-only">Public Holiday: {cell.detail}</span>
+											{:else if cell.status === 'leave'}
+												<span aria-hidden="true">{cell.code || 'AL'}</span>
+												<span class="sr-only">Approved {cell.detail}</span>
+											{:else if cell.status === 'pending'}
+												<span aria-hidden="true">?</span>
+												<span class="sr-only">Pending {cell.detail}</span>
+											{:else}
+												<i class="fa-solid fa-handshake text-[10px]" aria-hidden="true"></i>
+												<span class="sr-only">{cell.detail}</span>
+											{/if}
+										</button>
+									{:else if cell.status === 'weekend'}
 										<span aria-hidden="true">•</span>
 										<span class="sr-only">Weekend ({cell.date})</span>
-									{:else if cell.status === 'holiday'}
-										<i class="fa-solid fa-flag text-[10px]" aria-hidden="true"></i>
-										<span class="sr-only">Public Holiday: {cell.detail}</span>
-									{:else if cell.status === 'leave'}
-										<span aria-hidden="true">{cell.code || 'AL'}</span>
-										<span class="sr-only">Approved {cell.detail}</span>
-									{:else if cell.status === 'pending'}
-										<span aria-hidden="true">?</span>
-										<span class="sr-only">Pending {cell.detail}</span>
-									{:else if cell.status === 'handover'}
-										<i class="fa-solid fa-handshake text-[10px]" aria-hidden="true"></i>
-										<span class="sr-only">{cell.detail}</span>
 									{:else}
 										<span aria-hidden="true">✓</span>
 										<span class="sr-only">Available</span>
@@ -276,26 +345,42 @@
 						<tr class="bg-rose-50/80 border-t-2 border-rose-200">
 							<th
 								scope="row"
-								class="sticky left-0 z-10 bg-rose-50 px-4 py-2 text-left border-r border-rose-200 text-rose-800 font-bold text-[10px] uppercase tracking-wider"
+								class="sticky left-0 z-10 bg-rose-50 px-2.5 sm:px-4 py-2 text-left border-r border-rose-200 text-rose-800 font-bold text-[10px] uppercase tracking-wider min-w-[116px] max-w-[128px] sm:min-w-[180px] sm:max-w-[200px]"
 							>
 								<i class="fa-solid fa-triangle-exclamation mr-1" aria-hidden="true"></i>
 								Dept Overlaps
 							</th>
 							{#each dayHeaders as dh (dh.day)}
 								{@const conflicts = overlapByDay.get(dh.day)}
+								{@const overlapKey = `overlap:${dh.day}`}
+								{@const isOverlapSelected = selectedCell?.key === overlapKey}
 								<td
 									title={conflicts
 										? `Scheduling Conflict: ${conflicts.map((c) => `${c.department} (${c.count} away)`).join(', ')}`
 										: ''}
-									class="px-0.5 py-1.5 text-center border-r border-rose-100"
+									class="px-0.5 py-1.5 text-center border-r border-rose-100 {isOverlapSelected ? 'ring-2 ring-inset ring-rose-800' : ''}"
 								>
 									{#if conflicts}
-										<span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-rose-600 text-white font-bold text-[10px]" aria-hidden="true">
-											!
-										</span>
-										<span class="sr-only">
-											Conflict: {conflicts.map((c) => `${c.department} (${c.count} away)`).join(', ')}
-										</span>
+										<button
+											type="button"
+											onclick={() =>
+												inspectCell(
+													overlapKey,
+													'Department Overlap',
+													formatDayIso(dh.day),
+													'overlap',
+													conflicts.map((c) => `${c.department} (${c.count} away)`).join(', ')
+												)}
+											aria-pressed={isOverlapSelected}
+											class="inline-flex items-center justify-center w-6 h-6 rounded-full cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-rose-800"
+										>
+											<span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-rose-600 text-white font-bold text-[10px]" aria-hidden="true">
+												!
+											</span>
+											<span class="sr-only">
+												Conflict: {conflicts.map((c) => `${c.department} (${c.count} away)`).join(', ')}
+											</span>
+										</button>
 									{/if}
 								</td>
 							{/each}
@@ -305,8 +390,37 @@
 			</table>
 		</div>
 
+		{#if selectedCell}
+			<div
+				role="status"
+				aria-live="polite"
+				class="px-4 sm:px-5 py-2.5 bg-slate-50 border-t border-slate-200/80 flex items-center justify-between gap-3 text-xs"
+			>
+				<div class="min-w-0 space-y-0.5">
+					<div class="flex flex-wrap items-center gap-2">
+						<span class="font-bold text-slate-900">{selectedCell.staffName}</span>
+						<span class="text-slate-500 tabular-nums">{selectedCell.date}</span>
+						<span class="px-2 py-0.5 rounded-full text-[10px] font-bold {selectedStatusBadgeClass(selectedCell.status)}">
+							{selectedStatusLabel(selectedCell.status)}
+						</span>
+					</div>
+					{#if selectedCell.detail}
+						<p class="text-slate-700 text-pretty">{selectedCell.detail}</p>
+					{/if}
+				</div>
+				<button
+					type="button"
+					onclick={() => (selectedCell = null)}
+					aria-label="Dismiss cell details"
+					class="min-w-[44px] min-h-[44px] -mr-2 rounded-xl flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 shrink-0 cursor-pointer transition-[background-color,color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
+				>
+					<i class="fa-solid fa-xmark" aria-hidden="true"></i>
+				</button>
+			</div>
+		{/if}
+
 		<!-- Legend & Footer -->
-		<footer class="px-5 py-3 bg-white/60 backdrop-blur-sm border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-3 text-[11px] text-slate-700">
+		<footer class="px-4 sm:px-5 py-3 bg-white/60 backdrop-blur-sm border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-3 text-[11px] text-slate-700">
 			<div class="flex flex-wrap items-center gap-3">
 				<span class="inline-flex items-center gap-1.5">
 					<span class="w-4 h-4 rounded bg-[#2f7d32] text-white text-[9px] font-bold inline-flex items-center justify-center">AN</span>

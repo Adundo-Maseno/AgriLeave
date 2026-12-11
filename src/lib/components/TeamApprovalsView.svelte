@@ -151,7 +151,7 @@
 	<!-- Header & Batch Selection Toolbar -->
 	<section
 		aria-labelledby="team-approvals-heading"
-		class="glass-panel shade-card-emerald rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+		class="glass-panel shade-card-emerald rounded-2xl p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
 	>
 		<div class="flex items-start gap-3">
 			<span class="mt-0.5 text-emerald-700 bg-transparent shrink-0" aria-hidden="true">
@@ -171,7 +171,7 @@
 			<div
 				role="region"
 				aria-label="Batch approval actions"
-				class="flex flex-wrap items-center gap-2.5 bg-white/95 border border-slate-200/80 px-3.5 py-2 rounded-xl shadow-2xs shrink-0"
+				class="flex flex-wrap items-center justify-between sm:justify-start gap-2.5 w-full sm:w-auto bg-white/95 border border-slate-200/80 px-3.5 py-2 rounded-xl shadow-2xs shrink-0"
 			>
 				<span class="text-xs font-semibold text-slate-700 px-1.5 tabular-nums">
 					{selectedIds.size} selected
@@ -203,7 +203,7 @@
 		aria-labelledby="pending-requests-heading"
 		class="glass-panel rounded-2xl overflow-hidden"
 	>
-		<div class="shade-card-slate px-6 py-4 border-b border-slate-200/70 flex items-center justify-between gap-4">
+		<div class="shade-card-slate px-4 sm:px-6 py-4 border-b border-slate-200/70 flex items-center justify-between gap-4">
 			<div class="flex items-center gap-3">
 				{#if pending.length > 0}
 					<label class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] -ml-2.5 rounded-xl hover:bg-slate-200/50 cursor-pointer transition-[background-color] duration-150 ease-out">
@@ -266,7 +266,7 @@
 		{:else}
 			<div class="divide-y divide-slate-200/60">
 				{#each pending as app (app.id)}
-					<article class="p-6 space-y-4 hover:bg-slate-50/60 transition-[background-color] duration-150 ease-out">
+					<article class="p-4 sm:p-6 space-y-4 hover:bg-slate-50/60 transition-[background-color] duration-150 ease-out">
 						<div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
 							<div class="flex items-start gap-3 min-w-0">
 								<label class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] -ml-2.5 -mt-2 rounded-xl hover:bg-slate-200/50 cursor-pointer shrink-0 transition-[background-color] duration-150 ease-out">
@@ -318,12 +318,12 @@
 								</div>
 							</div>
 
-							<div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0 pl-9 lg:pl-0">
+							<div class="grid grid-cols-2 sm:flex sm:flex-row items-stretch sm:items-center gap-2 shrink-0 sm:pl-9 lg:pl-0">
 								<button
 									type="button"
 									onclick={() => checkClashes(app)}
 									disabled={checkingClashId === app.id}
-									class="min-h-[44px] px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200/80 text-slate-800 text-xs font-semibold cursor-pointer transition-[background-color,border-color,transform] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700 inline-flex items-center justify-center gap-1.5"
+									class="col-span-2 sm:col-span-1 min-h-[44px] px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200/80 text-slate-800 text-xs font-semibold cursor-pointer transition-[background-color,border-color,transform] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700 inline-flex items-center justify-center gap-1.5"
 								>
 									<i class="fa-solid {checkingClashId === app.id ? 'fa-circle-notch fa-spin' : 'fa-people-arrows'}" aria-hidden="true"></i>
 									<span>{checkingClashId === app.id ? 'Checking...' : 'Check Clashes'}</span>
@@ -349,7 +349,7 @@
 							</div>
 						</div>
 
-						<div class="pl-9 space-y-2">
+						<div class="sm:pl-9 space-y-2">
 							<div class="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
 								<label for={`comment-${app.id}`} class="sr-only">Optional supervisor comment for {app.name}</label>
 								<input
@@ -357,7 +357,7 @@
 									type="text"
 									bind:value={comments[app.id]}
 									placeholder="Optional supervisor comment..."
-									class="flex-1 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-xs text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+									class="flex-1 min-w-0 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-xs text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 								/>
 							</div>
 							<div class="flex flex-wrap gap-1.5" aria-label="Quick comment chips">
@@ -377,7 +377,7 @@
 							<div
 								role="status"
 								aria-live="polite"
-								class="ml-9 p-4 rounded-xl text-xs border {clashResults[app.id].length > 0
+								class="sm:ml-9 p-4 rounded-xl text-xs border {clashResults[app.id].length > 0
 									? 'shade-card-amber bg-amber-50/80 border-amber-300/80 text-amber-950'
 									: 'shade-card-emerald bg-emerald-50/70 border-emerald-200/80 text-emerald-900'}"
 							>
@@ -408,7 +408,7 @@
 	<!-- Acting Supervisor Delegation Card -->
 	<section
 		aria-labelledby="acting-supervisor-heading"
-		class="glass-panel shade-card-blue rounded-2xl p-6 space-y-5"
+		class="glass-panel shade-card-blue rounded-2xl p-4 sm:p-6 space-y-5"
 	>
 		<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
 			<div class="flex items-start gap-3">
@@ -440,7 +440,7 @@
 				<select
 					id="acting-email"
 					bind:value={actingEmail}
-					class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-sm text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+					class="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 				>
 					<option value="">Select colleague...</option>
 					{#each colleagues as col (col.email)}
@@ -456,7 +456,7 @@
 					id="acting-start"
 					type="date"
 					bind:value={actingStartDate}
-					class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-sm text-slate-900 bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+					class="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 				/>
 			</div>
 			<div>
@@ -468,29 +468,29 @@
 					type="date"
 					bind:value={actingEndDate}
 					min={actingStartDate}
-					class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-sm text-slate-900 bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+					class="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 				/>
 			</div>
 		</div>
 
 		<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-			<div class="flex-1">
+			<div class="flex-1 min-w-0">
 				<label for="acting-notes" class="sr-only">Delegation notes</label>
 				<input
 					id="acting-notes"
 					type="text"
 					bind:value={actingNotes}
 					placeholder="Delegation notes (optional)..."
-					class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+					class="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 				/>
 			</div>
-			<div class="flex items-center gap-2.5 shrink-0">
+			<div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
 				{#if actingActive}
 					<button
 						type="button"
 						disabled={savingActing}
 						onclick={() => saveActingDelegation(false)}
-						class="min-h-[44px] px-4 py-2 rounded-xl border border-rose-200/90 bg-rose-50 hover:bg-rose-100 disabled:opacity-50 text-rose-800 text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
+						class="min-h-[44px] px-4 py-2 rounded-xl border border-rose-200/90 bg-rose-50 hover:bg-rose-100 disabled:opacity-50 text-rose-800 text-xs font-semibold inline-flex items-center justify-center cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
 					>
 						Clear Delegation
 					</button>
@@ -499,7 +499,7 @@
 					type="button"
 					disabled={savingActing || !actingEmail || !actingStartDate || !actingEndDate}
 					onclick={() => saveActingDelegation(true)}
-					class="min-h-[44px] px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+					class="min-h-[44px] px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center justify-center cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
 				>
 					{savingActing ? 'Saving...' : 'Save Delegation'}
 				</button>

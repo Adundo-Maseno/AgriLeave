@@ -66,25 +66,26 @@
 
 <!-- Floating Trigger Button & Corporate Assistant Panel -->
 {#if appState.bootstrap?.dashboard?.config?.feature_ai_assistant !== 'false'}
-<div class="fixed bottom-20 lg:bottom-5 right-4 lg:right-5 z-40">
 	{#if !isOpen}
-		<button
-			bind:this={triggerBtn}
-			type="button"
-			onclick={openAssistant}
-			class="min-h-[44px] h-12 px-4 rounded-full bg-[#0d1914]/90 backdrop-blur-md hover:bg-[#13261e] text-white border border-emerald-400/35 shadow-xl shadow-slate-950/25 flex items-center gap-2.5 font-semibold text-sm transition-[background-color,transform,box-shadow] duration-150 ease-out active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 cursor-pointer"
-			aria-label="Open AgriLeave Policy Concierge"
-		>
-			<span class="bg-transparent text-emerald-400 flex items-center justify-center text-sm" aria-hidden="true">
-				<i class="fa-solid fa-seedling"></i>
-			</span>
-			<span class="hidden sm:inline">Leave Concierge</span>
-		</button>
+		<div class="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] lg:bottom-5 right-4 lg:right-5 z-40">
+			<button
+				bind:this={triggerBtn}
+				type="button"
+				onclick={openAssistant}
+				class="min-h-[44px] h-12 w-12 sm:w-auto px-0 sm:px-4 rounded-full bg-[#0d1914]/90 backdrop-blur-md hover:bg-[#13261e] text-white border border-emerald-400/35 shadow-xl shadow-slate-950/25 flex items-center justify-center gap-2.5 font-semibold text-sm transition-[background-color,transform,box-shadow] duration-150 ease-out active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 cursor-pointer"
+				aria-label="Open AgriLeave Policy Concierge"
+			>
+				<span class="bg-transparent text-emerald-400 flex items-center justify-center text-sm" aria-hidden="true">
+					<i class="fa-solid fa-seedling"></i>
+				</span>
+				<span class="hidden sm:inline">Leave Concierge</span>
+			</button>
+		</div>
 	{:else}
 		<div
 			role="dialog"
 			aria-label="AgriLeave Policy Concierge"
-			class="w-[340px] max-w-[calc(100vw-2rem)] sm:w-[396px] h-[510px] max-h-[calc(100vh-6rem)] glass-modal rounded-2xl flex flex-col overflow-hidden animate-chat-pop"
+			class="fixed inset-0 sm:inset-auto sm:bottom-5 sm:right-5 z-50 w-full sm:w-[396px] h-dvh sm:h-[510px] sm:max-h-[calc(100dvh-2.5rem)] rounded-none sm:rounded-2xl pt-[env(safe-area-inset-top)] sm:pt-0 glass-modal flex flex-col overflow-hidden animate-chat-pop"
 		>
 			<!-- Botanical-Slate Header -->
 			<header class="px-4 py-3 bg-[#0d1914] text-white flex items-center justify-between border-b border-emerald-950/60">
@@ -141,12 +142,12 @@
 
 			<!-- Quick Prompts -->
 			{#if messages.length <= 2}
-				<div class="px-3.5 py-2.5 bg-white/70 border-t border-slate-200/70 flex flex-wrap gap-1.5">
+				<div class="px-3.5 py-2.5 bg-white/70 border-t border-slate-200/70 flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap gap-1.5">
 					{#each quickPrompts as prompt}
 						<button
 							type="button"
 							onclick={() => sendMessage(prompt)}
-							class="min-h-[44px] text-[11px] font-medium px-3 py-1.5 rounded-full bg-emerald-50/90 hover:bg-emerald-100 text-emerald-900 border border-emerald-200/80 transition-[background-color,border-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 cursor-pointer"
+							class="shrink-0 whitespace-nowrap min-h-[44px] text-[11px] font-medium px-3 py-1.5 rounded-full bg-emerald-50/90 hover:bg-emerald-100 text-emerald-900 border border-emerald-200/80 transition-[background-color,border-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 cursor-pointer"
 						>
 							{prompt}
 						</button>
@@ -160,7 +161,7 @@
 					e.preventDefault();
 					sendMessage();
 				}}
-				class="p-3 bg-white/80 border-t border-slate-200/80 flex items-center gap-2"
+				class="p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:pb-3 bg-white/80 border-t border-slate-200/80 flex items-center gap-2"
 			>
 				<label for="ai-chat-input" class="sr-only">Ask about leave policy or balances</label>
 				<input
@@ -169,7 +170,7 @@
 					type="text"
 					bind:value={input}
 					placeholder="Ask about leave policy or balances..."
-					class="flex-1 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-xs text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+					class="flex-1 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-xs text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 				/>
 				<button
 					type="submit"
@@ -182,5 +183,4 @@
 			</form>
 		</div>
 	{/if}
-</div>
 {/if}

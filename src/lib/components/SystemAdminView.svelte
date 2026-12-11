@@ -394,7 +394,7 @@
 	<!-- Page Header -->
 	<section
 		aria-labelledby="sys-admin-heading"
-		class="glass-panel shade-card-emerald rounded-2xl p-6 flex items-start gap-3"
+		class="glass-panel shade-card-emerald rounded-2xl p-4 sm:p-6 flex items-start gap-3"
 	>
 		<span class="mt-0.5 text-emerald-700 bg-transparent shrink-0" aria-hidden="true">
 			<i class="fa-solid fa-sliders text-lg"></i>
@@ -413,7 +413,7 @@
 	<div
 		role="tablist"
 		aria-label="System Administration Sections"
-		class="inline-flex flex-wrap p-1 rounded-xl glass-pill gap-1"
+		class="flex w-full sm:w-auto sm:inline-flex overflow-x-auto flex-nowrap no-scrollbar p-1 rounded-xl glass-pill gap-1"
 	>
 		{#each visibleTabs as tab (tab.id)}
 			<button
@@ -421,7 +421,7 @@
 				role="tab"
 				aria-selected={activeTab === tab.id}
 				onclick={() => (activeTab = tab.id)}
-				class="min-h-[44px] px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-[background-color,color,box-shadow] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 {activeTab === tab.id
+				class="shrink-0 whitespace-nowrap min-h-[44px] px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-[background-color,color,box-shadow] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 {activeTab === tab.id
 					? 'bg-white text-slate-900 shadow-xs border border-slate-200/70'
 					: 'text-slate-600 hover:text-slate-900 border border-transparent'}"
 			>
@@ -454,7 +454,7 @@
 			<!-- Monthly Leave Accrual -->
 			<section
 				aria-labelledby="accrual-heading"
-				class="glass-card shade-card-emerald rounded-2xl p-6 flex flex-col justify-between gap-5"
+				class="glass-card shade-card-emerald rounded-2xl p-4 sm:p-6 flex flex-col justify-between gap-5"
 			>
 				<div class="space-y-2.5">
 					<div class="flex items-center gap-2.5">
@@ -474,7 +474,7 @@
 						type="button"
 						disabled={runningAccrual}
 						onclick={runAccrual}
-						class="min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+						class="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
 					>
 						{runningAccrual ? 'Processing Accrual...' : 'Trigger Monthly Accrual'}
 					</button>
@@ -484,7 +484,7 @@
 			<!-- Year-End Rollover Engine -->
 			<section
 				aria-labelledby="rollover-heading"
-				class="glass-card shade-card-blue rounded-2xl p-6 flex flex-col justify-between gap-5"
+				class="glass-card shade-card-blue rounded-2xl p-4 sm:p-6 flex flex-col justify-between gap-5"
 			>
 				<div class="space-y-2.5">
 					<div class="flex items-center gap-2.5">
@@ -499,13 +499,13 @@
 						Rolls over up to 21 unused annual days into Brought Forward (expiring on Easter Sunday), preserves TOIL, and resets annual pools for the target year.
 					</p>
 				</div>
-				<div class="flex items-center gap-3">
+				<div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
 					<label for="rollover-year" class="sr-only">Target rollover year</label>
 					<input
 						id="rollover-year"
 						type="number"
 						bind:value={rolloverYear}
-						class="w-28 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-sm font-semibold text-slate-900 bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+						class="w-full sm:w-28 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm font-semibold text-slate-900 bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 					/>
 					<button
 						type="button"
@@ -521,7 +521,7 @@
 			<!-- Daily Heartbeat -->
 			<section
 				aria-labelledby="heartbeat-heading"
-				class="md:col-span-2 glass-panel shade-card-slate rounded-2xl p-6 space-y-4"
+				class="md:col-span-2 glass-panel shade-card-slate rounded-2xl p-4 sm:p-6 space-y-4"
 			>
 				<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
 					<div class="flex items-start gap-2.5">
@@ -572,7 +572,7 @@
 			<!-- System Diagnostics -->
 			<section
 				aria-labelledby="diagnostics-heading"
-				class="md:col-span-2 glass-panel shade-card-slate rounded-2xl p-6 space-y-4"
+				class="md:col-span-2 glass-panel shade-card-slate rounded-2xl p-4 sm:p-6 space-y-4"
 			>
 				<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
 					<div class="flex items-start gap-2.5">
@@ -643,7 +643,7 @@
 			<!-- Legacy JSON Import -->
 			<section
 				aria-labelledby="json-import-heading"
-				class="md:col-span-2 glass-panel shade-card-amber rounded-2xl p-6 space-y-4"
+				class="md:col-span-2 glass-panel shade-card-amber rounded-2xl p-4 sm:p-6 space-y-4"
 			>
 				<div class="flex items-start gap-2.5">
 					<span class="mt-0.5 bg-transparent text-amber-700 shrink-0" aria-hidden="true">
@@ -707,7 +707,7 @@
 		</div>
 	{:else if activeTab === 'holidays'}
 		<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-			<section aria-labelledby="add-holiday-heading" class="glass-panel shade-card-emerald rounded-2xl p-6">
+			<section aria-labelledby="add-holiday-heading" class="glass-panel shade-card-emerald rounded-2xl p-4 sm:p-6">
 				<form onsubmit={addHoliday} class="space-y-4">
 					<h2 id="add-holiday-heading" class="text-sm font-bold text-slate-900 text-balance">Add Gazetted Holiday</h2>
 					<div>
@@ -718,7 +718,7 @@
 							bind:value={holName}
 							required
 							placeholder="e.g. Jamhuri Day"
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 					</div>
 					<div>
@@ -728,7 +728,7 @@
 							type="date"
 							bind:value={holDate}
 							required
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-sm text-slate-900 bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 					</div>
 					<div>
@@ -738,7 +738,7 @@
 							type="text"
 							bind:value={holDesc}
 							placeholder="Optional note"
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 					</div>
 					<label class="flex items-center gap-2.5 min-h-[44px] text-xs text-slate-800 cursor-pointer select-none py-1">
@@ -756,7 +756,7 @@
 			</section>
 
 			<section aria-labelledby="holidays-list-heading" class="lg:col-span-2 glass-panel rounded-2xl overflow-hidden">
-				<div class="shade-card-slate px-6 py-4 border-b border-slate-200/70 flex flex-wrap items-center justify-between gap-3">
+				<div class="shade-card-slate px-4 sm:px-6 py-4 border-b border-slate-200/70 flex flex-wrap items-center justify-between gap-3">
 					<div class="flex items-center gap-2">
 						<h2 id="holidays-list-heading" class="text-sm font-bold text-slate-900 text-balance">Gazetted Holidays</h2>
 						<span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200/80 text-[11px] font-bold text-slate-700 tabular-nums">
@@ -781,7 +781,7 @@
 						</div>
 					{:else}
 						{#each holidays as h (h.id)}
-							<article class="px-6 py-3.5 flex items-center justify-between gap-3 text-xs hover:bg-slate-50/50 transition-[background-color] duration-150 ease-out">
+							<article class="px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3 text-xs hover:bg-slate-50/50 transition-[background-color] duration-150 ease-out">
 								<div class="min-w-0">
 									<p class="font-bold text-slate-900">{h.name}</p>
 									<p class="text-slate-600 mt-0.5 tabular-nums">{formatDate(h.date)} {h.description ? `• ${h.description}` : ''}</p>
@@ -806,7 +806,7 @@
 		</div>
 	{:else if activeTab === 'blackouts' && blackoutsEnabled}
 		<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-			<section aria-labelledby="add-blackout-heading" class="glass-panel shade-card-amber rounded-2xl p-6">
+			<section aria-labelledby="add-blackout-heading" class="glass-panel shade-card-amber rounded-2xl p-4 sm:p-6">
 				<form onsubmit={saveBlackout} class="space-y-3.5">
 					<h2 id="add-blackout-heading" class="text-sm font-bold text-slate-900 text-balance">Add Blackout Period</h2>
 					<div>
@@ -817,16 +817,16 @@
 							bind:value={bpName}
 							required
 							placeholder="e.g. Q4 Audit Freeze"
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 					</div>
-					<div class="grid grid-cols-2 gap-3">
+					<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
 						<div>
 							<label for="bp-dept" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Department</label>
 							<select
 								id="bp-dept"
 								bind:value={bpDept}
-								class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200/90 text-sm text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+								class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 							>
 								<option value="All">All</option>
 								{#each DEPARTMENTS as d}
@@ -839,14 +839,14 @@
 							<select
 								id="bp-sev"
 								bind:value={bpSeverity}
-								class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200/90 text-sm text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+								class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 							>
 								<option value="warning">Warning</option>
 								<option value="strict">Strict Block</option>
 							</select>
 						</div>
 					</div>
-					<div class="grid grid-cols-2 gap-3">
+					<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
 						<div>
 							<label for="bp-start" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Start Date</label>
 							<input
@@ -854,7 +854,7 @@
 								type="date"
 								bind:value={bpStart}
 								required
-								class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200/90 text-sm text-slate-900 bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+								class="w-full min-w-0 max-w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 							/>
 						</div>
 						<div>
@@ -865,7 +865,7 @@
 								bind:value={bpEnd}
 								min={bpStart}
 								required
-								class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200/90 text-sm text-slate-900 bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+								class="w-full min-w-0 max-w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 							/>
 						</div>
 					</div>
@@ -876,7 +876,7 @@
 							type="number"
 							min="0"
 							bind:value={bpMinStaff}
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-sm text-slate-900 bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 					</div>
 					<div>
@@ -886,7 +886,7 @@
 							type="text"
 							bind:value={bpReason}
 							placeholder="Operational reason..."
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 					</div>
 					<button
@@ -900,9 +900,9 @@
 			</section>
 
 			<section aria-labelledby="blackouts-list-heading" class="lg:col-span-2 glass-panel rounded-2xl overflow-hidden">
-				<div class="shade-card-slate px-6 py-4 border-b border-slate-200/70 flex items-center justify-between">
+				<div class="shade-card-slate px-4 sm:px-6 py-4 border-b border-slate-200/70 flex items-center justify-between gap-2">
 					<h2 id="blackouts-list-heading" class="text-sm font-bold text-slate-900 text-balance">Configured Blackout Periods</h2>
-					<span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200/80 text-[11px] font-bold text-slate-700 tabular-nums">
+					<span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200/80 text-[11px] font-bold text-slate-700 tabular-nums shrink-0">
 						{blackouts.length}
 					</span>
 				</div>
@@ -914,7 +914,7 @@
 						</div>
 					{:else}
 						{#each blackouts as b (b.id)}
-							<article class="px-6 py-4 flex items-center justify-between gap-3 text-xs hover:bg-slate-50/50 transition-[background-color] duration-150 ease-out">
+							<article class="px-4 sm:px-6 py-4 flex items-center justify-between gap-3 text-xs hover:bg-slate-50/50 transition-[background-color] duration-150 ease-out">
 								<div class="min-w-0">
 									<div class="flex items-center gap-2">
 										<span class="font-bold text-slate-900">{b.name}</span>
@@ -944,7 +944,7 @@
 		<div class="space-y-6 max-w-4xl">
 			<form onsubmit={saveConfig} class="space-y-6">
 				<!-- Governance Feature & Email Alert Toggles -->
-				<section aria-labelledby="governance-toggles-heading" class="glass-panel shade-card-emerald rounded-2xl p-6 space-y-5">
+				<section aria-labelledby="governance-toggles-heading" class="glass-panel shade-card-emerald rounded-2xl p-4 sm:p-6 space-y-5">
 					<div class="flex items-start gap-2.5">
 						<span class="mt-0.5 bg-transparent text-emerald-700 shrink-0" aria-hidden="true">
 							<i class="fa-solid fa-toggle-on text-base"></i>
@@ -967,7 +967,7 @@
 									<label class="flex items-center justify-between gap-3 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-slate-100/70 cursor-pointer transition-[background-color] duration-150 ease-out">
 										<span class="min-w-0">
 											<span class="block text-xs font-semibold text-slate-900">{toggle.label}</span>
-											<span class="block text-[11px] font-mono text-slate-600">{toggle.key}</span>
+											<span class="block text-[11px] font-mono text-slate-600 truncate">{toggle.key}</span>
 										</span>
 										<input
 											type="checkbox"
@@ -987,7 +987,7 @@
 									<label class="flex items-center justify-between gap-3 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-slate-100/70 cursor-pointer transition-[background-color] duration-150 ease-out">
 										<span class="min-w-0">
 											<span class="block text-xs font-semibold text-slate-900">{toggle.label}</span>
-											<span class="block text-[11px] font-mono text-slate-600">{toggle.key}</span>
+											<span class="block text-[11px] font-mono text-slate-600 truncate">{toggle.key}</span>
 										</span>
 										<input
 											type="checkbox"
@@ -1005,7 +1005,7 @@
 						<button
 							type="submit"
 							disabled={savingConfig}
-							class="min-h-[44px] px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+							class="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
 						>
 							{savingConfig ? 'Saving...' : 'Save Configuration'}
 						</button>
@@ -1013,7 +1013,7 @@
 				</section>
 
 				<!-- General System Configuration -->
-				<section aria-labelledby="sys-config-heading" class="glass-panel shade-card-slate rounded-2xl p-6 space-y-4">
+				<section aria-labelledby="sys-config-heading" class="glass-panel shade-card-slate rounded-2xl p-4 sm:p-6 space-y-4">
 					<h2 id="sys-config-heading" class="text-sm font-bold text-slate-900 text-balance">System Configuration Keys</h2>
 					{#if generalConfigKeys.length === 0}
 						<p class="text-xs text-slate-600">No additional configuration keys returned.</p>
@@ -1021,12 +1021,12 @@
 						<div class="space-y-3.5">
 							{#each generalConfigKeys as key (key)}
 								<div>
-									<label for={`cfg-${key}`} class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">{key}</label>
+									<label for={`cfg-${key}`} class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5 break-all">{key}</label>
 									<input
 										id={`cfg-${key}`}
 										type="text"
 										bind:value={config[key]}
-										class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-sm text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+										class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 									/>
 								</div>
 							{/each}
@@ -1034,7 +1034,7 @@
 						<button
 							type="submit"
 							disabled={savingConfig}
-							class="min-h-[44px] px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+							class="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
 						>
 							{savingConfig ? 'Saving...' : 'Save Configuration'}
 						</button>
@@ -1043,7 +1043,7 @@
 			</form>
 
 			<!-- Add Config Key Inline Form -->
-			<section aria-labelledby="add-config-key-heading" class="glass-panel shade-card-blue rounded-2xl p-6 space-y-4">
+			<section aria-labelledby="add-config-key-heading" class="glass-panel shade-card-blue rounded-2xl p-4 sm:p-6 space-y-4">
 				<h2 id="add-config-key-heading" class="text-sm font-bold text-slate-900 text-balance">Add Config Key</h2>
 				<form onsubmit={addConfigKey} class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3 items-end">
 					<div>
@@ -1054,7 +1054,7 @@
 							bind:value={newConfigKey}
 							required
 							placeholder="e.g. default_monthly_accrual"
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-sm text-slate-900 placeholder:text-slate-500 bg-white font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 					</div>
 					<div>
@@ -1064,13 +1064,13 @@
 							type="text"
 							bind:value={newConfigValue}
 							placeholder="e.g. 1.75"
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 					</div>
 					<button
 						type="submit"
 						disabled={savingConfig || !newConfigKey.trim()}
-						class="min-h-[44px] px-5 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
+						class="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
 					>
 						Add Config Key
 					</button>
@@ -1079,9 +1079,9 @@
 		</div>
 	{:else}
 		<section aria-labelledby="audit-logs-heading" class="glass-panel rounded-2xl overflow-hidden">
-			<div class="shade-card-slate px-6 py-4 border-b border-slate-200/70 flex items-center justify-between">
+			<div class="shade-card-slate px-4 sm:px-6 py-4 border-b border-slate-200/70 flex items-center justify-between gap-2">
 				<h2 id="audit-logs-heading" class="text-sm font-bold text-slate-900 text-balance">Recent Audit Logs</h2>
-				<span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200/80 text-[11px] font-bold text-slate-700 tabular-nums">
+				<span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200/80 text-[11px] font-bold text-slate-700 tabular-nums shrink-0">
 					{auditLogs.length}
 				</span>
 			</div>
@@ -1094,7 +1094,7 @@
 				{:else}
 					{#each auditLogs as log (log.id)}
 						{@const formattedDetails = formatAuditDetails(log.details)}
-						<article class="px-6 py-3.5 space-y-2 hover:bg-slate-50/50 transition-[background-color] duration-150 ease-out">
+						<article class="px-4 sm:px-6 py-3.5 space-y-2 hover:bg-slate-50/50 transition-[background-color] duration-150 ease-out">
 							<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
 								<div class="min-w-0">
 									<span class="font-bold text-slate-900">{log.action}</span>
