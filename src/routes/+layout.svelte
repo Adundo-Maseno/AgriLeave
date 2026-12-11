@@ -264,7 +264,7 @@
 		<div
 			role="status"
 			aria-live="polite"
-			class="fixed top-[max(1rem,env(safe-area-inset-top))] inset-x-4 sm:inset-x-auto sm:right-4 z-50 flex flex-col gap-2 sm:max-w-sm sm:w-full pointer-events-none"
+			class="fixed top-[max(1rem,env(safe-area-inset-top))] inset-x-4 sm:inset-x-auto sm:right-4 z-50 flex flex-col gap-2 sm:max-w-sm sm:w-full pointer-events-none print:hidden"
 		>
 			{#each toastState.items as t (t.id)}
 				<div
@@ -303,14 +303,14 @@
 			<button
 				type="button"
 				onclick={() => (appState.sidebarOpen = false)}
-				class="fixed inset-0 z-30 bg-[#0b1f1c]/55 backdrop-blur-sm lg:hidden transition-ui"
+				class="fixed inset-0 z-30 bg-[#0b1f1c]/55 backdrop-blur-sm lg:hidden transition-ui print:hidden"
 				aria-label="Close navigation"
 			></button>
 		{/if}
 
 		<!-- Sidebar -->
 		<aside
-			class="fixed inset-y-0 left-0 z-40 w-72 max-w-[85vw] h-dvh pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] glass-sidebar text-[#0b1f1c] flex flex-col transition-transform duration-200 ease-out lg:relative lg:h-auto lg:pt-0 lg:pb-0 lg:w-68 lg:translate-x-0 overflow-hidden {appState.sidebarOpen
+			class="fixed inset-y-0 left-0 z-40 w-72 max-w-[85vw] h-dvh pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] glass-sidebar text-[#0b1f1c] flex flex-col transition-transform duration-200 ease-out lg:relative lg:h-auto lg:pt-0 lg:pb-0 lg:w-68 lg:translate-x-0 overflow-hidden print:hidden {appState.sidebarOpen
 				? 'translate-x-0'
 				: '-translate-x-full'}"
 		>
@@ -447,7 +447,7 @@
 		<!-- Main Content -->
 		<div class="relative flex-1 flex flex-col min-w-0">
 			<!-- Top Bar -->
-			<header class="min-h-[calc(4rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] glass-topbar px-3 sm:px-6 flex items-center justify-between gap-2 sticky top-0 z-20">
+			<header class="min-h-[calc(4rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] glass-topbar px-3 sm:px-6 flex items-center justify-between gap-2 sticky top-0 z-20 print:hidden">
 				<div class="pointer-events-none absolute inset-x-0 top-0 h-0.5 brand-accent-bar" aria-hidden="true"></div>
 				<div class="flex items-center gap-3 min-w-0">
 					<button
@@ -497,11 +497,11 @@
 
 			<!-- Smooth Eased Top Canvas Wash -->
 			<div
-				class="pointer-events-none absolute inset-x-0 top-[calc(4rem+env(safe-area-inset-top))] h-64 shade-canvas-top"
+				class="pointer-events-none absolute inset-x-0 top-[calc(4rem+env(safe-area-inset-top))] h-64 shade-canvas-top print:hidden"
 				aria-hidden="true"
 			></div>
 
-			<main id="main-content" tabindex="-1" class="relative z-10 flex-1 p-3.5 sm:p-6 lg:p-8 pb-[calc(8.5rem+env(safe-area-inset-bottom))] lg:pb-8 max-w-7xl w-full mx-auto focus:outline-none">
+			<main id="main-content" tabindex="-1" class="relative z-10 flex-1 p-3.5 sm:p-6 lg:p-8 pb-[calc(8.5rem+env(safe-area-inset-bottom))] lg:pb-8 max-w-7xl w-full mx-auto focus:outline-none print:p-0 print:max-w-none">
 				{#if appState.loading && !appState.bootstrap}
 					<div role="status" aria-live="polite" class="py-20 flex items-center justify-center gap-2.5 text-sm font-medium text-slate-600 animate-fade-in">
 						<i class="fa-solid fa-circle-notch fa-spin text-[#4ca850]" aria-hidden="true"></i>
@@ -539,7 +539,7 @@
 	{#if user}
 		<nav
 			aria-label="Mobile quick navigation"
-			class="lg:hidden fixed bottom-0 inset-x-0 z-30 glass-dock pb-[env(safe-area-inset-bottom)]"
+			class="lg:hidden fixed bottom-0 inset-x-0 z-30 glass-dock pb-[env(safe-area-inset-bottom)] print:hidden"
 		>
 			<div class="grid {navItems.length > 4 ? 'grid-cols-5' : 'grid-cols-4'} h-16">
 				{#each navItems.slice(0, 4) as item (item.id)}
@@ -594,13 +594,15 @@
 	{/if}
 
 	{#if user && config.feature_ai_assistant !== 'false'}
-		<AiAssistantWidget />
+		<div class="print:hidden">
+			<AiAssistantWidget />
+		</div>
 	{/if}
 
 	<!-- Account Profile & Self-Service Change Password Modal -->
 	{#if accountModalOpen && user}
 		<div
-			class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs p-0 sm:p-4 animate-fade-in"
+			class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs p-0 sm:p-4 animate-fade-in print:hidden"
 			role="dialog"
 			aria-modal="true"
 			aria-labelledby="account-modal-title"

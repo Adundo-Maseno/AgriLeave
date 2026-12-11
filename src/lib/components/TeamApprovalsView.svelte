@@ -69,7 +69,17 @@
 		}
 	}
 
+	const currentUserEmail = $derived((appState.bootstrap?.user?.email || '').trim().toLowerCase());
+
+	function isOwnApplication(app: LeaveApplication): boolean {
+		return Boolean(currentUserEmail) && app.email.toLowerCase() === currentUserEmail;
+	}
+
+	const selectablePending = $derived(pending.filter((app) => !isOwnApplication(app)));
+
 	function toggleSelect(appId: string) {
+		const target = pending.find((p) => p.id === appId);
+		if (target && isOwnApplication(target)) return;
 		const next = new Set(selectedIds);
 		if (next.has(appId)) next.delete(appId);
 		else next.add(appId);
@@ -77,10 +87,10 @@
 	}
 
 	function toggleAll() {
-		if (selectedIds.size === pending.length) {
+		if (selectedIds.size === selectablePending.length && selectablePending.length > 0) {
 			selectedIds = new Set();
 		} else {
-			selectedIds = new Set(pending.map((p) => p.id));
+			selectedIds = new Set(selectablePending.map((p) => p.id));
 		}
 	}
 
@@ -222,13 +232,14 @@
 		<div class="shade-card-slate px-4 sm:px-6 py-4 border-b border-slate-200/70 flex items-center justify-between gap-4">
 			<div class="flex items-center gap-3">
 				{#if pending.length > 0}
-					<label class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] -ml-2.5 rounded-xl hover:bg-slate-200/50 cursor-pointer transition-[background-color] duration-150 ease-out">
+					<label class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] -ml-2.5 rounded-xl hover:bg-slate-200/50 {selectablePending.length === 0 ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'} transition-[background-color] duration-150 ease-out">
 						<input
 							type="checkbox"
-							checked={selectedIds.size === pending.length && pending.length > 0}
+							checked={selectedIds.size === selectablePending.length && selectablePending.length > 0}
+							disabled={selectablePending.length === 0}
 							onchange={toggleAll}
-							aria-label="Select all pending requests"
-							class="w-4 h-4 rounded border-slate-300 text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 cursor-pointer"
+							aria-label="Select all eligible pending requests"
+							class="w-4 h-4 rounded border-slate-300 text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 cursor-pointer disabled:cursor-not-allowed"
 						/>
 					</label>
 				{/if}
@@ -282,16 +293,21 @@
 		{:else}
 			<div class="divide-y divide-slate-200/60">
 				{#each pending as app (app.id)}
+					{@const ownApp = isOwnApplication(app)}
 					<article class="p-4 sm:p-6 space-y-4 hover:bg-slate-50/60 transition-[background-color] duration-150 ease-out">
 						<div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
 							<div class="flex items-start gap-3 min-w-0">
-								<label class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] -ml-2.5 -mt-2 rounded-xl hover:bg-slate-200/50 cursor-pointer shrink-0 transition-[background-color] duration-150 ease-out">
+								<label
+									title={ownApp ? 'Requires peer HR/Admin review' : undefined}
+									class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] -ml-2.5 -mt-2 rounded-xl hover:bg-slate-200/50 {ownApp ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'} shrink-0 transition-[background-color] duration-150 ease-out"
+								>
 									<input
 										type="checkbox"
-										checked={selectedIds.has(app.id)}
+										checked={!ownApp && selectedIds.has(app.id)}
+										disabled={ownApp}
 										onchange={() => toggleSelect(app.id)}
-										aria-label="Select application for {app.name}"
-										class="w-4 h-4 rounded border-slate-300 text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 cursor-pointer"
+										aria-label={ownApp ? `Cannot select own application for ${app.name}` : `Select application for ${app.name}`}
+										class="w-4 h-4 rounded border-slate-300 text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 cursor-pointer disabled:cursor-not-allowed"
 									/>
 								</label>
 								<div class="space-y-2 min-w-0 flex-1">
@@ -304,6 +320,12 @@
 										{#if app.requiresDualApproval}
 											<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-[#1073af] border border-sky-200/80">
 												Dual-Tier (HR Endorsement)
+											</span>
+										{/if}
+										{#if ownApp}
+											<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-900 border border-amber-300/80 inline-flex items-center gap-1">
+												<i class="fa-solid fa-user-shield text-amber-700 text-[10px]" aria-hidden="true"></i>
+												<span>Requires peer HR/Admin review</span>
 											</span>
 										{/if}
 									</div>
@@ -359,18 +381,20 @@
 								</button>
 								<button
 									type="button"
-									disabled={processing}
+									disabled={processing || ownApp}
+									title={ownApp ? 'Requires peer HR/Admin review' : undefined}
 									onclick={() => handleSingleDecision(app.id, 'Approved')}
-									class="min-h-[44px] px-4 py-2 rounded-xl bg-[#2b6b2f] hover:bg-[#215325] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] inline-flex items-center justify-center gap-1.5"
+									class="min-h-[44px] px-4 py-2 rounded-xl bg-[#2b6b2f] hover:bg-[#215325] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] inline-flex items-center justify-center gap-1.5"
 								>
 									<i class="fa-solid fa-check" aria-hidden="true"></i>
 									<span>Approve</span>
 								</button>
 								<button
 									type="button"
-									disabled={processing}
+									disabled={processing || ownApp}
+									title={ownApp ? 'Requires peer HR/Admin review' : undefined}
 									onclick={() => handleSingleDecision(app.id, 'Declined')}
-									class="min-h-[44px] px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 inline-flex items-center justify-center gap-1.5"
+									class="min-h-[44px] px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 inline-flex items-center justify-center gap-1.5"
 								>
 									<i class="fa-solid fa-xmark" aria-hidden="true"></i>
 									<span>Decline</span>

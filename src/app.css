@@ -797,3 +797,32 @@
 ::-webkit-scrollbar-thumb:hover {
 	background: #94a3b8;
 }
+
+/* ==========================================================================
+   Print Styles (Leave Certificates & History Statements)
+   ========================================================================== */
+
+@media print {
+	@page {
+		margin: 14mm;
+	}
+
+	body,
+	.glass-canvas {
+		background: #ffffff !important;
+		background-image: none !important;
+		color: #0b1f1c !important;
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+	}
+
+	.glass-card,
+	.glass-card-strong,
+	.glass-panel,
+	.glass-modal {
+		background: #ffffff !important;
+		backdrop-filter: none !important;
+		-webkit-backdrop-filter: none !important;
+		box-shadow: none !important;
+	}
+}

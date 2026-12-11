@@ -2,9 +2,11 @@ import { db } from '$lib/server/db';
 import { systemConfig } from '$lib/server/schema';
 import type { SessionUser } from '$lib/server/auth';
 import {
+	formatLocalDate,
 	getBlackoutPeriods,
 	getDashboardData,
 	getHRDashboard,
+	getMyApplications,
 	getPendingApplications,
 	getSystemConfig
 } from '$lib/server/leave-engine';
@@ -337,6 +339,20 @@ export async function getOrderedGeminiModelsToTry(
 	return ordered;
 }
 
+function toCompactPendingItem(item: Record<string, unknown>) {
+	return {
+		id: item.id,
+		name: item.name,
+		department: item.department,
+		leaveType: item.leaveType,
+		startDate: item.startDate,
+		endDate: item.endDate,
+		duration: item.duration,
+		approvalStage: item.approvalStage ?? null,
+		handoverStatus: item.handoverStatus ?? 'None'
+	};
+}
+
 export async function askLeaveAssistant(
 	user: SessionUser,
 	question: string,
@@ -384,17 +400,36 @@ export async function askLeaveAssistant(
 		};
 	}
 
+	const todayLocal = formatLocalDate(new Date(nowFn()));
 	let dashData: Record<string, unknown> | null = null;
+	let myPendingLines = '';
 	let blackoutLines = '';
 	let roleQueueLines = '';
 	if (!deps?.skipDashboard) {
-		const [dashRes, blackoutRes] = await Promise.all([getDashboardData(user), getBlackoutPeriods()]);
+		const [dashRes, blackoutRes, myPendingRes] = await Promise.all([
+			getDashboardData(user),
+			getBlackoutPeriods(),
+			getMyApplications(user, { status: 'Pending' })
+		]);
 		dashData = dashRes.success ? (dashRes.data as Record<string, unknown>) : null;
+		const myPendingRaw =
+			myPendingRes.success && Array.isArray(myPendingRes.data)
+				? (myPendingRes.data as Array<Record<string, unknown>>)
+				: Array.isArray(dashData?.recentApplications)
+					? (dashData.recentApplications as Array<Record<string, unknown>>).filter(
+							(a) => String(a.status || '') === 'Pending'
+						)
+					: [];
+		const myPendingCompact = myPendingRaw.slice(0, 12).map(toCompactPendingItem);
+		myPendingLines =
+			myPendingCompact.length > 0
+				? `My Pending Applications (${myPendingRaw.length}): ${JSON.stringify(myPendingCompact)}`
+				: 'My Pending Applications: none';
+
 		const blackouts = (blackoutRes.success && Array.isArray(blackoutRes.data)
 			? blackoutRes.data
 			: []) as Array<{ name?: string; department?: string; startDate?: string; endDate?: string; severity?: string }>;
-		const todayIso = new Date().toISOString().slice(0, 10);
-		const upcomingBlackouts = blackouts.filter((b) => (b.endDate || '') >= todayIso).slice(0, 5);
+		const upcomingBlackouts = blackouts.filter((b) => (b.endDate || '') >= todayLocal).slice(0, 5);
 		if (upcomingBlackouts.length > 0) {
 			blackoutLines = `Active/Upcoming Blackout Periods: ${JSON.stringify(upcomingBlackouts)}`;
 		}
@@ -402,14 +437,26 @@ export async function askLeaveAssistant(
 		const roleLower = user.role.toLowerCase();
 		if (['supervisor', 'hr', 'admin'].includes(roleLower)) {
 			const teamRes = await getPendingApplications(user);
-			const teamPending = teamRes.success && Array.isArray(teamRes.data) ? teamRes.data : [];
+			const teamPending =
+				teamRes.success && Array.isArray(teamRes.data)
+					? (teamRes.data as Array<Record<string, unknown>>)
+					: [];
 			roleQueueLines += `Pending Team Approvals Count: ${teamPending.length}`;
+			if (teamPending.length > 0) {
+				roleQueueLines += `\nPending Team Queue (up to 12): ${JSON.stringify(teamPending.slice(0, 12).map(toCompactPendingItem))}`;
+			}
 		}
 		if (['hr', 'admin'].includes(roleLower)) {
 			const hrRes = await getHRDashboard(user);
-			const hrData = hrRes.success ? (hrRes.data as { tier2Queue?: unknown[]; activeStaffCount?: number }) : null;
+			const hrData = hrRes.success
+				? (hrRes.data as { tier2Queue?: Array<Record<string, unknown>>; activeStaffCount?: number })
+				: null;
 			if (hrData) {
-				roleQueueLines += `\nHR Tier-2 Endorsement Queue: ${hrData.tier2Queue?.length ?? 0}, Active Staff: ${hrData.activeStaffCount ?? 0}`;
+				const tier2List = Array.isArray(hrData.tier2Queue) ? hrData.tier2Queue : [];
+				roleQueueLines += `\nHR Tier-2 Endorsement Queue: ${tier2List.length}, Active Staff: ${hrData.activeStaffCount ?? 0}`;
+				if (tier2List.length > 0) {
+					roleQueueLines += `\nHR Tier-2 Queue Items (up to 12): ${JSON.stringify(tier2List.slice(0, 12).map(toCompactPendingItem))}`;
+				}
 			}
 			if (cfg.last_daily_automation_date) {
 				roleQueueLines += `\nLast Daily Scheduler Run: ${cfg.last_daily_automation_date}`;
@@ -422,16 +469,20 @@ export async function askLeaveAssistant(
 	const systemInstruction = [
 		'You are AgriLeave AI, the helpful HR & Leave Policy assistant for Agri Experience Limited (Kenya).',
 		'Answer concisely, accurately, and politely using ONLY the retrieved policy sections and live user context below.',
+		'Strict Grounding Rules: Never fabricate, estimate, or guess leave balances, dates, staff names, or application statuses that are not explicitly present in the context below. If requested data is not in context, say so clearly.',
+		'Formatting Guidelines: Use clean, scannable Markdown. Use bullet lists formatted as `- **Label:** value` for breakdowns or status summaries, **bold** key numbers and dates, and keep responses concise.',
 		'',
 		'Relevant AgriLeave Policy Sections:',
 		relevantPolicy,
 		'',
+		`Current Date (Kenya Local): ${todayLocal}`,
 		`Current User: ${user.name} (${user.email}), Role: ${user.role}, Department: ${user.department}`,
 		dashData ? `Live Balances: ${JSON.stringify(dashData.balances)}` : 'Live Balances: unavailable',
 		dashData ? `Upcoming Kenya Holidays: ${JSON.stringify(dashData.upcomingHolidays)}` : '',
 		dashData && Array.isArray(dashData.absenceDigest) && dashData.absenceDigest.length > 0
 			? `Who Is Away Today: ${JSON.stringify(dashData.absenceDigest)}`
 			: '',
+		myPendingLines,
 		dashData ? `Recent Applications: ${JSON.stringify(dashData.recentApplications)}` : '',
 		blackoutLines,
 		roleQueueLines

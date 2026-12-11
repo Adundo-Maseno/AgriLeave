@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { and, asc, desc, eq, gte, inArray, lte, ne, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import { db, withDbTransaction, type DbTransaction } from '$lib/server/db';
 import {
 	annualResetLogs,
@@ -358,6 +358,79 @@ async function getHREmails(executor: DbExecutor = db): Promise<string[]> {
 		.from(staffTable)
 		.where(and(eq(staffTable.active, true), inArray(staffTable.role, ['admin', 'hr'])));
 	return rows.map((r) => String(r.email));
+}
+
+const SELF_APPROVAL_ERROR =
+	'Separation of duties: you cannot approve or decline your own request while another HR/Admin reviewer is active.';
+
+async function hasOtherActiveHrOrAdmin(executor: DbExecutor, actorEmail: string): Promise<boolean> {
+	const peers = await executor
+		.select({ id: staffTable.id })
+		.from(staffTable)
+		.where(
+			and(
+				eq(staffTable.active, true),
+				sql`LOWER(${staffTable.role}) IN ('hr', 'admin')`,
+				sql`LOWER(${staffTable.email}) <> LOWER(${actorEmail})`
+			)
+		)
+		.limit(1);
+	return peers.length > 0;
+}
+
+export async function resolveEscalationSupervisor(
+	executor: DbExecutor,
+	applicantEmail: string
+): Promise<{ email: string; name: string } | null> {
+	const applicantLower = applicantEmail.toLowerCase().trim();
+
+	// 1. Check system_config for configured escalation_supervisor_email
+	const cfgRows = await executor
+		.select({ configValue: systemConfig.configValue })
+		.from(systemConfig)
+		.where(eq(systemConfig.configKey, 'escalation_supervisor_email'))
+		.limit(1);
+	const configuredEmail = String(cfgRows[0]?.configValue || '').trim();
+	if (configuredEmail && configuredEmail.toLowerCase() !== applicantLower) {
+		const configuredStaff = await executor
+			.select({ email: staffTable.email, name: staffTable.name })
+			.from(staffTable)
+			.where(
+				and(
+					eq(staffTable.active, true),
+					sql`LOWER(${staffTable.email}) = LOWER(${configuredEmail})`
+				)
+			)
+			.limit(1);
+		if (configuredStaff[0]) {
+			return {
+				email: String(configuredStaff[0].email),
+				name: String(configuredStaff[0].name)
+			};
+		}
+	}
+
+	// 2. Fallback: first active staff member with LOWER(role) IN ('hr', 'admin') whose email != applicantEmail
+	const peerRows = await executor
+		.select({ email: staffTable.email, name: staffTable.name })
+		.from(staffTable)
+		.where(
+			and(
+				eq(staffTable.active, true),
+				sql`LOWER(${staffTable.role}) IN ('hr', 'admin')`,
+				sql`LOWER(${staffTable.email}) <> LOWER(${applicantEmail})`
+			)
+		)
+		.orderBy(asc(staffTable.id))
+		.limit(1);
+	if (peerRows[0]) {
+		return {
+			email: String(peerRows[0].email),
+			name: String(peerRows[0].name)
+		};
+	}
+
+	return null;
 }
 
 function toNotificationApp(row: LeaveApplicationRow): LeaveNotificationApplication {
@@ -968,8 +1041,9 @@ export async function submitLeaveApplication(
 		if (supervisorEmail) {
 			const sLower = supervisorEmail.toLowerCase().trim();
 			if (sLower === staff.email.toLowerCase().trim() || sLower === staff.name.toLowerCase().trim()) {
-				supervisorEmail = 'jayne@agri-experience.com';
-				supervisorName = 'Jayne Ngugi';
+				const escalated = await resolveEscalationSupervisor(tx, staff.email);
+				supervisorEmail = escalated?.email || '';
+				supervisorName = escalated?.name || '';
 			} else if (!supervisorName) {
 				const supRows = await tx
 					.select({ name: staffTable.name })
@@ -1355,6 +1429,12 @@ export async function processApplicationDecision(
 
 		if (!isPrimarySup && !isAdmin && !isHR && !isActing) {
 			return { success: false, error: 'You are not authorized to process this application' };
+		}
+
+		if (app.email.toLowerCase().trim() === user.email.toLowerCase().trim()) {
+			if (await hasOtherActiveHrOrAdmin(tx, user.email)) {
+				return { success: false, error: SELF_APPROVAL_ERROR };
+			}
 		}
 
 		if (app.approvalStage === 'pending_hr' && !isAdminOrHR(user)) {
@@ -2028,9 +2108,35 @@ export async function getMyApplications(
 	return { success: true, data: rows.map(mapApplicationDto) };
 }
 
+export interface ApplicationListFilters {
+	status?: string;
+	department?: string;
+	email?: string;
+	year?: number;
+	limit?: number;
+}
+
+function isSessionUserArg(val: unknown): val is SessionUser {
+	return (
+		Boolean(val) &&
+		typeof val === 'object' &&
+		'id' in (val as Record<string, unknown>) &&
+		'role' in (val as Record<string, unknown>)
+	);
+}
+
+export async function getAllApplications(filters?: ApplicationListFilters): Promise<EngineResult>;
 export async function getAllApplications(
-	filters: { status?: string; department?: string; email?: string; limit?: number } = {}
+	user: SessionUser,
+	filters?: ApplicationListFilters
+): Promise<EngineResult>;
+export async function getAllApplications(
+	userOrFilters?: SessionUser | ApplicationListFilters,
+	maybeFilters?: ApplicationListFilters
 ): Promise<EngineResult> {
+	const filters: ApplicationListFilters = isSessionUserArg(userOrFilters)
+		? (maybeFilters ?? {})
+		: (userOrFilters ?? {});
 	const conditions = [];
 	if (filters.status) conditions.push(eq(leaveApplications.status, filters.status));
 	if (filters.department) {
@@ -2040,8 +2146,28 @@ export async function getAllApplications(
 		conditions.push(sql`LOWER(${leaveApplications.email}) = LOWER(${filters.email})`);
 	}
 
-	const parsedLimit = Number(filters.limit ?? 200);
-	const limit = Number.isFinite(parsedLimit) ? Math.min(Math.max(Math.floor(parsedLimit), 1), 1000) : 200;
+	const yearNum = filters.year != null ? Number(filters.year) : NaN;
+	const hasValidYear = Number.isInteger(yearNum) && yearNum >= 1000 && yearNum <= 9999;
+	if (hasValidYear) {
+		const yearStart = `${yearNum}-01-01`;
+		const yearEnd = `${yearNum}-12-31`;
+		conditions.push(
+			or(
+				and(gte(leaveApplications.startDate, yearStart), lte(leaveApplications.startDate, yearEnd)),
+				and(
+					isNull(leaveApplications.startDate),
+					gte(leaveApplications.dateApplied, yearStart),
+					lte(leaveApplications.dateApplied, yearEnd)
+				)
+			)!
+		);
+	}
+
+	const defaultLimit = hasValidYear ? 1000 : 200;
+	const parsedLimit = Number(filters.limit ?? defaultLimit);
+	const limit = Number.isFinite(parsedLimit)
+		? Math.min(Math.max(Math.floor(parsedLimit), 1), 5000)
+		: defaultLimit;
 	const rows = await db
 		.select()
 		.from(leaveApplications)
@@ -2285,10 +2411,11 @@ export async function submitCompensationClaim(
 	let supervisorEmail = user.supervisorEmail || '';
 	if (
 		supervisorEmail &&
-		(supervisorEmail.toLowerCase() === user.email.toLowerCase() ||
-			supervisorEmail.toLowerCase() === user.name.toLowerCase())
+		(supervisorEmail.toLowerCase().trim() === user.email.toLowerCase().trim() ||
+			supervisorEmail.toLowerCase().trim() === user.name.toLowerCase().trim())
 	) {
-		supervisorEmail = 'jayne@agri-experience.com';
+		const escalated = await resolveEscalationSupervisor(db, user.email);
+		supervisorEmail = escalated?.email || '';
 	}
 
 	const claimId = `TOIL-${Date.now()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
@@ -2476,6 +2603,12 @@ export async function processCompensationClaim(
 			claim.supervisorEmail!.toLowerCase() === user.email.toLowerCase();
 		if (!isSup && !isAdminOrHR(user)) {
 			return { success: false, error: 'You are not authorized to process this claim' };
+		}
+
+		if (claim.email.toLowerCase().trim() === user.email.toLowerCase().trim()) {
+			if (await hasOtherActiveHrOrAdmin(tx, user.email)) {
+				return { success: false, error: SELF_APPROVAL_ERROR };
+			}
 		}
 
 		const approved = decision === 'approve';
@@ -3708,10 +3841,25 @@ export async function saveSystemConfig(
 	return { success: true, data: await getConfigMap(), message: 'System configuration saved' };
 }
 
+export interface ExportApplicationsFilters {
+	status?: string;
+	department?: string;
+	year?: number;
+}
+
+export async function exportApplicationsCsv(filters?: ExportApplicationsFilters): Promise<string>;
 export async function exportApplicationsCsv(
-	filters: { status?: string; department?: string } = {}
+	user: SessionUser,
+	filters?: ExportApplicationsFilters
+): Promise<string>;
+export async function exportApplicationsCsv(
+	userOrFilters?: SessionUser | ExportApplicationsFilters,
+	maybeFilters?: ExportApplicationsFilters
 ): Promise<string> {
-	const res = await getAllApplications({ ...filters, limit: 1000 });
+	const filters: ExportApplicationsFilters = isSessionUserArg(userOrFilters)
+		? (maybeFilters ?? {})
+		: (userOrFilters ?? {});
+	const res = await getAllApplications({ ...filters, limit: 5000 });
 	const apps = (res.data || []) as ReturnType<typeof mapApplicationDto>[];
 
 	const csvEscape = (val: unknown) => {

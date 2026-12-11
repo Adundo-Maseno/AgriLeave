@@ -22,7 +22,11 @@
 	let deficitFilter = $state<'all' | 'deficit' | 'healthy'>('all');
 	let appStatusFilter = $state<string>('all');
 
-	async function loadReports(isRefresh = false) {
+	let loadSeq = 0;
+	let lastLoadedYear: number | null = null;
+
+	async function loadReports(isRefresh = false, year = selectedYear) {
+		const seq = ++loadSeq;
 		loadError = null;
 		if (isRefresh) {
 			refreshing = true;
@@ -32,23 +36,55 @@
 		try {
 			const [staffRes, appsRes] = await Promise.all([
 				api.getStaff(false),
-				api.getApplications({ scope: 'all' })
+				api.getApplications({ scope: 'all', year, limit: 1000 })
 			]);
+			if (seq !== loadSeq) return;
 			staffList = staffRes ?? [];
 			applications = appsRes ?? [];
+			lastLoadedYear = year;
 			if (isRefresh) {
 				notifySuccess('Report data refreshed.');
 			}
 		} catch (err) {
+			if (seq !== loadSeq) return;
 			loadError = err instanceof ApiError ? err.message : 'Failed to load report data.';
 		} finally {
-			loading = false;
-			refreshing = false;
+			if (seq === loadSeq) {
+				loading = false;
+				refreshing = false;
+			}
+		}
+	}
+
+	async function loadYearApplications(year: number) {
+		const seq = ++loadSeq;
+		loadError = null;
+		refreshing = true;
+		try {
+			const appsRes = await api.getApplications({ scope: 'all', year, limit: 1000 });
+			if (seq !== loadSeq) return;
+			applications = appsRes ?? [];
+			lastLoadedYear = year;
+		} catch (err) {
+			if (seq !== loadSeq) return;
+			loadError = err instanceof ApiError ? err.message : 'Failed to load applications for selected year.';
+		} finally {
+			if (seq === loadSeq) {
+				refreshing = false;
+			}
 		}
 	}
 
 	onMount(() => {
-		loadReports(false);
+		lastLoadedYear = selectedYear;
+		loadReports(false, selectedYear);
+	});
+
+	$effect(() => {
+		const year = selectedYear;
+		if (lastLoadedYear === null || year === lastLoadedYear) return;
+		lastLoadedYear = year;
+		loadYearApplications(year);
 	});
 
 	const departments = $derived.by(() => {
@@ -410,8 +446,11 @@
 			</button>
 
 			<a
-				href={api.exportCsvUrl()}
-				download="agrileave-applications.csv"
+				href={api.exportCsvUrl({
+					year: selectedYear,
+					department: selectedDepartment !== 'all' ? selectedDepartment : undefined
+				})}
+				download="agrileave-applications-{selectedYear}.csv"
 				class="col-span-2 sm:col-span-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-ui pressable focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
 			>
 				<i class="fa-solid fa-file-csv" aria-hidden="true"></i>

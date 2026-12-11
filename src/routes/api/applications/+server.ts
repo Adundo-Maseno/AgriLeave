@@ -18,21 +18,25 @@ export const GET: RequestHandler = async (event) => {
 	const leaveType = url.searchParams.get('leaveType') || undefined;
 	const department = url.searchParams.get('department') || undefined;
 	const email = url.searchParams.get('email') || undefined;
+	const yearParam = url.searchParams.get('year');
+	const year = yearParam && /^\d{4}$/.test(yearParam) ? Number(yearParam) : undefined;
 	const limitParam = url.searchParams.get('limit');
-	let limit: number | undefined;
+	let limit: number;
 	if (limitParam !== null && limitParam !== '') {
 		const parsed = Number(limitParam);
 		if (!Number.isFinite(parsed) || parsed < 1) {
 			return fail('limit must be a positive number', 400);
 		}
-		limit = Math.min(Math.floor(parsed), 500);
+		limit = Math.min(Math.floor(parsed), 5000);
+	} else {
+		limit = year ? 1000 : 200;
 	}
 
 	if (scope === 'all') {
 		if (!isAdminOrHR(auth.user)) {
 			return fail('HR or Admin access required to view all applications', 403);
 		}
-		const res = await getAllApplications({ status, department, email, limit });
+		const res = await getAllApplications(auth.user, { status, department, email, year, limit });
 		return fromEngineResult(res);
 	}
 

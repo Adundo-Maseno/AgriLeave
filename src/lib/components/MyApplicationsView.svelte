@@ -1,9 +1,14 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { api, ApiError, type LeaveApplication } from '$lib/api';
+	import { api, ApiError, type BalanceCheckResult, type LeaveApplication } from '$lib/api';
 	import { appState } from '$lib/nav.svelte';
 	import { formatDate, formatDays, statusBadgeClass } from '$lib/format';
 	import { notifySuccess, notifyError } from '$lib/toast.svelte';
+
+	type AmendBalancePreview = BalanceCheckResult & {
+		delta?: number;
+		restoreDays?: number;
+	};
 
 	let applications = $state<LeaveApplication[]>([]);
 	let loading = $state(true);
@@ -11,16 +16,36 @@
 	let statusFilter = $state('All');
 	let searchQuery = $state('');
 
+	let printMode = $state<'application' | 'statement'>('statement');
+
 	let selectedApp = $state<LeaveApplication | null>(null);
 	let amendApp = $state<LeaveApplication | null>(null);
 	let amendStart = $state('');
 	let amendEnd = $state('');
 	let amendReason = $state('');
 	let amending = $state(false);
+	let amendPreview = $state<AmendBalancePreview | null>(null);
+	let amendChecking = $state(false);
+	let amendPreviewError = $state('');
+	let amendPreviewSeq = 0;
 
 	let cancelApp = $state<LeaveApplication | null>(null);
 	let cancelReason = $state('');
 	let cancelling = $state(false);
+
+	const user = $derived(appState.bootstrap?.user);
+	const generatedOnLabel = $derived(
+		new Date().toLocaleDateString('en-KE', {
+			day: '2-digit',
+			month: 'short',
+			year: 'numeric'
+		})
+	);
+
+	function triggerPrint(mode: 'application' | 'statement') {
+		printMode = mode;
+		queueMicrotask(() => window.print());
+	}
 
 	function isPendingApp(a: LeaveApplication): boolean {
 		const s = (a.status || '').toLowerCase();
@@ -81,11 +106,13 @@
 		amendStart = app.startDate.slice(0, 10);
 		amendEnd = app.endDate.slice(0, 10);
 		amendReason = '';
+		amendPreview = null;
+		amendPreviewError = '';
 	}
 
 	async function submitAmend(e: SubmitEvent) {
 		e.preventDefault();
-		if (!amendApp) return;
+		if (!amendApp || !canSaveAmend) return;
 		amending = true;
 		try {
 			const res = await api.amendApplication(amendApp.id, amendStart, amendEnd, amendReason.trim());
@@ -142,6 +169,100 @@
 		['hr', 'admin'].includes((appState.bootstrap?.user?.role || '').toLowerCase())
 	);
 
+	const amendBlackouts = $derived.by(() => {
+		if (!amendApp || !amendStart || !amendEnd || amendStart > amendEnd) return [];
+		const userDept = (user?.department || amendApp.department || '').toLowerCase();
+		return (appState.bootstrap?.blackoutPeriods ?? []).filter((bp) => {
+			const bpStart = (bp.startDate || '').slice(0, 10);
+			const bpEnd = (bp.endDate || '').slice(0, 10);
+			if (!bpStart || !bpEnd) return false;
+			const overlaps = amendStart <= bpEnd && amendEnd >= bpStart;
+			if (!overlaps) return false;
+			const bpDept = (bp.department || '').toLowerCase();
+			return bp.department === 'All' || bpDept === 'all' || bpDept === userDept;
+		});
+	});
+
+	const amendStrictBlackouts = $derived(
+		amendBlackouts.filter((bp) => bp.severity === 'strict')
+	);
+	const amendStrictBlackout = $derived(amendStrictBlackouts.length > 0 && !isAdminOrHR);
+	const amendWarningBlackouts = $derived(
+		isAdminOrHR
+			? amendBlackouts
+			: amendBlackouts.filter((bp) => bp.severity === 'warning')
+	);
+
+	const amendNetDelta = $derived.by(() => {
+		if (!amendApp || !amendPreview) return 0;
+		if (typeof amendPreview.delta === 'number' && Number.isFinite(amendPreview.delta)) {
+			return amendPreview.delta;
+		}
+		return Math.round((amendPreview.businessDays - amendApp.duration) * 1000) / 1000;
+	});
+
+	const canSaveAmend = $derived.by(() => {
+		if (!amendApp || amending || amendChecking) return false;
+		if (!amendStart || !amendEnd || amendStart > amendEnd) return false;
+		if (amendStrictBlackout) return false;
+		if (amendPreview && !amendPreview.hasSufficientBalance) return false;
+		return true;
+	});
+
+	$effect(() => {
+		const currentApp = amendApp;
+		const start = amendStart;
+		const end = amendEnd;
+
+		if (!currentApp || !start || !end || start > end) {
+			amendPreviewSeq += 1;
+			amendPreview = null;
+			amendPreviewError = '';
+			amendChecking = false;
+			return;
+		}
+
+		const seq = ++amendPreviewSeq;
+		amendChecking = true;
+		amendPreviewError = '';
+
+		const timer = setTimeout(async () => {
+			const payload = {
+				leaveType: currentApp.leaveType,
+				leaveMode: currentApp.leaveMode,
+				startDate: start,
+				endDate: end,
+				hours: currentApp.hours ?? null,
+				priorDuration: currentApp.duration
+			};
+			try {
+				const result = await api.checkBalance(payload);
+				if (seq !== amendPreviewSeq) return;
+				amendPreview = result;
+				amendPreviewError = '';
+			} catch (err) {
+				if (seq !== amendPreviewSeq) return;
+				amendPreview = null;
+				amendPreviewError =
+					err instanceof ApiError ? err.message : 'Could not calculate amendment impact.';
+			} finally {
+				if (seq === amendPreviewSeq) {
+					amendChecking = false;
+				}
+			}
+		}, 220);
+
+		return () => clearTimeout(timer);
+	});
+
+	const statementApprovedDays = $derived(
+		Math.round(
+			filtered
+				.filter((a) => (a.status || '').toLowerCase() === 'approved')
+				.reduce((sum, a) => sum + (Number(a.duration) || 0), 0) * 1000
+		) / 1000
+	);
+
 	function canAmend(app: LeaveApplication): boolean {
 		const s = (app.status || '').toLowerCase();
 		const appEnd = (app.endDate || '').slice(0, 10);
@@ -164,7 +285,7 @@
 	}}
 />
 
-<section class="space-y-6 animate-fade-in" aria-label="My Leave Applications">
+<section class="space-y-6 animate-fade-in print:hidden" aria-label="My Leave Applications">
 	<header class="glass-panel shade-card-slate rounded-2xl p-4 sm:p-6 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
 		<div>
 			<div class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Leave History</div>
@@ -174,7 +295,7 @@
 			</p>
 		</div>
 
-		<div class="flex flex-col sm:flex-row sm:items-center gap-3">
+		<div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3">
 			<div class="relative">
 				<i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs" aria-hidden="true"></i>
 				<input
@@ -204,6 +325,15 @@
 					</button>
 				{/each}
 			</div>
+			<button
+				type="button"
+				onclick={() => triggerPrint('statement')}
+				disabled={loading || filtered.length === 0}
+				class="min-h-[44px] px-4 py-2 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 active:scale-[0.98] disabled:opacity-50 text-[#0b1f1c] text-xs font-semibold inline-flex items-center justify-center gap-2 shrink-0 transition-[background-color,transform,opacity] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2b6b2f] focus-visible:ring-offset-2"
+			>
+				<i class="fa-solid fa-print text-[#2b6b2f]" aria-hidden="true"></i>
+				<span>Print Statement</span>
+			</button>
 		</div>
 	</header>
 
@@ -409,7 +539,7 @@
 
 {#if selectedApp}
 	<div
-		class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs p-0 sm:p-4 animate-fade-in"
+		class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs p-0 sm:p-4 animate-fade-in print:hidden"
 		role="dialog"
 		aria-modal="true"
 		aria-labelledby="details-modal-title"
@@ -420,18 +550,29 @@
 		<div class="glass-modal rounded-t-2xl sm:rounded-2xl max-w-lg w-full max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto animate-modal-pop">
 			<header class="sticky top-0 z-10 overflow-hidden px-4 sm:px-6 py-4 brand-header-dark text-white flex items-center justify-between gap-3">
 				<div class="absolute inset-x-0 top-0 h-[2px] brand-accent-bar" aria-hidden="true"></div>
-				<div>
-					<h2 id="details-modal-title" class="text-base font-bold">{selectedApp.leaveType}</h2>
+				<div class="min-w-0">
+					<h2 id="details-modal-title" class="text-base font-bold truncate">{selectedApp.leaveType}</h2>
 					<p class="text-xs text-emerald-200 tabular-nums font-mono">{selectedApp.id}</p>
 				</div>
-				<button
-					type="button"
-					onclick={() => (selectedApp = null)}
-					class="min-w-[44px] min-h-[44px] -mr-2 rounded-xl text-slate-200 hover:text-white hover:bg-white/10 flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
-					aria-label="Close application details"
-				>
-					<i class="fa-solid fa-xmark" aria-hidden="true"></i>
-				</button>
+				<div class="flex items-center gap-1.5 shrink-0">
+					<button
+						type="button"
+						onclick={() => triggerPrint('application')}
+						class="min-h-[44px] px-3 py-1.5 rounded-xl bg-white/12 hover:bg-white/20 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+						aria-label="Print or save leave certificate as PDF"
+					>
+						<i class="fa-solid fa-print text-[11px]" aria-hidden="true"></i>
+						<span>Print / PDF</span>
+					</button>
+					<button
+						type="button"
+						onclick={() => (selectedApp = null)}
+						class="min-w-[44px] min-h-[44px] -mr-2 rounded-xl text-slate-200 hover:text-white hover:bg-white/10 flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+						aria-label="Close application details"
+					>
+						<i class="fa-solid fa-xmark" aria-hidden="true"></i>
+					</button>
+				</div>
 			</header>
 			<div class="p-4 sm:p-6 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-4 text-sm">
 				<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
@@ -613,7 +754,7 @@
 
 {#if amendApp}
 	<div
-		class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs p-0 sm:p-4 animate-fade-in"
+		class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs p-0 sm:p-4 animate-fade-in print:hidden"
 		role="dialog"
 		aria-modal="true"
 		aria-labelledby="amend-modal-title"
@@ -644,6 +785,118 @@
 						<input id="amend-end" type="date" bind:value={amendEnd} min={amendStart} required class="min-h-[44px] w-full min-w-0 max-w-full px-3 py-2 rounded-xl border border-slate-200/80 text-base sm:text-sm text-slate-900 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/35 focus-visible:border-[#1073af]" />
 					</div>
 				</div>
+
+				<!-- Live Amendment Impact Preview -->
+				<div
+					class="rounded-xl border border-slate-200/80 bg-slate-50/85 p-3.5 space-y-2.5 text-xs"
+					aria-live="polite"
+				>
+					<div class="flex items-center justify-between gap-2">
+						<span class="font-semibold uppercase tracking-wider text-[11px] text-slate-600">
+							Live Amendment Impact
+						</span>
+						{#if amendChecking}
+							<span class="inline-flex items-center gap-1.5 text-[11px] text-[#1073af] font-medium">
+								<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
+								<span>Recalculating...</span>
+							</span>
+						{/if}
+					</div>
+
+					{#if amendStart && amendEnd && amendStart > amendEnd}
+						<p role="alert" class="text-rose-700 font-medium flex items-start gap-2">
+							<i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0" aria-hidden="true"></i>
+							<span>New end date must be on or after the new start date.</span>
+						</p>
+					{:else if amendPreviewError}
+						<p role="alert" class="text-rose-700 font-medium flex items-start gap-2">
+							<i class="fa-solid fa-circle-exclamation mt-0.5 shrink-0" aria-hidden="true"></i>
+							<span>{amendPreviewError}</span>
+						</p>
+					{:else if amendPreview}
+						<div class="grid grid-cols-3 gap-2">
+							<div class="p-2.5 rounded-lg bg-white border border-slate-200/75">
+								<span class="block text-[10px] font-medium text-slate-500">Current</span>
+								<strong class="text-slate-900 tabular-nums">{formatDays(amendApp.duration)} d</strong>
+							</div>
+							<div class="p-2.5 rounded-lg bg-white border border-slate-200/75">
+								<span class="block text-[10px] font-medium text-slate-500">New</span>
+								<strong class="text-slate-900 tabular-nums">{formatDays(amendPreview.businessDays)} d</strong>
+							</div>
+							<div class="p-2.5 rounded-lg bg-white border border-slate-200/75">
+								<span class="block text-[10px] font-medium text-slate-500">Net Delta</span>
+								{#if amendNetDelta > 0}
+									<strong class="tabular-nums {amendPreview.willBorrow > 0 || !amendPreview.hasSufficientBalance ? 'text-amber-700' : 'text-[#2b6b2f]'}">
+										+{formatDays(amendNetDelta)} d deducted
+									</strong>
+								{:else if amendNetDelta < 0}
+									<strong class="tabular-nums text-[#2b6b2f]">
+										-{formatDays(Math.abs(amendNetDelta))} d restored
+									</strong>
+								{:else}
+									<strong class="tabular-nums text-slate-700">0 d date shift</strong>
+								{/if}
+							</div>
+						</div>
+
+						{#if amendPreview.holidaysExcluded && amendPreview.holidaysExcluded.length > 0}
+							<div class="p-2.5 rounded-lg bg-emerald-50/75 border border-emerald-200/80 text-emerald-900 flex items-start gap-2">
+								<i class="fa-solid fa-calendar-check text-[#2b6b2f] mt-0.5 shrink-0" aria-hidden="true"></i>
+								<div>
+									<span class="font-semibold">Gazetted holidays excluded:</span>
+									<span> {amendPreview.holidaysExcluded.join(', ')}</span>
+								</div>
+							</div>
+						{/if}
+
+						{#if !amendPreview.hasSufficientBalance}
+							<div role="alert" class="p-2.5 rounded-lg bg-rose-50 border border-rose-200/80 text-rose-800 font-medium flex items-start gap-2">
+								<i class="fa-solid fa-circle-xmark text-rose-700 mt-0.5 shrink-0" aria-hidden="true"></i>
+								<span>
+									{amendPreview.warning || 'Insufficient leave balance for the additional days requested.'}
+								</span>
+							</div>
+						{:else if amendPreview.warning}
+							<div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200/80 text-amber-900 flex items-start gap-2">
+								<i class="fa-solid fa-triangle-exclamation text-amber-700 mt-0.5 shrink-0" aria-hidden="true"></i>
+								<span>{amendPreview.warning}</span>
+							</div>
+						{/if}
+					{:else if !amendChecking}
+						<p class="text-slate-600">Select valid dates to preview balance delta and blackout periods.</p>
+					{/if}
+
+					{#if amendStrictBlackout}
+						<div role="alert" class="p-2.5 rounded-lg bg-rose-50 border border-rose-200/80 text-rose-800 space-y-1">
+							<div class="font-semibold flex items-center gap-1.5">
+								<i class="fa-solid fa-ban text-rose-700 shrink-0" aria-hidden="true"></i>
+								<span>Strict Blackout Period — Amendment Blocked</span>
+							</div>
+							{#each amendStrictBlackouts as bp (bp.id)}
+								<p class="text-[11px]">
+									<strong>{bp.name}</strong> ({formatDate(bp.startDate)} – {formatDate(bp.endDate)}){bp.reason ? ` — ${bp.reason}` : ''}
+								</p>
+							{/each}
+						</div>
+					{:else if amendWarningBlackouts.length > 0}
+						<div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200/80 text-amber-900 space-y-1">
+							<div class="font-semibold flex items-center gap-1.5">
+								<i class="fa-solid fa-triangle-exclamation text-amber-700 shrink-0" aria-hidden="true"></i>
+								<span>
+									{isAdminOrHR && amendStrictBlackouts.length > 0
+										? 'Blackout Period Overlap (HR/Admin Override Permitted)'
+										: 'Blackout Period Advisory'}
+								</span>
+							</div>
+							{#each amendWarningBlackouts as bp (bp.id)}
+								<p class="text-[11px]">
+									<strong>{bp.name}</strong> ({formatDate(bp.startDate)} – {formatDate(bp.endDate)}){bp.reason ? ` — ${bp.reason}` : ''}
+								</p>
+							{/each}
+						</div>
+					{/if}
+				</div>
+
 				<div>
 					<label for="amend-reason" class="block text-xs font-semibold text-slate-600 mb-1.5">Reason for Amendment</label>
 					<textarea id="amend-reason" rows="2" bind:value={amendReason} required class="min-h-[44px] w-full min-w-0 px-3 py-2 rounded-xl border border-slate-200/80 text-base sm:text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/35 focus-visible:border-[#1073af]"></textarea>
@@ -658,7 +911,7 @@
 					</button>
 					<button
 						type="submit"
-						disabled={amending}
+						disabled={!canSaveAmend}
 						class="min-h-[44px] w-full sm:w-auto px-4 py-2 rounded-xl bg-[#1073af] hover:bg-[#0d5f92] active:scale-[0.98] disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center justify-center transition-[background-color,transform,opacity] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1073af] focus-visible:ring-offset-2"
 					>
 						{amending ? 'Saving...' : 'Save Amendment'}
@@ -671,7 +924,7 @@
 
 {#if cancelApp}
 	<div
-		class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs p-0 sm:p-4 animate-fade-in"
+		class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs p-0 sm:p-4 animate-fade-in print:hidden"
 		role="dialog"
 		aria-modal="true"
 		aria-labelledby="cancel-modal-title"
@@ -719,3 +972,317 @@
 		</div>
 	</div>
 {/if}
+
+<!-- Print-Only Document: Leave Application Certificate OR Leave History Statement -->
+<section class="hidden print:block bg-white text-[#0b1f1c] text-xs leading-relaxed" aria-label="Printable Leave Document">
+	{#if printMode === 'application' && selectedApp}
+		<div class="space-y-5">
+			<!-- Corporate Header -->
+			<header class="pb-4 border-b-2 border-[#2b6b2f] flex items-start justify-between gap-4">
+				<div class="flex items-center gap-3">
+					<img
+						src="/images/agri-experience-logo.png"
+						alt="Agri Experience Limited"
+						class="h-12 w-auto object-contain"
+					/>
+					<div>
+						<p class="text-[11px] font-bold uppercase tracking-[0.14em] text-[#2b6b2f]">
+							Agri Experience Limited
+						</p>
+						<h1 class="text-xl font-bold text-[#0b1f1c] tracking-tight">
+							Leave Application Certificate
+						</h1>
+						<p class="text-[11px] text-slate-600">
+							Official Human Resources Leave Record
+						</p>
+					</div>
+				</div>
+				<div class="text-right tabular-nums">
+					<p class="text-[10px] uppercase tracking-wider text-slate-500">Application ID</p>
+					<p class="font-mono font-bold text-sm text-[#0b1f1c]">{selectedApp.id}</p>
+					<p class="text-[11px] text-slate-600 mt-1">Generated: {generatedOnLabel}</p>
+				</div>
+			</header>
+
+			<!-- Employee & Application Summary -->
+			<div class="grid grid-cols-2 gap-4">
+				<div class="p-3.5 rounded-xl border border-slate-300 space-y-1.5">
+					<h2 class="text-[10px] font-bold uppercase tracking-wider text-[#1073af]">Employee Details</h2>
+					<dl class="space-y-1">
+						<div class="flex justify-between gap-2">
+							<dt class="text-slate-600">Full Name</dt>
+							<dd class="font-semibold text-[#0b1f1c] text-right">{selectedApp.name || user?.name || '—'}</dd>
+						</div>
+						<div class="flex justify-between gap-2">
+							<dt class="text-slate-600">Email</dt>
+							<dd class="font-medium text-[#0b1f1c] text-right">{selectedApp.email || user?.email || '—'}</dd>
+						</div>
+						<div class="flex justify-between gap-2">
+							<dt class="text-slate-600">Department</dt>
+							<dd class="font-semibold text-[#0b1f1c] text-right">{selectedApp.department || user?.department || '—'}</dd>
+						</div>
+						<div class="flex justify-between gap-2">
+							<dt class="text-slate-600">Supervisor</dt>
+							<dd class="font-medium text-[#0b1f1c] text-right">{selectedApp.supervisorName || user?.supervisorName || '—'}</dd>
+						</div>
+					</dl>
+				</div>
+
+				<div class="p-3.5 rounded-xl border border-slate-300 space-y-1.5">
+					<h2 class="text-[10px] font-bold uppercase tracking-wider text-[#2b6b2f]">Leave Summary</h2>
+					<dl class="space-y-1">
+						<div class="flex justify-between gap-2">
+							<dt class="text-slate-600">Leave Type</dt>
+							<dd class="font-semibold text-[#0b1f1c] text-right">
+								{selectedApp.leaveType}{selectedApp.leaveMode === 'Hourly' ? ' (Hourly)' : ''}
+							</dd>
+						</div>
+						<div class="flex justify-between gap-2">
+							<dt class="text-slate-600">Dates</dt>
+							<dd class="font-semibold text-[#0b1f1c] tabular-nums text-right">
+								{formatDate(selectedApp.startDate)} – {formatDate(selectedApp.endDate)}
+							</dd>
+						</div>
+						<div class="flex justify-between gap-2">
+							<dt class="text-slate-600">Duration</dt>
+							<dd class="font-semibold text-[#0b1f1c] tabular-nums text-right">
+								{formatDays(selectedApp.duration)} business day(s)
+								{#if selectedApp.leaveMode === 'Hourly' && selectedApp.hours}
+									({selectedApp.hours}h)
+								{/if}
+							</dd>
+						</div>
+						<div class="flex justify-between gap-2">
+							<dt class="text-slate-600">Status</dt>
+							<dd class="font-bold text-[#0b1f1c] text-right">{displayStatusLabel(selectedApp)}</dd>
+						</div>
+					</dl>
+				</div>
+			</div>
+
+			<!-- Reason -->
+			<div class="p-3.5 rounded-xl border border-slate-300">
+				<h2 class="text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-1">Reason for Leave</h2>
+				<p class="text-[#0b1f1c]">{selectedApp.reason || '—'}</p>
+			</div>
+
+			<!-- 4-Tier Deduction Breakdown -->
+			<div class="space-y-1.5">
+				<h2 class="text-[10px] font-bold uppercase tracking-wider text-slate-600">
+					4-Tier Deduction Breakdown
+				</h2>
+				<div class="grid grid-cols-4 gap-2.5">
+					<div class="p-2.5 rounded-lg border border-slate-300">
+						<span class="block text-[10px] text-slate-600">Tier 1: TOIL</span>
+						<strong class="text-sm tabular-nums text-[#0b1f1c]">{formatDays(selectedApp.deductions.compensation)} d</strong>
+					</div>
+					<div class="p-2.5 rounded-lg border border-slate-300">
+						<span class="block text-[10px] text-slate-600">Tier 2: Brought Forward</span>
+						<strong class="text-sm tabular-nums text-[#0b1f1c]">{formatDays(selectedApp.deductions.broughtForward)} d</strong>
+					</div>
+					<div class="p-2.5 rounded-lg border border-slate-300">
+						<span class="block text-[10px] text-slate-600">Tier 3: Annual</span>
+						<strong class="text-sm tabular-nums text-[#0b1f1c]">{formatDays(selectedApp.deductions.annual)} d</strong>
+					</div>
+					<div class="p-2.5 rounded-lg border border-slate-300">
+						<span class="block text-[10px] text-slate-600">Tier 4: Sick</span>
+						<strong class="text-sm tabular-nums text-[#0b1f1c]">{formatDays(selectedApp.deductions.sick)} d</strong>
+					</div>
+				</div>
+			</div>
+
+			<!-- Handover Details -->
+			{#if selectedApp.handoverName || selectedApp.handoverEmail || selectedApp.handoverNotes || (selectedApp.handoverTasks && selectedApp.handoverTasks.length > 0)}
+				<div class="p-3.5 rounded-xl border border-slate-300 space-y-2">
+					<div class="flex items-center justify-between gap-2">
+						<h2 class="text-[10px] font-bold uppercase tracking-wider text-slate-600">Handover &amp; Coverage</h2>
+						<span class="text-[11px] font-semibold text-[#0b1f1c]">
+							Status: {selectedApp.handoverStatus || 'Pending'}
+						</span>
+					</div>
+					<p>
+						<strong>Covering Colleague:</strong>
+						{selectedApp.handoverName || selectedApp.handoverEmail || 'Not assigned'}
+						{#if selectedApp.handoverName && selectedApp.handoverEmail}
+							({selectedApp.handoverEmail})
+						{/if}
+					</p>
+					{#if selectedApp.handoverNotes}
+						<p><strong>Handover Notes:</strong> {selectedApp.handoverNotes}</p>
+					{/if}
+					{#if selectedApp.handoverTasks && selectedApp.handoverTasks.length > 0}
+						<div class="pt-1">
+							<p class="font-semibold text-slate-700 mb-1">Handover Checklist:</p>
+							<ul class="list-disc pl-5 space-y-0.5">
+								{#each selectedApp.handoverTasks as task (task.id)}
+									<li>
+										[{task.completed ? 'Completed' : 'Pending'}] {task.title}
+									</li>
+								{/each}
+							</ul>
+						</div>
+					{/if}
+				</div>
+			{/if}
+
+			<!-- Approval Timeline -->
+			<div class="p-3.5 rounded-xl border border-slate-300 space-y-2">
+				<h2 class="text-[10px] font-bold uppercase tracking-wider text-slate-600">Approval Timeline</h2>
+				<ol class="space-y-1.5 list-decimal pl-5">
+					<li>
+						<strong>Application Submitted:</strong>
+						<span class="tabular-nums">{formatDate(selectedApp.dateApplied || selectedApp.createdAt)}</span>
+					</li>
+					<li>
+						<strong>Supervisor Review:</strong>
+						{#if selectedApp.approvalStage === 'pending_hr' || selectedApp.status === 'Approved'}
+							Endorsed{selectedApp.supervisorName ? ` by ${selectedApp.supervisorName}` : ''}
+						{:else if selectedApp.status === 'Declined'}
+							Declined
+						{:else if selectedApp.status === 'Cancelled'}
+							Cancelled by applicant
+						{:else}
+							Awaiting supervisor decision
+						{/if}
+					</li>
+					{#if selectedApp.requiresDualApproval}
+						<li>
+							<strong>HR Tier-2 Endorsement:</strong>
+							{#if selectedApp.status === 'Approved'}
+								Finalized{selectedApp.processedBy ? ` by ${selectedApp.processedBy}` : ''}
+							{:else if selectedApp.approvalStage === 'pending_hr'}
+								Pending HR review
+							{:else}
+								Queued after supervisor endorsement
+							{/if}
+						</li>
+					{/if}
+				</ol>
+			</div>
+
+			<!-- Reviewer Comment -->
+			{#if selectedApp.comment}
+				<div class="p-3.5 rounded-xl border border-slate-300">
+					<h2 class="text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-1">Reviewer Comment</h2>
+					<p class="text-[#0b1f1c]">{selectedApp.comment}</p>
+				</div>
+			{/if}
+
+			<!-- Formal Signature Lines -->
+			<div class="pt-8 grid grid-cols-3 gap-6">
+				<div class="space-y-1.5">
+					<div class="h-10 border-b border-slate-400"></div>
+					<p class="font-semibold text-[#0b1f1c]">Employee Signature</p>
+					<p class="text-[11px] text-slate-600">Name: {selectedApp.name || user?.name || '____________________'}</p>
+					<p class="text-[11px] text-slate-600">Date: _____________________</p>
+				</div>
+				<div class="space-y-1.5">
+					<div class="h-10 border-b border-slate-400"></div>
+					<p class="font-semibold text-[#0b1f1c]">Supervisor Signature</p>
+					<p class="text-[11px] text-slate-600">Name: {selectedApp.supervisorName || user?.supervisorName || '____________________'}</p>
+					<p class="text-[11px] text-slate-600">Date: _____________________</p>
+				</div>
+				<div class="space-y-1.5">
+					<div class="h-10 border-b border-slate-400"></div>
+					<p class="font-semibold text-[#0b1f1c]">HR / Admin Verification</p>
+					<p class="text-[11px] text-slate-600">Name: {selectedApp.processedBy || '____________________'}</p>
+					<p class="text-[11px] text-slate-600">Date: _____________________</p>
+				</div>
+			</div>
+		</div>
+	{:else}
+		<div class="space-y-5">
+			<!-- Corporate Statement Header -->
+			<header class="pb-4 border-b-2 border-[#2b6b2f] flex items-start justify-between gap-4">
+				<div class="flex items-center gap-3">
+					<img
+						src="/images/agri-experience-logo.png"
+						alt="Agri Experience Limited"
+						class="h-12 w-auto object-contain"
+					/>
+					<div>
+						<p class="text-[11px] font-bold uppercase tracking-[0.14em] text-[#2b6b2f]">
+							Agri Experience Limited
+						</p>
+						<h1 class="text-xl font-bold text-[#0b1f1c] tracking-tight">
+							Leave History Statement
+						</h1>
+						<p class="text-[11px] text-slate-600">
+							Filter: {statusFilter}{searchQuery.trim() ? ` • Search: "${searchQuery.trim()}"` : ''}
+						</p>
+					</div>
+				</div>
+				<div class="text-right tabular-nums">
+					<p class="text-[10px] uppercase tracking-wider text-slate-500">Generated</p>
+					<p class="font-semibold text-[#0b1f1c]">{generatedOnLabel}</p>
+					<p class="text-[11px] text-slate-600 mt-0.5">
+						{filtered.length} record(s) • {formatDays(statementApprovedDays)} approved d
+					</p>
+				</div>
+			</header>
+
+			<!-- Employee Info Bar -->
+			<div class="grid grid-cols-3 gap-3 p-3 rounded-xl border border-slate-300">
+				<div>
+					<span class="block text-[10px] uppercase tracking-wider text-slate-500">Employee</span>
+					<strong class="text-[#0b1f1c]">{user?.name || '—'}</strong>
+				</div>
+				<div>
+					<span class="block text-[10px] uppercase tracking-wider text-slate-500">Email</span>
+					<strong class="text-[#0b1f1c]">{user?.email || '—'}</strong>
+				</div>
+				<div>
+					<span class="block text-[10px] uppercase tracking-wider text-slate-500">Department</span>
+					<strong class="text-[#0b1f1c]">{user?.department || '—'}</strong>
+				</div>
+			</div>
+
+			<!-- Statement Table -->
+			<table class="w-full text-left border-collapse border border-slate-300">
+				<thead>
+					<tr class="bg-slate-100 border-b border-slate-300 text-[10px] font-bold uppercase tracking-wider text-slate-700">
+						<th scope="col" class="px-2.5 py-2 border-r border-slate-200">ID</th>
+						<th scope="col" class="px-2.5 py-2 border-r border-slate-200">Leave Type</th>
+						<th scope="col" class="px-2.5 py-2 border-r border-slate-200">Dates</th>
+						<th scope="col" class="px-2.5 py-2 border-r border-slate-200 text-right">Duration</th>
+						<th scope="col" class="px-2.5 py-2 border-r border-slate-200">Status</th>
+						<th scope="col" class="px-2.5 py-2 border-r border-slate-200">Handover</th>
+						<th scope="col" class="px-2.5 py-2">Applied</th>
+					</tr>
+				</thead>
+				<tbody class="divide-y divide-slate-200">
+					{#each filtered as app (app.id)}
+						<tr>
+							<td class="px-2.5 py-2 border-r border-slate-200 font-mono text-[11px] tabular-nums whitespace-nowrap">
+								{app.id}
+							</td>
+							<td class="px-2.5 py-2 border-r border-slate-200 font-semibold text-[#0b1f1c]">
+								{app.leaveType}
+							</td>
+							<td class="px-2.5 py-2 border-r border-slate-200 tabular-nums whitespace-nowrap">
+								{formatDate(app.startDate)}{app.startDate !== app.endDate ? ` – ${formatDate(app.endDate)}` : ''}
+							</td>
+							<td class="px-2.5 py-2 border-r border-slate-200 text-right font-semibold tabular-nums whitespace-nowrap">
+								{formatDays(app.duration)} d{app.leaveMode === 'Hourly' && app.hours ? ` (${app.hours}h)` : ''}
+							</td>
+							<td class="px-2.5 py-2 border-r border-slate-200 font-semibold whitespace-nowrap">
+								{displayStatusLabel(app)}
+							</td>
+							<td class="px-2.5 py-2 border-r border-slate-200">
+								{app.handoverName || app.handoverEmail || '—'}
+							</td>
+							<td class="px-2.5 py-2 tabular-nums whitespace-nowrap">
+								{formatDate(app.dateApplied || app.createdAt)}
+							</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+
+			<footer class="pt-3 border-t border-slate-200 flex items-center justify-between text-[10px] text-slate-500">
+				<span>AgriLeave — Agri Experience Limited Leave Management System</span>
+				<span>Printed on {generatedOnLabel}</span>
+			</footer>
+		</div>
+	{/if}
+</section>

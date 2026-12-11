@@ -16,6 +16,7 @@ interface CheckBalanceBody {
 	endDate?: string;
 	hours?: number | null;
 	duration?: number;
+	priorDuration?: number;
 }
 
 export const POST: RequestHandler = async (event) => {
@@ -51,6 +52,54 @@ export const POST: RequestHandler = async (event) => {
 		calendarDays = calc.calendarDays;
 		holidaysExcluded = calc.holidaysExcluded;
 		duration = businessDays;
+	} else if (duration > 0) {
+		businessDays = duration;
+	}
+
+	const priorDuration =
+		body.priorDuration !== undefined && body.priorDuration !== null
+			? Number(body.priorDuration)
+			: NaN;
+
+	if (Number.isFinite(priorDuration) && priorDuration > 0) {
+		const delta = Math.round((businessDays - priorDuration) * 1000) / 1000;
+		const restoreDays = delta < 0 ? Math.abs(delta) : 0;
+
+		if (delta > 0) {
+			const res = await checkLeaveBalance(
+				targetEmail,
+				leaveType,
+				delta,
+				false,
+				undefined,
+				body.startDate
+			);
+			if (!res.success) {
+				return fail(res.error || 'Balance check failed', 400);
+			}
+
+			return ok({
+				...(res.data as Record<string, unknown>),
+				businessDays,
+				calendarDays,
+				holidaysExcluded,
+				delta,
+				restoreDays
+			});
+		}
+
+		return ok({
+			hasSufficientBalance: true,
+			deductions: { annual: 0, broughtForward: 0, sick: 0, compensation: 0 },
+			willBorrow: 0,
+			projectedDeficit: 0,
+			warning: null,
+			businessDays,
+			calendarDays,
+			holidaysExcluded,
+			delta,
+			restoreDays
+		});
 	}
 
 	const res = await checkLeaveBalance(

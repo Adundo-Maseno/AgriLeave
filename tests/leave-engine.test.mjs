@@ -195,6 +195,18 @@ function evaluateWhere(whereExpr, table, row) {
 	}
 
 	function finishComparison(left) {
+		if (isWord(peek(), 'IS')) {
+			consume();
+			let negated = false;
+			if (isWord(peek(), 'NOT')) {
+				consume();
+				negated = true;
+			}
+			if (isWord(peek(), 'NULL')) {
+				consume();
+				return negated ? left != null : left == null;
+			}
+		}
 		if (isWord(peek(), 'IN')) {
 			consume();
 			consume(); // '('
@@ -533,7 +545,9 @@ const {
 	updateStaff,
 	getTeamAvailability,
 	getDashboardData,
-	getGazettedHolidays
+	getGazettedHolidays,
+	getAllApplications,
+	resolveEscalationSupervisor
 } = await import('../src/lib/server/leave-engine.ts');
 
 const { normalizeRole, hashPassword, verifyPassword } = await import('../src/lib/server/auth.ts');
@@ -2106,5 +2120,296 @@ describe('Leave Engine: 4-tier waterfall, approvals, amend, cancel, accrual, rol
 				'Boxing Day must appear in upcomingHolidays on or before Dec 26'
 			);
 		}
+	});
+
+	test('Separation-of-duties guard: HR/Admin cannot self-approve leave or TOIL when another HR/Admin is active, but sole admin can act', async () => {
+		const hr1 = seedStaff({
+			id: 250,
+			email: 'hr1@agri-experience.com',
+			name: 'HR One',
+			role: 'hr',
+			department: 'HR',
+			supervisorEmail: 'hr2@agri-experience.com',
+			supervisorName: 'HR Two'
+		});
+		const hr2 = seedStaff({
+			id: 251,
+			email: 'hr2@agri-experience.com',
+			name: 'HR Two',
+			role: 'admin',
+			department: 'Executive',
+			supervisorEmail: 'hr1@agri-experience.com',
+			supervisorName: 'HR One'
+		});
+
+		const { startDate, endDate } = nextWeekdayRange(2, 14);
+		const submitRes = await submitLeaveApplication(toSessionUser(hr1), {
+			leaveType: LEAVE_TYPES.ANNUAL,
+			startDate,
+			endDate,
+			reason: 'Personal annual leave request for family event'
+		});
+		assert.equal(submitRes.success, true);
+		const appId = submitRes.data.applicationId;
+
+		// HR1 cannot approve or decline their own leave application while HR2 is active
+		const selfApprove = await processApplicationDecision(toSessionUser(hr1), appId, 'approve', 'self');
+		assert.equal(selfApprove.success, false);
+		assert.match(selfApprove.error, /Separation of duties/);
+
+		const selfDecline = await processApplicationDecision(toSessionUser(hr1), appId, 'decline', 'self');
+		assert.equal(selfDecline.success, false);
+		assert.match(selfDecline.error, /Separation of duties/);
+
+		// Peer HR2 CAN approve HR1's leave application
+		const peerApprove = await processApplicationDecision(toSessionUser(hr2), appId, 'approve', 'Peer approved');
+		assert.equal(peerApprove.success, true);
+		assert.equal(peerApprove.data.status, LEAVE_STATUS.APPROVED);
+
+		// Same separation-of-duties guard for TOIL claims
+		const toilRes = await submitCompensationClaim(toSessionUser(hr1), {
+			dateWorked: addDaysIso(-3),
+			hoursWorked: 8,
+			reason: 'Weekend field audit coverage'
+		});
+		assert.equal(toilRes.success, true);
+		const claimId = toilRes.data.claimId;
+
+		const selfToil = await processCompensationClaim(toSessionUser(hr1), claimId, 'approve', 'self');
+		assert.equal(selfToil.success, false);
+		assert.match(selfToil.error, /Separation of duties/);
+
+		// Deactivate HR2 so HR1 is the sole active HR/Admin -> single-admin fallback allows processing
+		hr2.active = false;
+		const soleAdminToil = await processCompensationClaim(toSessionUser(hr1), claimId, 'approve', 'Sole admin fallback');
+		assert.equal(soleAdminToil.success, true);
+		assert.equal(soleAdminToil.data.status, LEAVE_STATUS.APPROVED);
+
+		// Sole admin can also process their own leave application without deadlocking
+		const range2 = nextWeekdayRange(2, 28);
+		const submitRes2 = await submitLeaveApplication(toSessionUser(hr1), {
+			leaveType: LEAVE_TYPES.ANNUAL,
+			startDate: range2.startDate,
+			endDate: range2.endDate,
+			reason: 'Second leave request while sole active admin'
+		});
+		assert.equal(submitRes2.success, true);
+		const soleAdminLeave = await processApplicationDecision(
+			toSessionUser(hr1),
+			submitRes2.data.applicationId,
+			'approve',
+			'Sole admin fallback'
+		);
+		assert.equal(soleAdminLeave.success, true);
+		assert.equal(soleAdminLeave.data.status, LEAVE_STATUS.APPROVED);
+	});
+
+	test('Dynamic escalation fallback: self-supervision resolves to active peer HR/Admin or configured escalation_supervisor_email instead of hardcoded jayne', async () => {
+		const selfSup = seedStaff({
+			id: 260,
+			email: 'director@agri-experience.com',
+			name: 'Director Self',
+			role: 'admin',
+			department: 'Executive',
+			supervisorEmail: 'director@agri-experience.com',
+			supervisorName: 'Director Self'
+		});
+		const peerHr = seedStaff({
+			id: 261,
+			email: 'peer-hr@agri-experience.com',
+			name: 'Peer HR Reviewer',
+			role: 'hr',
+			department: 'HR'
+		});
+		const configuredEsc = seedStaff({
+			id: 262,
+			email: 'board-chair@agri-experience.com',
+			name: 'Board Chair',
+			role: 'supervisor',
+			department: 'Board'
+		});
+
+		// Without system_config override, resolves to active peer HR/Admin (NOT jayne@agri-experience.com)
+		const { startDate, endDate } = nextWeekdayRange(2, 14);
+		const leaveRes = await submitLeaveApplication(toSessionUser(selfSup), {
+			leaveType: LEAVE_TYPES.ANNUAL,
+			startDate,
+			endDate,
+			reason: 'Executive annual leave testing dynamic escalation'
+		});
+		assert.equal(leaveRes.success, true);
+		const savedApp = store.leaveApplications.find((a) => a.appId === leaveRes.data.applicationId);
+		assert.equal(savedApp.supervisorEmail, peerHr.email);
+		assert.equal(savedApp.supervisorName, peerHr.name);
+		assert.notEqual(savedApp.supervisorEmail, 'jayne@agri-experience.com');
+
+		// With system_config escalation_supervisor_email configured, resolves to configured active staff
+		store.systemConfig.push({
+			id: nextId++,
+			configKey: 'escalation_supervisor_email',
+			configValue: configuredEsc.email,
+			updatedBy: 'admin@agri-experience.com'
+		});
+		const resolved = await resolveEscalationSupervisor(mockDb, selfSup.email);
+		assert.deepEqual(resolved, { email: configuredEsc.email, name: configuredEsc.name });
+
+		const toilRes = await submitCompensationClaim(toSessionUser(selfSup), {
+			dateWorked: addDaysIso(-2),
+			hoursWorked: 8,
+			reason: 'Weekend board prep work'
+		});
+		assert.equal(toilRes.success, true);
+		const savedClaim = store.compensationClaims.find((c) => c.claimId === toilRes.data.claimId);
+		assert.equal(savedClaim.supervisorEmail, configuredEsc.email);
+		assert.notEqual(savedClaim.supervisorEmail, 'jayne@agri-experience.com');
+	});
+
+	test('getAllApplications and exportApplicationsCsv support year-scoped filtering', async () => {
+		const hr = seedStaff({
+			id: 270,
+			email: 'reports-hr@agri-experience.com',
+			name: 'Reports HR',
+			role: 'hr',
+			department: 'HR'
+		});
+		store.leaveApplications.push(
+			{
+				id: nextId++,
+				appId: 'APP-YR-2024',
+				email: 'a@agri-experience.com',
+				name: 'Alice',
+				department: 'Operations',
+				role: 'staff',
+				leaveType: LEAVE_TYPES.ANNUAL,
+				leaveMode: 'Daily',
+				startDate: '2024-06-10',
+				endDate: '2024-06-12',
+				duration: '3.000',
+				calendarDays: 3,
+				reason: '2024 leave',
+				status: LEAVE_STATUS.APPROVED,
+				dateApplied: '2024-06-01',
+				createdAt: new Date('2024-06-01T08:00:00Z')
+			},
+			{
+				id: nextId++,
+				appId: 'APP-YR-2025',
+				email: 'b@agri-experience.com',
+				name: 'Bob',
+				department: 'Agronomy',
+				role: 'staff',
+				leaveType: LEAVE_TYPES.ANNUAL,
+				leaveMode: 'Daily',
+				startDate: '2025-03-10',
+				endDate: '2025-03-14',
+				duration: '5.000',
+				calendarDays: 5,
+				reason: '2025 leave',
+				status: LEAVE_STATUS.APPROVED,
+				dateApplied: '2025-03-01',
+				createdAt: new Date('2025-03-01T08:00:00Z')
+			},
+			{
+				id: nextId++,
+				appId: 'APP-YR-2025-NULLSTART',
+				email: 'c@agri-experience.com',
+				name: 'Carol',
+				department: 'Agronomy',
+				role: 'staff',
+				leaveType: LEAVE_TYPES.SICK,
+				leaveMode: 'Daily',
+				startDate: null,
+				endDate: null,
+				duration: '1.000',
+				calendarDays: 1,
+				reason: 'Legacy row with null startDate',
+				status: LEAVE_STATUS.APPROVED,
+				dateApplied: '2025-08-15',
+				createdAt: new Date('2025-08-15T08:00:00Z')
+			}
+		);
+
+		const res2024 = await getAllApplications({ year: 2024 });
+		assert.equal(res2024.success, true);
+		assert.deepEqual(
+			res2024.data.map((a) => a.id),
+			['APP-YR-2024']
+		);
+
+		// Also verify 2-arg (user, filters) overload works identically
+		const res2025 = await getAllApplications(toSessionUser(hr), { year: 2025 });
+		assert.equal(res2025.success, true);
+		assert.deepEqual(
+			res2025.data.map((a) => a.id).sort(),
+			['APP-YR-2025', 'APP-YR-2025-NULLSTART']
+		);
+
+		const csv2024 = await exportApplicationsCsv(toSessionUser(hr), { year: 2024 });
+		assert.ok(csv2024.includes('APP-YR-2024'));
+		assert.ok(!csv2024.includes('APP-YR-2025'));
+	});
+
+	test('askLeaveAssistant injects Kenya local date and compact pending queue items without leaking private reason prose', async () => {
+		resetGeminiModelCacheForTest();
+		const hr = seedStaff({
+			id: 280,
+			email: 'ai-hr@agri-experience.com',
+			name: 'AI HR',
+			role: 'hr',
+			department: 'HR'
+		});
+		store.leaveApplications.push({
+			id: nextId++,
+			appId: 'APP-AI-QUEUE-1',
+			email: 'staff@agri-experience.com',
+			name: 'Staff Member',
+			department: 'Operations',
+			role: 'staff',
+			leaveType: LEAVE_TYPES.SICK,
+			leaveMode: 'Daily',
+			startDate: '2026-07-06',
+			endDate: '2026-07-07',
+			duration: '2.000',
+			calendarDays: 2,
+			reason: 'PRIVATE_MEDICAL_DIAGNOSIS_SECRET',
+			status: LEAVE_STATUS.PENDING,
+			approvalStage: 'pending_hr',
+			handoverStatus: 'Accepted',
+			createdAt: new Date()
+		});
+
+		let capturedSystemPrompt = '';
+		const mockFetch = async (url, init) => {
+			if (String(url).includes('/models?key=')) {
+				return {
+					ok: true,
+					json: async () => ({
+						models: [{ name: 'models/gemini-2.5-flash-lite', supportedGenerationMethods: ['generateContent'] }]
+					})
+				};
+			}
+			const body = JSON.parse(init.body);
+			capturedSystemPrompt = body.system_instruction.parts[0].text;
+			return {
+				ok: true,
+				json: async () => ({
+					candidates: [{ content: { parts: [{ text: '- **Pending Queue:** 1 item' }] } }]
+				})
+			};
+		};
+
+		const res = await askLeaveAssistant(toSessionUser(hr), 'What requests are pending?', [], {
+			fetchImpl: mockFetch,
+			apiKeyOverride: 'test-key',
+			configOverride: { feature_ai_assistant: 'true' },
+			now: () => new Date(2026, 6, 1, 10, 0, 0).getTime()
+		});
+		assert.equal(res.success, true);
+		assert.ok(capturedSystemPrompt.includes('Current Date (Kenya Local): 2026-07-01'));
+		assert.ok(capturedSystemPrompt.includes('APP-AI-QUEUE-1'));
+		assert.ok(
+			!capturedSystemPrompt.includes('PRIVATE_MEDICAL_DIAGNOSIS_SECRET'),
+			'Team/HR pending queue context must omit private reason prose'
+		);
 	});
 });

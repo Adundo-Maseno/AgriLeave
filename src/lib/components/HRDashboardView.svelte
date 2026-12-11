@@ -329,6 +329,9 @@
 			{:else}
 				<div class="divide-y divide-slate-200/60">
 					{#each tier2Queue as app (app.id)}
+						{@const isOwnApplication =
+							Boolean(appState.bootstrap?.user?.email) &&
+							app.email.toLowerCase() === (appState.bootstrap?.user?.email || '').toLowerCase()}
 						<article class="p-4 sm:p-5 space-y-3.5 hover:bg-slate-50/50 transition-[background-color] duration-150 ease-out">
 							<div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
 								<div class="space-y-1.5 min-w-0">
@@ -338,6 +341,12 @@
 										<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {statusBadgeClass(app.status)}">
 											{app.status}
 										</span>
+										{#if isOwnApplication}
+											<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-900 border border-amber-300/80 inline-flex items-center gap-1">
+												<i class="fa-solid fa-user-shield text-amber-700 text-[10px]" aria-hidden="true"></i>
+												<span>Requires peer HR/Admin review</span>
+											</span>
+										{/if}
 									</div>
 									<p class="text-sm text-slate-700 tabular-nums">
 										<strong class="text-slate-900">{app.leaveType}</strong>: {formatDate(app.startDate)} → {formatDate(app.endDate)}
@@ -375,18 +384,20 @@
 								<div class="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto shrink-0">
 									<button
 										type="button"
-										disabled={endorsingId === app.id}
+										disabled={endorsingId === app.id || isOwnApplication}
+										title={isOwnApplication ? 'Requires peer HR/Admin review' : undefined}
 										onclick={() => endorse(app.id, 'Approved')}
-										class="flex-1 sm:flex-initial justify-center min-h-[44px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 inline-flex items-center gap-1.5"
+										class="flex-1 sm:flex-initial justify-center min-h-[44px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 inline-flex items-center gap-1.5"
 									>
 										<i class="fa-solid {endorsingId === app.id ? 'fa-circle-notch fa-spin' : 'fa-check'}" aria-hidden="true"></i>
 										<span>{endorsingId === app.id ? 'Processing...' : 'Endorse & Approve'}</span>
 									</button>
 									<button
 										type="button"
-										disabled={endorsingId === app.id}
+										disabled={endorsingId === app.id || isOwnApplication}
+										title={isOwnApplication ? 'Requires peer HR/Admin review' : undefined}
 										onclick={() => endorse(app.id, 'Declined')}
-										class="flex-1 sm:flex-initial justify-center min-h-[44px] px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 inline-flex items-center gap-1.5"
+										class="flex-1 sm:flex-initial justify-center min-h-[44px] px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 inline-flex items-center gap-1.5"
 									>
 										<i class="fa-solid fa-xmark" aria-hidden="true"></i>
 										<span>Decline</span>

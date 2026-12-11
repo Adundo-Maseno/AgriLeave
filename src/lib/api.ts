@@ -173,6 +173,8 @@ export interface BalanceCheckResult {
 	projectedDeficit: number;
 	monthsToRepay?: number;
 	warning?: string;
+	delta?: number;
+	restoreDays?: number;
 }
 
 export interface DashboardPayload {
@@ -312,12 +314,21 @@ export const api = {
 	getDashboard: () => apiFetch<DashboardPayload>('/api/dashboard'),
 
 	// Applications
-	getApplications: (params?: { scope?: 'mine' | 'all'; status?: string; department?: string; search?: string }) => {
+	getApplications: (params?: {
+		scope?: 'mine' | 'all';
+		status?: string;
+		department?: string;
+		search?: string;
+		year?: number;
+		limit?: number;
+	}) => {
 		const qs = new URLSearchParams();
 		if (params?.scope) qs.set('scope', params.scope);
 		if (params?.status) qs.set('status', params.status);
 		if (params?.department) qs.set('department', params.department);
 		if (params?.search) qs.set('search', params.search);
+		if (params?.year !== undefined) qs.set('year', String(params.year));
+		if (params?.limit !== undefined) qs.set('limit', String(params.limit));
 		const query = qs.toString();
 		return apiFetch<LeaveApplication[]>(`/api/applications${query ? `?${query}` : ''}`);
 	},
@@ -327,6 +338,7 @@ export const api = {
 		startDate: string;
 		endDate: string;
 		hours?: number | null;
+		priorDuration?: number;
 	}) =>
 		apiFetch<BalanceCheckResult>('/api/applications/check-balance', {
 			method: 'POST',
@@ -608,7 +620,13 @@ export const api = {
 				body: JSON.stringify(payload)
 			}
 		),
-	exportCsvUrl: () => '/api/admin/export',
+	exportCsvUrl: (params?: { year?: number; department?: string }) => {
+		const qs = new URLSearchParams();
+		if (params?.year !== undefined) qs.set('year', String(params.year));
+		if (params?.department) qs.set('department', params.department);
+		const query = qs.toString();
+		return `/api/admin/export${query ? `?${query}` : ''}`;
+	},
 	getSystemHealth: async (): Promise<SystemHealth> => {
 		const res = await fetch('/api/health', { credentials: 'same-origin' });
 		return (await res.json()) as SystemHealth;
