@@ -24,9 +24,12 @@ export function getInitials(name: string | null | undefined): string {
 export function statusBadgeClass(status: string | null | undefined): string {
 	const s = (status || '').toLowerCase();
 	if (s === 'approved' || s === 'accepted') {
-		return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+		return 'bg-brand-green-50 text-brand-green-800 border-brand-green-200';
 	}
-	if (s === 'pending' || s === 'pending hr' || s === 'pending supervisor') {
+	if (s === 'pending hr') {
+		return 'bg-brand-blue-50 text-brand-blue-700 border-brand-blue-200';
+	}
+	if (s === 'pending' || s === 'pending supervisor') {
 		return 'bg-amber-50 text-amber-700 border-amber-200';
 	}
 	if (s === 'declined' || s === 'rejected') {
@@ -35,7 +38,7 @@ export function statusBadgeClass(status: string | null | undefined): string {
 	if (s === 'cancelled') {
 		return 'bg-slate-100 text-slate-600 border-slate-200';
 	}
-	return 'bg-sky-50 text-sky-700 border-sky-200';
+	return 'bg-brand-blue-50 text-brand-blue-700 border-brand-blue-200';
 }
 
 export const LEAVE_TYPES = [

@@ -145,7 +145,7 @@
 	<header class="glass-panel shade-card-slate rounded-2xl p-4 sm:p-6 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
 		<div>
 			<div class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Leave History</div>
-			<h1 class="font-display text-2xl sm:text-3xl font-bold text-slate-900 mt-1 tracking-tight">My Leave Applications</h1>
+			<h1 class="font-display text-2xl sm:text-3xl font-bold text-[#0b1f1c] mt-1 tracking-tight">My Leave Applications</h1>
 			<p class="text-sm text-slate-600 mt-1">
 				Track status, inspect deduction breakdowns, amend dates, or cancel requests.
 			</p>
@@ -201,7 +201,7 @@
 				<button
 					type="button"
 					onclick={loadApplications}
-					class="min-h-[44px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+					class="min-h-[44px] px-4 py-2 rounded-xl bg-[#2b6b2f] hover:bg-[#215325] text-white text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
 				>
 					<i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
 					<span>Retry</span>
@@ -228,7 +228,7 @@
 							</div>
 							<span
 								class="px-2.5 py-1 rounded-full text-xs font-semibold border shrink-0 {statusLabel === 'Pending HR'
-									? 'bg-sky-50 text-[#0b5f9e] border-sky-200/80'
+									? 'bg-sky-50 text-[#1073af] border-sky-200/80'
 									: statusBadgeClass(app.status)}"
 							>
 								{statusLabel}
@@ -268,7 +268,7 @@
 								<button
 									type="button"
 									onclick={() => openAmend(app)}
-									class="min-h-[44px] px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 active:scale-[0.98] text-[#0b5f9e] border border-sky-200/80 text-xs font-semibold inline-flex items-center justify-center transition-[background-color,transform] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b5f9e]"
+									class="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#1073af] hover:bg-[#0d5f92] active:scale-[0.98] text-white text-xs font-semibold inline-flex items-center justify-center transition-[background-color,transform] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1073af] focus-visible:ring-offset-2"
 								>
 									Amend
 								</button>
@@ -324,7 +324,7 @@
 								<td class="px-5 py-4 whitespace-nowrap">
 									<span
 										class="px-2.5 py-1 rounded-full text-xs font-semibold border {statusLabel === 'Pending HR'
-											? 'bg-sky-50 text-[#0b5f9e] border-sky-200/80'
+											? 'bg-sky-50 text-[#1073af] border-sky-200/80'
 											: statusBadgeClass(app.status)}"
 									>
 										{statusLabel}
@@ -351,7 +351,7 @@
 											<button
 												type="button"
 												onclick={() => openAmend(app)}
-												class="min-h-[44px] px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 active:scale-[0.97] text-[#0b5f9e] border border-sky-200/80 text-xs font-semibold transition-[background-color,transform] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b5f9e]"
+												class="min-h-[44px] px-3 py-1.5 rounded-lg bg-[#1073af] hover:bg-[#0d5f92] active:scale-[0.97] text-white text-xs font-semibold transition-[background-color,transform] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1073af] focus-visible:ring-offset-2"
 											>
 												Amend
 											</button>
@@ -388,7 +388,8 @@
 		onkeydown={(e) => { if (e.key === 'Escape') selectedApp = null; }}
 	>
 		<div class="glass-modal rounded-t-2xl sm:rounded-2xl max-w-lg w-full max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto animate-modal-pop">
-			<header class="sticky top-0 z-10 px-4 sm:px-6 py-4 bg-[#0d1914] text-white flex items-center justify-between gap-3">
+			<header class="sticky top-0 z-10 overflow-hidden px-4 sm:px-6 py-4 brand-header-dark text-white flex items-center justify-between gap-3">
+				<div class="absolute inset-x-0 top-0 h-[2px] brand-accent-bar" aria-hidden="true"></div>
 				<div>
 					<h2 id="details-modal-title" class="text-base font-bold">{selectedApp.leaveType}</h2>
 					<p class="text-xs text-emerald-200 tabular-nums font-mono">{selectedApp.id}</p>
@@ -542,7 +543,7 @@
 				<button
 					type="button"
 					onclick={() => (amendApp = null)}
-					class="min-w-[44px] min-h-[44px] -mr-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b5f9e]"
+					class="min-w-[44px] min-h-[44px] -mr-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1073af]"
 					aria-label="Close amend modal"
 				>
 					<i class="fa-solid fa-xmark" aria-hidden="true"></i>
@@ -552,16 +553,16 @@
 				<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
 					<div>
 						<label for="amend-start" class="block text-xs font-semibold text-slate-600 mb-1.5">New Start Date</label>
-						<input id="amend-start" type="date" bind:value={amendStart} required class="min-h-[44px] w-full min-w-0 max-w-full px-3 py-2 rounded-xl border border-slate-200/80 text-base sm:text-sm text-slate-900 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/35 focus-visible:border-[#0b5f9e]" />
+						<input id="amend-start" type="date" bind:value={amendStart} required class="min-h-[44px] w-full min-w-0 max-w-full px-3 py-2 rounded-xl border border-slate-200/80 text-base sm:text-sm text-slate-900 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/35 focus-visible:border-[#1073af]" />
 					</div>
 					<div>
 						<label for="amend-end" class="block text-xs font-semibold text-slate-600 mb-1.5">New End Date</label>
-						<input id="amend-end" type="date" bind:value={amendEnd} min={amendStart} required class="min-h-[44px] w-full min-w-0 max-w-full px-3 py-2 rounded-xl border border-slate-200/80 text-base sm:text-sm text-slate-900 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/35 focus-visible:border-[#0b5f9e]" />
+						<input id="amend-end" type="date" bind:value={amendEnd} min={amendStart} required class="min-h-[44px] w-full min-w-0 max-w-full px-3 py-2 rounded-xl border border-slate-200/80 text-base sm:text-sm text-slate-900 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/35 focus-visible:border-[#1073af]" />
 					</div>
 				</div>
 				<div>
 					<label for="amend-reason" class="block text-xs font-semibold text-slate-600 mb-1.5">Reason for Amendment</label>
-					<textarea id="amend-reason" rows="2" bind:value={amendReason} required class="min-h-[44px] w-full min-w-0 px-3 py-2 rounded-xl border border-slate-200/80 text-base sm:text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/35 focus-visible:border-[#0b5f9e]"></textarea>
+					<textarea id="amend-reason" rows="2" bind:value={amendReason} required class="min-h-[44px] w-full min-w-0 px-3 py-2 rounded-xl border border-slate-200/80 text-base sm:text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/35 focus-visible:border-[#1073af]"></textarea>
 				</div>
 				<div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-2">
 					<button
@@ -574,7 +575,7 @@
 					<button
 						type="submit"
 						disabled={amending}
-						class="min-h-[44px] w-full sm:w-auto px-4 py-2 rounded-xl bg-[#0b5f9e] hover:bg-[#094e82] active:scale-[0.98] disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center justify-center transition-[background-color,transform,opacity] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b5f9e] focus-visible:ring-offset-2"
+						class="min-h-[44px] w-full sm:w-auto px-4 py-2 rounded-xl bg-[#1073af] hover:bg-[#0d5f92] active:scale-[0.98] disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center justify-center transition-[background-color,transform,opacity] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1073af] focus-visible:ring-offset-2"
 					>
 						{amending ? 'Saving...' : 'Save Amendment'}
 					</button>

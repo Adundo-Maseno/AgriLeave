@@ -50,9 +50,9 @@
 	}
 
 	function selectedStatusBadgeClass(status: 'leave' | 'pending' | 'handover' | 'holiday' | 'overlap'): string {
-		if (status === 'leave') return 'bg-[#2f7d32] text-white';
+		if (status === 'leave') return 'bg-[#2b6b2f] text-white';
 		if (status === 'pending') return 'bg-amber-400 text-amber-950';
-		if (status === 'handover') return 'bg-[#0b5f9e]/15 text-[#0b5f9e] border border-[#0b5f9e]/25';
+		if (status === 'handover') return 'bg-[#1073af]/15 text-[#1073af] border border-[#1073af]/25';
 		if (status === 'holiday') return 'bg-amber-100 text-amber-900 border border-amber-200';
 		return 'bg-rose-600 text-white';
 	}
@@ -158,7 +158,8 @@
 	class="glass-panel rounded-2xl overflow-hidden animate-fade-in"
 >
 	<!-- Header & Controls -->
-	<header class="px-4 sm:px-5 py-4 bg-[#0d1914] text-white flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+	<header class="relative overflow-hidden brand-header-dark px-4 sm:px-5 py-4 text-white flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+		<div class="brand-accent-bar absolute inset-x-0 top-0 h-[2px]" aria-hidden="true"></div>
 		<div class="flex items-start gap-3">
 			<span class="mt-0.5 text-emerald-400 bg-transparent shrink-0" aria-hidden="true">
 				<i class="fa-solid fa-calendar-days text-base"></i>
@@ -213,7 +214,7 @@
 				<button
 					type="button"
 					onclick={jumpToToday}
-					class="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#2f7d32] hover:bg-[#256428] text-white text-xs font-semibold transition-ui active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 shrink-0"
+					class="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#2b6b2f] hover:bg-[#215325] text-white text-xs font-semibold transition-ui active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 shrink-0"
 				>
 					Today
 				</button>
@@ -256,7 +257,7 @@
 							<th
 								scope="col"
 								class="px-1 py-2 text-center font-semibold min-w-[30px] border-r border-slate-100 tabular-nums {dh.isToday
-									? 'bg-emerald-50 text-emerald-800 ring-2 ring-inset ring-emerald-500'
+									? 'bg-emerald-50 text-emerald-800 ring-2 ring-inset ring-[#4ca850]'
 									: dh.isWeekend
 										? 'bg-slate-100/90 text-slate-600'
 										: 'text-slate-700'}"
@@ -294,11 +295,11 @@
 										: cell.status === 'holiday'
 											? 'bg-amber-100/80 text-amber-900'
 											: cell.status === 'leave'
-												? 'bg-[#2f7d32] text-white font-bold'
+												? 'bg-[#2b6b2f] text-white font-bold'
 												: cell.status === 'pending'
 													? 'bg-amber-400 text-amber-950 font-bold'
 													: cell.status === 'handover'
-														? 'bg-[#0b5f9e]/12 text-[#0b5f9e] font-semibold'
+														? 'bg-[#1073af]/12 text-[#1073af] font-semibold'
 														: 'bg-white text-emerald-800/45'}"
 								>
 									{#if isInspectable}
@@ -423,7 +424,7 @@
 		<footer class="px-4 sm:px-5 py-3 bg-white/60 backdrop-blur-sm border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-3 text-[11px] text-slate-700">
 			<div class="flex flex-wrap items-center gap-3">
 				<span class="inline-flex items-center gap-1.5">
-					<span class="w-4 h-4 rounded bg-[#2f7d32] text-white text-[9px] font-bold inline-flex items-center justify-center">AN</span>
+					<span class="w-4 h-4 rounded bg-[#2b6b2f] text-white text-[9px] font-bold inline-flex items-center justify-center">AN</span>
 					Approved Leave
 				</span>
 				<span class="inline-flex items-center gap-1.5">
@@ -431,7 +432,7 @@
 					Pending Review
 				</span>
 				<span class="inline-flex items-center gap-1.5">
-					<span class="w-4 h-4 rounded bg-[#0b5f9e]/12 text-[#0b5f9e] text-[9px] inline-flex items-center justify-center">
+					<span class="w-4 h-4 rounded bg-[#1073af]/12 text-[#1073af] text-[9px] inline-flex items-center justify-center">
 						<i class="fa-solid fa-handshake" aria-hidden="true"></i>
 					</span>
 					Handover Cover

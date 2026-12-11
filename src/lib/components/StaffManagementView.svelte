@@ -220,14 +220,15 @@
 	<!-- Header -->
 	<section
 		aria-labelledby="staff-mgmt-heading"
-		class="glass-panel shade-card-emerald rounded-2xl p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+		class="relative overflow-hidden glass-panel shade-card-emerald rounded-2xl p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
 	>
+		<div class="brand-accent-bar absolute inset-x-0 top-0 h-[2px]" aria-hidden="true"></div>
 		<div class="flex items-start gap-3">
 			<span class="mt-0.5 text-emerald-700 bg-transparent shrink-0" aria-hidden="true">
 				<i class="fa-solid fa-users-gear text-lg"></i>
 			</span>
 			<div>
-				<h1 id="staff-mgmt-heading" class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0d1914] text-balance">
+				<h1 id="staff-mgmt-heading" class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0b1f1c] text-balance">
 					Staff Management
 				</h1>
 				<p class="text-sm text-slate-600 text-pretty mt-0.5">
@@ -243,7 +244,7 @@
 				type="button"
 				onclick={reconcileBalances}
 				disabled={reconciling}
-				class="flex-1 sm:flex-initial justify-center min-h-[44px] px-4 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 disabled:opacity-50 text-sky-800 border border-sky-200/80 text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
+				class="flex-1 sm:flex-initial justify-center min-h-[44px] px-4 py-2 rounded-xl bg-[#1073af]/10 hover:bg-[#1073af]/15 disabled:opacity-50 text-[#0a4c75] border border-[#1073af]/25 text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1073af]"
 			>
 				<i class="fa-solid {reconciling ? 'fa-circle-notch fa-spin' : 'fa-scale-balanced'}" aria-hidden="true"></i>
 				<span>{reconciling ? 'Reconciling...' : 'Reconcile Balances'}</span>
@@ -363,7 +364,7 @@
 							{#if compensationEnabled}
 								<div class="p-2.5 rounded-xl bg-slate-50/80 border border-slate-200/70">
 									<span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500">TOIL</span>
-									<span class="block mt-0.5 font-semibold text-[#0b5f9e] tabular-nums">{formatDays(s.balances?.compensation?.balance)} d</span>
+									<span class="block mt-0.5 font-semibold text-[#1073af] tabular-nums">{formatDays(s.balances?.compensation?.balance)} d</span>
 								</div>
 							{/if}
 						</div>
@@ -378,7 +379,7 @@
 										awardMode = 'award';
 										awardReason = '';
 									}}
-									class="flex-1 justify-center inline-flex items-center min-h-[44px] px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200/80 text-sky-800 font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
+									class="flex-1 justify-center inline-flex items-center min-h-[44px] px-3 py-1.5 rounded-xl bg-[#1073af]/10 hover:bg-[#1073af]/15 border border-[#1073af]/25 text-[#0a4c75] font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1073af]"
 								>
 									TOIL
 								</button>
@@ -454,7 +455,7 @@
 								<td class="px-4 py-3.5 text-right font-semibold text-slate-900 tabular-nums">{formatDays(s.balances?.annual?.available)}</td>
 								<td class="px-4 py-3.5 text-right text-slate-700 tabular-nums">{formatDays(s.balances?.broughtForward?.available)}</td>
 								{#if compensationEnabled}
-									<td class="px-4 py-3.5 text-right font-semibold text-[#0b5f9e] tabular-nums">{formatDays(s.balances?.compensation?.balance)}</td>
+									<td class="px-4 py-3.5 text-right font-semibold text-[#1073af] tabular-nums">{formatDays(s.balances?.compensation?.balance)}</td>
 								{/if}
 								<td class="px-5 py-3.5 text-right whitespace-nowrap">
 									<div class="inline-flex items-center justify-end gap-1.5">
@@ -467,7 +468,7 @@
 													awardMode = 'award';
 													awardReason = '';
 												}}
-												class="min-h-[44px] px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200/80 text-sky-800 font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
+												class="min-h-[44px] px-3 py-1.5 rounded-lg bg-[#1073af]/10 hover:bg-[#1073af]/15 border border-[#1073af]/25 text-[#0a4c75] font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1073af]"
 											>
 												TOIL
 											</button>
@@ -730,7 +731,7 @@
 					<button
 						type="submit"
 						disabled={awarding}
-						class="w-full sm:w-auto min-h-[44px] px-5 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
+						class="w-full sm:w-auto min-h-[44px] px-5 py-2 rounded-xl bg-[#1073af] hover:bg-[#0d5f92] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1073af]"
 					>
 						{awarding ? 'Updating...' : 'Apply'}
 					</button>

@@ -158,7 +158,7 @@
 				<i class="fa-solid fa-user-check text-lg"></i>
 			</span>
 			<div>
-				<h1 id="team-approvals-heading" class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0d1914] text-balance">
+				<h1 id="team-approvals-heading" class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0b1f1c] text-balance">
 					Team Leave Approvals
 				</h1>
 				<p class="text-sm text-slate-600 text-pretty mt-0.5">
@@ -180,7 +180,7 @@
 					type="button"
 					disabled={processing}
 					onclick={() => handleBatch('Approved')}
-					class="min-h-[44px] px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 inline-flex items-center gap-1.5"
+					class="min-h-[44px] px-4 py-2 rounded-lg bg-[#2b6b2f] hover:bg-[#215325] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] inline-flex items-center gap-1.5"
 				>
 					<i class="fa-solid fa-check" aria-hidden="true"></i>
 					<span>Batch Approve</span>
@@ -286,7 +286,7 @@
 											{app.status}
 										</span>
 										{#if app.requiresDualApproval}
-											<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-800 border border-sky-200/80">
+											<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-[#1073af] border border-sky-200/80">
 												Dual-Tier (HR Endorsement)
 											</span>
 										{/if}
@@ -298,7 +298,7 @@
 										<span class="text-slate-400 mx-1.5" aria-hidden="true">•</span>
 										<strong class="text-slate-900">{formatDays(app.duration)} day(s)</strong>
 									</p>
-									<p class="text-xs text-slate-700 border-l-2 border-[#0d1914]/15 pl-3 py-0.5 italic text-pretty">
+									<p class="text-xs text-slate-700 border-l-2 border-[#0b1f1c]/15 pl-3 py-0.5 italic text-pretty">
 										"{app.reason}"
 									</p>
 									{#if app.attachmentUrl}
@@ -332,7 +332,7 @@
 									type="button"
 									disabled={processing}
 									onclick={() => handleSingleDecision(app.id, 'Approved')}
-									class="min-h-[44px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 inline-flex items-center justify-center gap-1.5"
+									class="min-h-[44px] px-4 py-2 rounded-xl bg-[#2b6b2f] hover:bg-[#215325] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] inline-flex items-center justify-center gap-1.5"
 								>
 									<i class="fa-solid fa-check" aria-hidden="true"></i>
 									<span>Approve</span>
@@ -412,7 +412,7 @@
 	>
 		<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
 			<div class="flex items-start gap-3">
-				<span class="mt-0.5 text-[#0b5f9e] bg-transparent shrink-0" aria-hidden="true">
+				<span class="mt-0.5 text-[#1073af] bg-transparent shrink-0" aria-hidden="true">
 					<i class="fa-solid fa-user-shield text-base"></i>
 				</span>
 				<div>
@@ -499,7 +499,7 @@
 					type="button"
 					disabled={savingActing || !actingEmail || !actingStartDate || !actingEndDate}
 					onclick={() => saveActingDelegation(true)}
-					class="min-h-[44px] px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center justify-center cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+					class="min-h-[44px] px-5 py-2 rounded-xl bg-[#2b6b2f] hover:bg-[#215325] disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center justify-center cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f]"
 				>
 					{savingActing ? 'Saving...' : 'Save Delegation'}
 				</button>

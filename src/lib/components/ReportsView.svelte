@@ -338,14 +338,15 @@
 	<!-- Reports Header -->
 	<section
 		aria-labelledby="reports-heading"
-		class="glass-panel shade-card-emerald rounded-2xl p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4"
+		class="relative overflow-hidden glass-panel shade-card-emerald rounded-2xl p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4"
 	>
+		<div class="brand-accent-bar absolute inset-x-0 top-0 h-[2px]" aria-hidden="true"></div>
 		<div class="flex items-start gap-3">
 			<span class="mt-0.5 text-emerald-700 bg-transparent shrink-0" aria-hidden="true">
 				<i class="fa-solid fa-chart-line text-lg"></i>
 			</span>
 			<div>
-				<h1 id="reports-heading" class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0d1914] text-balance">
+				<h1 id="reports-heading" class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0b1f1c] text-balance">
 					Reports &amp; Analytics
 				</h1>
 				<p class="text-sm text-slate-600 text-pretty mt-0.5">
@@ -462,11 +463,11 @@
 		<article class="glass-card shade-card-blue rounded-2xl p-4 sm:p-5 card-lift stagger-1">
 			<div class="flex items-center justify-between gap-2">
 				<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Active Staff</span>
-				<span class="bg-transparent text-[#0b5f9e] text-sm shrink-0" aria-hidden="true">
+				<span class="bg-transparent text-[#1073af] text-sm shrink-0" aria-hidden="true">
 					<i class="fa-solid fa-users"></i>
 				</span>
 			</div>
-			<p class="text-2xl sm:text-3xl font-extrabold text-[#0d1914] mt-2.5 tabular-nums tracking-tight">{summaryKpis.activeStaff}</p>
+			<p class="text-2xl sm:text-3xl font-extrabold text-[#0b1f1c] mt-2.5 tabular-nums tracking-tight">{summaryKpis.activeStaff}</p>
 		</article>
 
 		<article class="glass-card shade-card-emerald rounded-2xl p-4 sm:p-5 card-lift stagger-2">
@@ -478,7 +479,7 @@
 					<i class="fa-solid fa-calendar-check"></i>
 				</span>
 			</div>
-			<p class="text-2xl sm:text-3xl font-extrabold text-[#0d1914] mt-2.5 tabular-nums tracking-tight">
+			<p class="text-2xl sm:text-3xl font-extrabold text-[#0b1f1c] mt-2.5 tabular-nums tracking-tight">
 				{formatDays(summaryKpis.approvedDays)} d
 			</p>
 			<p class="text-xs text-slate-500 mt-1 tabular-nums">{summaryKpis.approvedCount} approved applications</p>
@@ -491,7 +492,7 @@
 					<i class="fa-solid fa-hourglass-half"></i>
 				</span>
 			</div>
-			<p class="text-2xl sm:text-3xl font-extrabold text-[#0d1914] mt-2.5 tabular-nums tracking-tight">{summaryKpis.pendingCount}</p>
+			<p class="text-2xl sm:text-3xl font-extrabold text-[#0b1f1c] mt-2.5 tabular-nums tracking-tight">{summaryKpis.pendingCount}</p>
 		</article>
 
 		<article
@@ -519,7 +520,7 @@
 
 	{#if loading}
 		<div role="status" aria-live="polite" class="py-16 flex items-center justify-center gap-2.5 text-sm font-medium text-slate-600">
-			<i class="fa-solid fa-circle-notch fa-spin text-[#2f7d32]" aria-hidden="true"></i>
+			<i class="fa-solid fa-circle-notch fa-spin text-[#2b6b2f]" aria-hidden="true"></i>
 			<span>Loading report data…</span>
 		</div>
 	{:else if loadError}
@@ -562,7 +563,7 @@
 							aria-valuemax={100}
 						>
 							<div
-								class="bg-emerald-600 h-full rounded-full transition-[width] duration-300 ease-out"
+								class="bg-gradient-to-r from-[#2b6b2f] to-[#4ca850] h-full rounded-full transition-[width] duration-300 ease-out"
 								style="width: {row.pct}%"
 							></div>
 						</div>
@@ -787,7 +788,7 @@
 									aria-valuemax={100}
 								>
 									<div
-										class="bg-[#0b5f9e] h-full rounded-full transition-[width] duration-300 ease-out"
+										class="bg-gradient-to-r from-[#1073af] to-[#3d9cd6] h-full rounded-full transition-[width] duration-300 ease-out"
 										style="width: {item.pct}%"
 									></div>
 								</div>

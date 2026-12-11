@@ -394,13 +394,14 @@
 	<!-- Page Header -->
 	<section
 		aria-labelledby="sys-admin-heading"
-		class="glass-panel shade-card-emerald rounded-2xl p-4 sm:p-6 flex items-start gap-3"
+		class="relative overflow-hidden glass-panel shade-card-emerald rounded-2xl p-4 sm:p-6 flex items-start gap-3"
 	>
+		<div class="brand-accent-bar absolute inset-x-0 top-0 h-[2px]" aria-hidden="true"></div>
 		<span class="mt-0.5 text-emerald-700 bg-transparent shrink-0" aria-hidden="true">
 			<i class="fa-solid fa-sliders text-lg"></i>
 		</span>
 		<div>
-			<h1 id="sys-admin-heading" class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0d1914] text-balance">
+			<h1 id="sys-admin-heading" class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0b1f1c] text-balance">
 				System Administration
 			</h1>
 			<p class="text-sm text-slate-600 text-pretty mt-0.5">
@@ -488,7 +489,7 @@
 			>
 				<div class="space-y-2.5">
 					<div class="flex items-center gap-2.5">
-						<span class="bg-transparent text-[#0b5f9e] shrink-0" aria-hidden="true">
+						<span class="bg-transparent text-[#1073af] shrink-0" aria-hidden="true">
 							<i class="fa-solid fa-calendar-check text-base"></i>
 						</span>
 						<h2 id="rollover-heading" class="text-base font-bold text-slate-900 text-balance">
@@ -511,7 +512,7 @@
 						type="button"
 						disabled={runningRollover}
 						onclick={runRollover}
-						class="min-h-[44px] px-4 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
+						class="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#1073af] hover:bg-[#0d5f92] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1073af]"
 					>
 						{runningRollover ? 'Running Rollover...' : 'Run Year-End Rollover'}
 					</button>
@@ -554,9 +555,9 @@
 							<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 block">Run Date</span>
 							<div class="mt-1 font-bold text-slate-900 tabular-nums">{heartbeatResult.date}</div>
 						</div>
-						<div class="p-3.5 rounded-xl border border-sky-200/80 bg-sky-50/50">
+						<div class="p-3.5 rounded-xl border border-[#1073af]/25 bg-[#1073af]/8">
 							<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 block">Away Today</span>
-							<div class="mt-1 text-base font-extrabold text-[#0b5f9e] tabular-nums">{heartbeatResult.awayTodayCount}</div>
+							<div class="mt-1 text-base font-extrabold text-[#1073af] tabular-nums">{heartbeatResult.awayTodayCount}</div>
 						</div>
 						<div class="p-3.5 rounded-xl border border-amber-200/80 bg-amber-50/50">
 							<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 block">Expired BFW Updated</span>
@@ -576,7 +577,7 @@
 			>
 				<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
 					<div class="flex items-start gap-2.5">
-						<span class="mt-0.5 bg-transparent text-[#0b5f9e] shrink-0" aria-hidden="true">
+						<span class="mt-0.5 bg-transparent text-[#1073af] shrink-0" aria-hidden="true">
 							<i class="fa-solid fa-heart-pulse text-base"></i>
 						</span>
 						<div>
@@ -1070,7 +1071,7 @@
 					<button
 						type="submit"
 						disabled={savingConfig || !newConfigKey.trim()}
-						class="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
+						class="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-[#1073af] hover:bg-[#0d5f92] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1073af]"
 					>
 						Add Config Key
 					</button>

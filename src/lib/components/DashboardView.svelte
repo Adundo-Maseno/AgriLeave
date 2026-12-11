@@ -208,7 +208,8 @@
 </script>
 
 <section class="space-y-6 animate-fade-in" aria-label="Employee Leave Dashboard">
-	<header class="glass-panel shade-card-slate rounded-2xl p-4 sm:p-6 lg:p-7 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+	<header class="relative overflow-hidden glass-panel shade-card-slate rounded-2xl p-4 sm:p-6 lg:p-7 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+		<div class="absolute inset-x-0 top-0 h-[3px] brand-accent-bar" aria-hidden="true"></div>
 		<div class="min-w-0">
 			<div class="flex flex-wrap items-center gap-2.5 text-xs font-semibold uppercase tracking-wider text-emerald-700">
 				<span class="inline-flex items-center gap-1.5">
@@ -232,7 +233,7 @@
 			<button
 				type="button"
 				onclick={() => setActiveView('apply')}
-				class="min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:scale-[0.98] text-white text-sm font-semibold shadow-xs transition-[background-color,transform,box-shadow] duration-150 ease-out inline-flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+				class="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#2b6b2f] hover:bg-[#215325] active:scale-[0.98] text-white text-sm font-semibold shadow-xs transition-[background-color,transform,box-shadow] duration-150 ease-out inline-flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
 			>
 				<i class="fa-solid fa-calendar-plus text-xs" aria-hidden="true"></i>
 				<span>Apply for Leave</span>
@@ -249,12 +250,12 @@
 				<button
 					type="button"
 					onclick={() => setActiveView('team')}
-					class="min-h-[44px] px-4 py-2.5 rounded-xl bg-sky-50/80 hover:bg-sky-100/80 active:scale-[0.98] text-[#0b5f9e] border border-sky-200/80 text-sm font-semibold transition-[background-color,border-color,transform] duration-150 ease-out inline-flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0b5f9e] focus-visible:ring-offset-2"
+					class="min-h-[44px] px-4 py-2.5 rounded-xl bg-sky-50/80 hover:bg-sky-100/80 active:scale-[0.98] text-[#1073af] border border-sky-200/80 text-sm font-semibold transition-[background-color,border-color,transform] duration-150 ease-out inline-flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1073af] focus-visible:ring-offset-2"
 				>
 					<i class="fa-solid fa-user-check text-xs" aria-hidden="true"></i>
 					<span>Team Approvals</span>
 					{#if pendingApprovalsCount > 0}
-						<span class="px-1.5 py-0.5 rounded-md bg-[#0b5f9e] text-white text-[11px] font-bold tabular-nums leading-none">
+						<span class="px-1.5 py-0.5 rounded-md bg-[#1073af] text-white text-[11px] font-bold tabular-nums leading-none">
 							{pendingApprovalsCount}
 						</span>
 					{/if}
@@ -373,7 +374,7 @@
 						aria-valuemax={100}
 					>
 						<div
-							class="h-full rounded-full bg-emerald-600 transition-[width] duration-300 ease-out"
+							class="h-full rounded-full bg-gradient-to-r from-[#2b6b2f] to-[#4ca850] transition-[width] duration-300 ease-out"
 							style="width: {annualUtilizationPct(balances)}%"
 						></div>
 					</div>
@@ -389,7 +390,7 @@
 				<div>
 					<div class="flex items-center justify-between gap-2">
 						<span class="text-xs font-semibold uppercase tracking-wider text-slate-600">Brought Forward</span>
-						<span class="w-8 h-8 rounded-full bg-transparent ring-1 ring-[#0b5f9e]/20 text-[#0b5f9e] flex items-center justify-center shrink-0">
+						<span class="w-8 h-8 rounded-full bg-transparent ring-1 ring-[#1073af]/20 text-[#1073af] flex items-center justify-center shrink-0">
 							<i class="fa-solid fa-forward text-xs" aria-hidden="true"></i>
 						</span>
 					</div>
@@ -564,7 +565,7 @@
 							</div>
 							<span
 								class="px-2.5 py-1 rounded-full text-xs font-semibold border self-start sm:self-center shrink-0 {statusLabel === 'Pending HR'
-									? 'bg-sky-50 text-[#0b5f9e] border-sky-200/80'
+									? 'bg-sky-50 text-[#1073af] border-sky-200/80'
 									: statusBadgeClass(app.status)}"
 							>
 								{statusLabel}
@@ -579,7 +580,7 @@
 			<section aria-labelledby="absence-digest-heading" class="glass-panel rounded-2xl overflow-hidden flex flex-col">
 				<header class="px-4 sm:px-6 py-4 shade-card-blue border-b border-slate-200/70 flex items-center justify-between gap-3">
 					<div class="flex items-center gap-2.5 min-w-0">
-						<span class="text-[#0b5f9e] bg-transparent shrink-0" aria-hidden="true">
+						<span class="text-[#1073af] bg-transparent shrink-0" aria-hidden="true">
 							<i class="fa-solid fa-users-slash text-sm"></i>
 						</span>
 						<h2 id="absence-digest-heading" class="text-sm font-bold text-slate-900 truncate">
@@ -604,7 +605,7 @@
 										{away.name}
 										<span class="text-xs font-medium text-slate-600">({away.department})</span>
 									</p>
-									<span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-sky-50 text-[#0b5f9e] border border-sky-200/80 shrink-0">
+									<span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-sky-50 text-[#1073af] border border-sky-200/80 shrink-0">
 										{away.leaveType}
 									</span>
 								</div>
@@ -630,11 +631,11 @@
 	>
 		<header class="px-4 sm:px-6 py-4 border-b border-slate-200/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shade-card-emerald">
 			<div class="flex items-start gap-3">
-				<span class="mt-0.5 text-[#2f7d32] bg-transparent shrink-0" aria-hidden="true">
+				<span class="mt-0.5 text-[#4ca850] bg-transparent shrink-0" aria-hidden="true">
 					<i class="fa-solid fa-calendar-week text-base"></i>
 				</span>
 				<div>
-					<h2 id="long-weekend-planner-heading" class="text-sm font-bold text-[#0d1914] text-balance">
+					<h2 id="long-weekend-planner-heading" class="text-sm font-bold text-[#0b1f1c] text-balance">
 						Upcoming Public Holidays &amp; Long Weekend Planner
 					</h2>
 					<p class="text-xs text-slate-600 text-pretty mt-0.5">
@@ -648,7 +649,7 @@
 					<button
 						type="button"
 						onclick={() => setActiveView('admin')}
-						class="min-h-[44px] px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/80 text-xs font-semibold transition-ui pressable inline-flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2f7d32]"
+						class="min-h-[44px] px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/80 text-xs font-semibold transition-ui pressable inline-flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f]"
 					>
 						Manage Holidays
 					</button>
@@ -656,7 +657,7 @@
 				<button
 					type="button"
 					onclick={() => navigateToApplyLeave(null)}
-					class="min-h-[44px] px-4 py-2 rounded-xl bg-[#2f7d32] hover:bg-[#256428] active:scale-[0.98] text-white text-xs font-semibold shadow-xs transition-[background-color,transform] duration-150 ease-out inline-flex items-center justify-center gap-2 shrink-0 w-fit cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2f7d32]"
+					class="min-h-[44px] px-4 py-2 rounded-xl bg-[#2b6b2f] hover:bg-[#215325] active:scale-[0.98] text-white text-xs font-semibold shadow-xs transition-[background-color,transform] duration-150 ease-out inline-flex items-center justify-center gap-2 shrink-0 w-fit cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f]"
 				>
 					<i class="fa-solid fa-calendar-plus" aria-hidden="true"></i>
 					<span>Plan Leave Ahead</span>
@@ -674,13 +675,13 @@
 					{#each plannedHolidays as h, idx (h.id)}
 						<article
 							class="min-w-[240px] sm:min-w-0 snap-start glass-card rounded-xl p-3 flex flex-col gap-2 card-lift stagger-{Math.min(5, idx + 1)} {h.bridgeKind !== 'standard'
-								? 'border-[#0b5f9e]/25 border-l-[3px] border-l-[#0b5f9e] shade-card-blue'
-								: 'border-slate-200/80 border-l-[3px] border-l-[#2f7d32]'}"
+								? 'border-[#1073af]/25 border-l-[3px] border-l-[#1073af] shade-card-blue'
+								: 'border-slate-200/80 border-l-[3px] border-l-[#4ca850]'}"
 						>
 							<div class="flex items-center justify-between gap-1.5">
 								<span
 									class="px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums {h.daysAway <= 14
-										? 'bg-emerald-100 text-[#1b4d1e] border border-emerald-200/80'
+										? 'bg-emerald-100 text-[#215325] border border-emerald-200/80'
 										: 'bg-slate-100 text-slate-700 border border-slate-200/80'}"
 								>
 									{h.countdown}
@@ -690,14 +691,14 @@
 								</span>
 							</div>
 
-							<h3 class="text-xs font-bold text-[#0d1914] leading-snug line-clamp-2" title={h.name}>
+							<h3 class="text-xs font-bold text-[#0b1f1c] leading-snug line-clamp-2" title={h.name}>
 								{h.name}
 							</h3>
 
 							<div class="space-y-1.5 pt-1.5 border-t border-slate-200/60">
 								{#if h.bridgeTip}
-									<p class="text-[11px] font-medium text-[#0b5f9e] bg-[#0b5f9e]/[0.06] border border-[#0b5f9e]/20 rounded-lg px-2 py-1 flex items-start gap-1.5">
-										<i class="fa-solid fa-calendar-check text-[#0b5f9e] text-[10px] shrink-0 mt-0.5" aria-hidden="true"></i>
+									<p class="text-[11px] font-medium text-[#1073af] bg-[#1073af]/[0.06] border border-[#1073af]/20 rounded-lg px-2 py-1 flex items-start gap-1.5">
+										<i class="fa-solid fa-calendar-check text-[#1073af] text-[10px] shrink-0 mt-0.5" aria-hidden="true"></i>
 										<span class="line-clamp-2">{h.bridgeTip}</span>
 									</p>
 									{#if h.bridgeDate && h.bridgeLabel}
@@ -710,14 +711,14 @@
 													reason: `Long weekend bridge day for ${h.name}`,
 													leaveType: 'Annual Leave'
 												})}
-											class="w-full min-h-[44px] px-2.5 py-1.5 rounded-lg bg-[#0b5f9e] hover:bg-[#094e82] active:scale-[0.98] text-white text-[11px] font-semibold transition-[background-color,transform] duration-150 ease-out cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b5f9e]"
+											class="w-full min-h-[44px] px-2.5 py-1.5 rounded-lg bg-[#1073af] hover:bg-[#0d5f92] active:scale-[0.98] text-white text-[11px] font-semibold transition-[background-color,transform] duration-150 ease-out cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1073af]"
 										>
 											{h.bridgeLabel}
 										</button>
 									{/if}
 								{:else}
-									<p class="text-[11px] text-[#1b4d1e] flex items-center gap-1.5 font-medium py-0.5">
-										<i class="fa-solid fa-circle-check text-[#2f7d32] text-[10px]" aria-hidden="true"></i>
+									<p class="text-[11px] text-[#215325] flex items-center gap-1.5 font-medium py-0.5">
+										<i class="fa-solid fa-circle-check text-[#4ca850] text-[10px]" aria-hidden="true"></i>
 										<span>Standard Holiday</span>
 									</p>
 								{/if}

@@ -219,7 +219,7 @@
 	<header class="glass-panel shade-card-slate rounded-2xl p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
 		<div>
 			<div class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Leave Request</div>
-			<h1 class="font-display text-2xl sm:text-3xl font-bold text-slate-900 mt-1 tracking-tight">Apply for Leave</h1>
+			<h1 class="font-display text-2xl sm:text-3xl font-bold text-[#0b1f1c] mt-1 tracking-tight">Apply for Leave</h1>
 			<p class="text-sm text-slate-600 mt-1">
 				Weekends and Kenya Gazetted Holidays are automatically excluded from your business day count.
 			</p>
@@ -553,7 +553,7 @@
 				<button
 					type="submit"
 					disabled={!canSubmit}
-					class="min-h-[44px] w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:scale-[0.98] disabled:opacity-50 text-white text-sm font-semibold shadow-xs transition-[background-color,transform,opacity,box-shadow] duration-150 ease-out inline-flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+					class="min-h-[44px] w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#2b6b2f] hover:bg-[#215325] active:scale-[0.98] disabled:opacity-50 text-white text-sm font-semibold shadow-xs transition-[background-color,transform,opacity,box-shadow] duration-150 ease-out inline-flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
 				>
 					{#if submitting}
 						<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>

@@ -171,14 +171,15 @@
 	<!-- Executive Header -->
 	<section
 		aria-labelledby="hr-exec-heading"
-		class="glass-panel shade-card-emerald rounded-2xl p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+		class="relative overflow-hidden glass-panel shade-card-emerald rounded-2xl p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
 	>
+		<div class="brand-accent-bar absolute inset-x-0 top-0 h-[2px]" aria-hidden="true"></div>
 		<div class="flex items-start gap-3">
 			<span class="mt-0.5 text-emerald-700 bg-transparent shrink-0" aria-hidden="true">
 				<i class="fa-solid fa-chart-line text-lg"></i>
 			</span>
 			<div>
-				<h1 id="hr-exec-heading" class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0d1914] text-balance">
+				<h1 id="hr-exec-heading" class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0b1f1c] text-balance">
 					HR Executive Dashboard
 				</h1>
 				<p class="text-sm text-slate-600 text-pretty mt-0.5">
@@ -206,7 +207,7 @@
 					<i class="fa-solid fa-stamp"></i>
 				</span>
 			</div>
-			<p class="text-2xl sm:text-3xl font-extrabold text-[#0d1914] mt-2.5 tabular-nums tracking-tight">{tier2Queue.length}</p>
+			<p class="text-2xl sm:text-3xl font-extrabold text-[#0b1f1c] mt-2.5 tabular-nums tracking-tight">{tier2Queue.length}</p>
 		</article>
 
 		<article class="glass-card shade-card-emerald rounded-2xl p-4 sm:p-5 card-lift stagger-2">
@@ -216,17 +217,17 @@
 					<i class="fa-solid fa-calendar-check"></i>
 				</span>
 			</div>
-			<p class="text-2xl sm:text-3xl font-extrabold text-[#0d1914] mt-2.5 tabular-nums tracking-tight">{upcomingApproved.length}</p>
+			<p class="text-2xl sm:text-3xl font-extrabold text-[#0b1f1c] mt-2.5 tabular-nums tracking-tight">{upcomingApproved.length}</p>
 		</article>
 
 		<article class="glass-card shade-card-blue rounded-2xl p-4 sm:p-5 card-lift stagger-3">
 			<div class="flex items-center justify-between gap-2">
 				<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Active Staff</span>
-				<span class="bg-transparent text-[#0b5f9e] flex items-center justify-center text-sm shrink-0" aria-hidden="true">
+				<span class="bg-transparent text-[#1073af] flex items-center justify-center text-sm shrink-0" aria-hidden="true">
 					<i class="fa-solid fa-users"></i>
 				</span>
 			</div>
-			<p class="text-2xl sm:text-3xl font-extrabold text-[#0d1914] mt-2.5 tabular-nums tracking-tight">{activeStaffCount}</p>
+			<p class="text-2xl sm:text-3xl font-extrabold text-[#0b1f1c] mt-2.5 tabular-nums tracking-tight">{activeStaffCount}</p>
 		</article>
 
 		<article class="glass-card shade-card-slate rounded-2xl p-4 sm:p-5 card-lift stagger-4">
@@ -236,7 +237,7 @@
 					<i class="fa-solid fa-scale-balanced"></i>
 				</span>
 			</div>
-			<p class="text-2xl sm:text-3xl font-extrabold text-[#0d1914] mt-2.5 tabular-nums tracking-tight">{formatDays(totalLiabilityDays)} d</p>
+			<p class="text-2xl sm:text-3xl font-extrabold text-[#0b1f1c] mt-2.5 tabular-nums tracking-tight">{formatDays(totalLiabilityDays)} d</p>
 		</article>
 	</section>
 
@@ -531,7 +532,7 @@
 								</div>
 								<div class="p-2.5 rounded-xl bg-slate-50/80 border border-slate-200/70">
 									<span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500">TOIL</span>
-									<span class="block mt-0.5 font-semibold text-[#0b5f9e] tabular-nums">{formatDays(row.compensationDays)} d</span>
+									<span class="block mt-0.5 font-semibold text-[#1073af] tabular-nums">{formatDays(row.compensationDays)} d</span>
 								</div>
 								<div class="p-2.5 rounded-xl bg-slate-50/80 border border-slate-200/70">
 									<span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500">Taken</span>
