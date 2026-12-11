@@ -518,9 +518,9 @@
 	</section>
 
 	{#if loading}
-		<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 animate-pulse">
-			<div class="glass-panel rounded-2xl h-64"></div>
-			<div class="glass-panel rounded-2xl h-64"></div>
+		<div role="status" aria-live="polite" class="py-16 flex items-center justify-center gap-2.5 text-sm font-medium text-slate-600">
+			<i class="fa-solid fa-circle-notch fa-spin text-[#2f7d32]" aria-hidden="true"></i>
+			<span>Loading report data…</span>
 		</div>
 	{:else if loadError}
 		<div role="alert" class="glass-panel rounded-2xl border-rose-200/90 p-10 text-center text-sm text-slate-600 space-y-3">

@@ -416,15 +416,9 @@
 
 			<main id="main-content" tabindex="-1" class="relative z-10 flex-1 p-3.5 sm:p-6 lg:p-8 pb-[calc(8.5rem+env(safe-area-inset-bottom))] lg:pb-8 max-w-7xl w-full mx-auto focus:outline-none">
 				{#if appState.loading && !appState.bootstrap}
-					<div role="status" aria-live="polite" class="py-20 flex flex-col items-center justify-center animate-fade-in">
-						<div class="relative flex flex-col items-center p-8 rounded-2xl glass-card-strong max-w-xs w-full overflow-hidden">
-							<div class="twk-ambient-breath absolute -top-16 w-48 h-48 rounded-full bg-emerald-500/15 blur-2xl pointer-events-none" aria-hidden="true"></div>
-							<img src="/logo.png" alt="Agri Experience" class="h-12 w-auto object-contain logo-transparent relative z-10 mb-4" />
-							<p class="text-xs font-semibold text-slate-800 relative z-10">Loading AgriLeave workspace…</p>
-							<div class="mt-4 w-full h-1.5 rounded-full bg-slate-100/80 overflow-hidden relative z-10">
-								<div class="h-full rounded-full twk-progress-shimmer"></div>
-							</div>
-						</div>
+					<div role="status" aria-live="polite" class="py-20 flex items-center justify-center gap-2.5 text-sm font-medium text-slate-600 animate-fade-in">
+						<i class="fa-solid fa-circle-notch fa-spin text-[#2f7d32]" aria-hidden="true"></i>
+						<span>Loading AgriLeave workspace…</span>
 					</div>
 				{:else if initError && !appState.bootstrap}
 					<div
