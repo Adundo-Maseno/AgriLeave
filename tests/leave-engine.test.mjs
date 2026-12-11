@@ -531,7 +531,9 @@ const {
 	getSystemConfig,
 	saveSystemConfig,
 	updateStaff,
-	getTeamAvailability
+	getTeamAvailability,
+	getDashboardData,
+	getGazettedHolidays
 } = await import('../src/lib/server/leave-engine.ts');
 
 const { normalizeRole, hashPassword, verifyPassword } = await import('../src/lib/server/auth.ts');
@@ -2072,5 +2074,37 @@ describe('Leave Engine: 4-tier waterfall, approvals, amend, cancel, accrual, rol
 		assert.equal(emp.availableBalance, '1.750');
 		assert.equal(emp.lastAccrualDate, '2027-01-01');
 		assert.equal(emp.nextAccrualDate, '2027-02-01');
+	});
+
+	test('getDashboardData filters upcoming holidays before slicing so December holidays (Christmas Day, Boxing Day) are never chopped off', async () => {
+		const emp = seedStaff({
+			id: 241,
+			email: 'holidays-check@agri-experience.com',
+			role: 'staff'
+		});
+		const year = new Date().getFullYear();
+		const allRes = await getGazettedHolidays();
+		assert.equal(allRes.success, true);
+		const allNames = allRes.data.map((h) => h.name);
+		assert.ok(allNames.includes('Christmas Day'), 'getGazettedHolidays must include Christmas Day');
+		assert.ok(allNames.includes('Boxing Day'), 'getGazettedHolidays must include Boxing Day');
+
+		const dashRes = await getDashboardData(toSessionUser(emp));
+		assert.equal(dashRes.success, true);
+		const todayStr = formatLocalDate(new Date());
+		const upcoming = dashRes.data.upcomingHolidays;
+		assert.ok(upcoming.every((h) => h.date >= todayStr), 'upcomingHolidays must only contain today or future dates');
+		if (todayStr <= `${year}-12-25`) {
+			assert.ok(
+				upcoming.some((h) => h.name === 'Christmas Day' && h.date === `${year}-12-25`),
+				'Christmas Day must appear in upcomingHolidays on or before Dec 25'
+			);
+		}
+		if (todayStr <= `${year}-12-26`) {
+			assert.ok(
+				upcoming.some((h) => h.name === 'Boxing Day' && h.date === `${year}-12-26`),
+				'Boxing Day must appear in upcomingHolidays on or before Dec 26'
+			);
+		}
 	});
 });

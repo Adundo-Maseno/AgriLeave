@@ -9,6 +9,7 @@
 	let balances = $state<LeaveBalances | null>(null);
 	let recentApplications = $state<LeaveApplication[]>([]);
 	let upcomingHolidays = $state<GazettedHoliday[]>([]);
+	let showAllHolidays = $state(false);
 	let absenceDigest = $state<NonNullable<DashboardPayload['absenceDigest']>>([]);
 
 	const user = $derived(appState.bootstrap?.user);
@@ -85,7 +86,12 @@
 		const seen = new Set<string>();
 		const list: (GazettedHoliday & { dt: Date })[] = [];
 
-		for (const h of upcomingHolidays) {
+		const sourceHolidays = [
+			...upcomingHolidays,
+			...(appState.bootstrap?.holidays ?? [])
+		];
+
+		for (const h of sourceHolidays) {
 			const dt = parseHolidayDate(h.date);
 			if (!dt || dt.getTime() < today.getTime()) continue;
 			const key = toIsoDate(dt);
@@ -129,7 +135,8 @@
 	const plannedHolidays = $derived.by(() => {
 		const today = new Date();
 		today.setHours(0, 0, 0, 0);
-		return futureHolidays.slice(0, 5).map((h) => {
+		const visibleList = showAllHolidays ? futureHolidays : futureHolidays.slice(0, 5);
+		return visibleList.map((h) => {
 			const dt = h.dt;
 			const dow = dt.getDay();
 			const daysAway = Math.round((dt.getTime() - today.getTime()) / 86_400_000);
@@ -645,6 +652,15 @@
 			</div>
 
 			<div class="flex flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
+				{#if futureHolidays.length > 5}
+					<button
+						type="button"
+						onclick={() => (showAllHolidays = !showAllHolidays)}
+						class="min-h-[44px] px-3.5 py-2 rounded-xl bg-white/80 hover:bg-white text-[#1073af] border border-[#1073af]/25 text-xs font-semibold transition-ui pressable inline-flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1073af]"
+					>
+						<span>{showAllHolidays ? 'Show Top 5' : `Show All (${futureHolidays.length})`}</span>
+					</button>
+				{/if}
 				{#if isAdmin}
 					<button
 						type="button"

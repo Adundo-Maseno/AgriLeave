@@ -575,7 +575,12 @@ export async function getDashboardData(user: SessionUser): Promise<EngineResult>
 		getMyHandoverRequests(user),
 		getTodayAbsenceDigest(todayStr)
 	]);
-	const holidayItems = Array.isArray(upcomingHolidaysRes.data) ? upcomingHolidaysRes.data : [];
+	const holidayItems = Array.isArray(upcomingHolidaysRes.data)
+		? (upcomingHolidaysRes.data as Array<{ date: string; [key: string]: unknown }>)
+		: [];
+	const upcomingOnlyHolidays = holidayItems
+		.filter((h) => typeof h.date === 'string' && h.date >= todayStr)
+		.sort((a, b) => a.date.localeCompare(b.date));
 	const handoverItems = Array.isArray(handoverRequests.data)
 		? (handoverRequests.data as Array<{ handoverStatus: string }>)
 		: [];
@@ -586,7 +591,7 @@ export async function getDashboardData(user: SessionUser): Promise<EngineResult>
 			user,
 			balances,
 			recentApplications: recentApps.map(mapApplicationDto),
-			upcomingHolidays: holidayItems.slice(0, 8),
+			upcomingHolidays: upcomingOnlyHolidays.slice(0, 12),
 			pendingApprovalsCount,
 			pendingHandoversCount: handoverItems.filter((h) => h.handoverStatus === 'Pending').length,
 			absenceDigest,
@@ -2982,18 +2987,42 @@ export async function getGazettedHolidays(): Promise<EngineResult> {
 	const goodFriday = new Date(year, easter.getMonth(), easter.getDate() - 2);
 	const easterMonday = new Date(year, easter.getMonth(), easter.getDate() + 1);
 
-	const statutory = [
-		{ id: `STAT-${year}-0101`, name: "New Year's Day", date: `${year}-01-01`, isCustom: false },
-		{ id: `STAT-${year}-GF`, name: 'Good Friday', date: formatLocalDate(goodFriday), isCustom: false },
-		{ id: `STAT-${year}-EM`, name: 'Easter Monday', date: formatLocalDate(easterMonday), isCustom: false },
-		{ id: `STAT-${year}-0501`, name: 'Labour Day', date: `${year}-05-01`, isCustom: false },
-		{ id: `STAT-${year}-0601`, name: 'Madaraka Day', date: `${year}-06-01`, isCustom: false },
-		{ id: `STAT-${year}-1010`, name: 'Utamaduni / Mazingira Day', date: `${year}-10-10`, isCustom: false },
-		{ id: `STAT-${year}-1020`, name: 'Mashujaa Day', date: `${year}-10-20`, isCustom: false },
-		{ id: `STAT-${year}-1212`, name: 'Jamhuri Day', date: `${year}-12-12`, isCustom: false },
-		{ id: `STAT-${year}-1225`, name: 'Christmas Day', date: `${year}-12-25`, isCustom: false },
-		{ id: `STAT-${year}-1226`, name: 'Boxing Day', date: `${year}-12-26`, isCustom: false }
+	const fixedStatutoryDefs = [
+		{ id: '0101', name: "New Year's Day", month: 0, day: 1 },
+		{ id: '0501', name: 'Labour Day', month: 4, day: 1 },
+		{ id: '0601', name: 'Madaraka Day', month: 5, day: 1 },
+		{ id: '1010', name: 'Utamaduni / Mazingira Day', month: 9, day: 10 },
+		{ id: '1020', name: 'Mashujaa Day', month: 9, day: 20 },
+		{ id: '1212', name: 'Jamhuri Day', month: 11, day: 12 },
+		{ id: '1225', name: 'Christmas Day', month: 11, day: 25 },
+		{ id: '1226', name: 'Boxing Day', month: 11, day: 26 }
 	];
+
+	const statutory: Array<{ id: string; name: string; date: string; isCustom: boolean }> = [
+		{ id: `STAT-${year}-GF`, name: 'Good Friday', date: formatLocalDate(goodFriday), isCustom: false },
+		{ id: `STAT-${year}-EM`, name: 'Easter Monday', date: formatLocalDate(easterMonday), isCustom: false }
+	];
+
+	for (const def of fixedStatutoryDefs) {
+		const dt = new Date(year, def.month, def.day);
+		statutory.push({
+			id: `STAT-${year}-${def.id}`,
+			name: def.name,
+			date: formatLocalDate(dt),
+			isCustom: false
+		});
+		// Kenya Public Holidays Act: if a fixed holiday falls on Sunday, the following weekday is observed
+		if (dt.getDay() === 0) {
+			const carryDays = def.month === 11 && def.day === 25 ? 2 : 1;
+			const obsDate = new Date(year, def.month, def.day + carryDays);
+			statutory.push({
+				id: `STAT-${year}-${def.id}-OBS`,
+				name: `${def.name} (Observed)`,
+				date: formatLocalDate(obsDate),
+				isCustom: false
+			});
+		}
+	}
 
 	const custom = customRows.map((h) => ({
 		id: h.holidayId,
