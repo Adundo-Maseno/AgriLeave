@@ -185,7 +185,7 @@
 				<i class="fa-solid fa-user-check text-lg"></i>
 			</span>
 			<div>
-				<h1 id="team-approvals-heading" class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0b1f1c] text-balance">
+				<h1 id="team-approvals-heading" class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-agri-ink text-balance">
 					Team Leave Approvals
 				</h1>
 				<p class="text-sm text-slate-600 text-pretty mt-0.5">
@@ -207,7 +207,7 @@
 					type="button"
 					disabled={processing}
 					onclick={() => (pendingBatchDecision = 'Approved')}
-					class="min-h-[44px] px-4 py-2 rounded-lg bg-[#2b6b2f] hover:bg-[#215325] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] inline-flex items-center gap-1.5"
+					class="min-h-[44px] px-4 py-2 rounded-lg bg-brand-green-dark hover:bg-brand-green disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue inline-flex items-center gap-1.5"
 				>
 					<i class="fa-solid fa-check" aria-hidden="true"></i>
 					<span>Batch Approve</span>
@@ -216,7 +216,7 @@
 					type="button"
 					disabled={processing}
 					onclick={() => (pendingBatchDecision = 'Declined')}
-					class="min-h-[44px] px-4 py-2 rounded-lg bg-rose-700 hover:bg-rose-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 inline-flex items-center gap-1.5"
+					class="min-h-[44px] px-4 py-2 rounded-lg bg-status-rejected-text hover:opacity-90 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 inline-flex items-center gap-1.5"
 				>
 					<i class="fa-solid fa-xmark" aria-hidden="true"></i>
 					<span>Batch Decline</span>
@@ -240,7 +240,7 @@
 							disabled={selectablePending.length === 0}
 							onchange={toggleAll}
 							aria-label="Select all eligible pending requests"
-							class="w-4 h-4 rounded border-slate-300 text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 cursor-pointer disabled:cursor-not-allowed"
+							class="w-4 h-4 rounded border-slate-300 text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue cursor-pointer disabled:cursor-not-allowed"
 						/>
 					</label>
 				{/if}
@@ -257,7 +257,7 @@
 				type="button"
 				onclick={() => loadTeam(true)}
 				disabled={loading}
-				class="min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-semibold text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50/80 border border-transparent hover:border-emerald-200/70 cursor-pointer transition-[background-color,border-color,color] duration-150 ease-out inline-flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+				class="min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-semibold text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50/80 border border-transparent hover:border-emerald-200/70 cursor-pointer transition-[background-color,border-color,color] duration-150 ease-out inline-flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 			>
 				<i class="fa-solid fa-rotate {loading ? 'fa-spin' : ''}" aria-hidden="true"></i>
 				<span>Refresh</span>
@@ -298,7 +298,7 @@
 				<button
 					type="button"
 					onclick={() => loadTeam(true)}
-					class="min-h-[44px] px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
+					class="min-h-[44px] px-4 py-2 rounded-xl bg-status-rejected-text hover:opacity-90 text-white text-xs font-semibold cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
 				>
 					Retry
 				</button>
@@ -315,7 +315,7 @@
 			<div class="divide-y divide-slate-200/60">
 				{#each pending as app (app.id)}
 					{@const ownApp = isOwnApplication(app)}
-					<article class="p-4 sm:p-6 space-y-4 bg-[#f1f9f1]/25 hover:bg-[#f1f9f1]/50 transition-[background-color] duration-150 ease-[var(--ease-out-expo)]">
+					<article class="p-4 sm:p-6 space-y-4 bg-brand-green-soft/25 hover:bg-brand-green-soft/50 transition-[background-color] duration-150 ease-[var(--ease-out-expo)]">
 						<div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
 							<div class="flex items-start gap-3 min-w-0">
 								<label
@@ -328,11 +328,11 @@
 										disabled={ownApp}
 										onchange={() => toggleSelect(app.id)}
 										aria-label={ownApp ? `Cannot select own application for ${app.name}` : `Select application for ${app.name}`}
-										class="w-4 h-4 rounded border-slate-300 text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 cursor-pointer disabled:cursor-not-allowed"
+										class="w-4 h-4 rounded border-slate-300 text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue cursor-pointer disabled:cursor-not-allowed"
 									/>
 								</label>
 								<span
-									class="hidden sm:flex w-9 h-9 rounded-full bg-[#0b1f1c] text-white text-xs font-bold items-center justify-center shrink-0 mt-0.5"
+									class="hidden sm:flex w-9 h-9 rounded-full bg-agri-ink text-white text-xs font-bold items-center justify-center shrink-0 mt-0.5"
 									aria-hidden="true"
 								>
 									{getInitials(app.name)}
@@ -349,7 +349,7 @@
 											{formatDays(app.duration)}d
 										</span>
 										{#if app.requiresDualApproval}
-											<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-[#1073af] border border-sky-200/80">
+											<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-brand-blue border border-sky-200/80">
 												Dual-Tier (HR Endorsement)
 											</span>
 										{/if}
@@ -373,7 +373,7 @@
 									{#if app.handoverName}
 										<div class="flex flex-wrap items-center gap-2 text-xs text-slate-700">
 											<span class="inline-flex items-center gap-1.5 font-medium text-slate-800">
-												<i class="fa-solid fa-handshake text-[#1073af] bg-transparent text-[11px]" aria-hidden="true"></i>
+												<i class="fa-solid fa-handshake text-brand-blue bg-transparent text-[11px]" aria-hidden="true"></i>
 												<span>Handover: <strong class="font-semibold text-slate-900">{app.handoverName}</strong></span>
 											</span>
 											{#if app.handoverStatus}
@@ -389,7 +389,7 @@
 												href={app.attachmentUrl}
 												target="_blank"
 												rel="noopener noreferrer"
-												class="min-h-[44px] px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-emerald-800 hover:text-emerald-900 text-xs font-semibold inline-flex items-center gap-2 transition-[background-color,color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+												class="min-h-[44px] px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-emerald-800 hover:text-emerald-900 text-xs font-semibold inline-flex items-center gap-2 transition-[background-color,color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 											>
 												<i class="fa-solid fa-paperclip bg-transparent text-emerald-700 shrink-0" aria-hidden="true"></i>
 												<span>View Supporting Document</span>
@@ -415,7 +415,7 @@
 									disabled={processing || ownApp}
 									title={ownApp ? 'Requires peer HR/Admin review' : undefined}
 									onclick={() => handleSingleDecision(app.id, 'Approved')}
-									class="min-h-[44px] px-4 py-2 rounded-xl bg-[#2b6b2f] hover:bg-[#215325] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] inline-flex items-center justify-center gap-1.5"
+									class="min-h-[44px] px-4 py-2 rounded-xl bg-brand-green-dark hover:bg-brand-green disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue inline-flex items-center justify-center gap-1.5"
 								>
 									<i class="fa-solid fa-check" aria-hidden="true"></i>
 									<span>Approve</span>
@@ -425,7 +425,7 @@
 									disabled={processing || ownApp}
 									title={ownApp ? 'Requires peer HR/Admin review' : undefined}
 									onclick={() => handleSingleDecision(app.id, 'Declined')}
-									class="min-h-[44px] px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 inline-flex items-center justify-center gap-1.5"
+									class="min-h-[44px] px-4 py-2 rounded-xl bg-status-rejected-text hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 inline-flex items-center justify-center gap-1.5"
 								>
 									<i class="fa-solid fa-xmark" aria-hidden="true"></i>
 									<span>Decline</span>
@@ -441,7 +441,7 @@
 									type="text"
 									bind:value={comments[app.id]}
 									placeholder="Optional supervisor comment..."
-									class="flex-1 min-w-0 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-xs text-slate-900 placeholder:text-slate-500 bg-white caret-[#2b6b2f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
+									class="flex-1 min-w-0 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-xs text-slate-900 placeholder:text-slate-500 bg-white caret-brand-green-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
 								/>
 							</div>
 							<div class="flex flex-wrap gap-1.5" aria-label="Quick comment chips">
@@ -496,7 +496,7 @@
 	>
 		<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
 			<div class="flex items-start gap-3">
-				<span class="mt-0.5 text-[#1073af] bg-transparent shrink-0" aria-hidden="true">
+				<span class="mt-0.5 text-brand-blue bg-transparent shrink-0" aria-hidden="true">
 					<i class="fa-solid fa-user-shield text-base"></i>
 				</span>
 				<div>
@@ -524,7 +524,7 @@
 				<select
 					id="acting-email"
 					bind:value={actingEmail}
-					class="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white caret-[#2b6b2f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
+					class="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white caret-brand-green-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
 				>
 					<option value="">Select colleague...</option>
 					{#each colleagues as col (col.email)}
@@ -540,7 +540,7 @@
 					id="acting-start"
 					type="date"
 					bind:value={actingStartDate}
-					class="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white caret-[#2b6b2f] tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
+					class="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white caret-brand-green-dark tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
 				/>
 			</div>
 			<div>
@@ -552,7 +552,7 @@
 					type="date"
 					bind:value={actingEndDate}
 					min={actingStartDate}
-					class="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white caret-[#2b6b2f] tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
+					class="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white caret-brand-green-dark tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
 				/>
 			</div>
 		</div>
@@ -565,7 +565,7 @@
 					type="text"
 					bind:value={actingNotes}
 					placeholder="Delegation notes (optional)..."
-					class="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white caret-[#2b6b2f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
+					class="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white caret-brand-green-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
 				/>
 			</div>
 			<div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
@@ -583,7 +583,7 @@
 					type="button"
 					disabled={savingActing || !actingEmail || !actingStartDate || !actingEndDate}
 					onclick={() => saveActingDelegation(true)}
-					class="min-h-[44px] px-5 py-2 rounded-xl bg-[#2b6b2f] hover:bg-[#215325] disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center justify-center cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f]"
+					class="min-h-[44px] px-5 py-2 rounded-xl bg-brand-green-dark hover:bg-brand-green disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center justify-center cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 				>
 					{savingActing ? 'Saving...' : 'Save Delegation'}
 				</button>

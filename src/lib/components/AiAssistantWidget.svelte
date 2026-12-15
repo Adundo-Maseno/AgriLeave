@@ -167,11 +167,11 @@
 {#snippet renderTokens(tokens: InlineToken[])}
 	{#each tokens as tok, idx (idx)}
 		{#if tok.type === 'bold'}
-			<strong class="font-semibold text-[#0b1f1c]">{tok.text}</strong>
+			<strong class="font-semibold text-agri-ink">{tok.text}</strong>
 		{:else if tok.type === 'italic'}
 			<em class="italic">{tok.text}</em>
 		{:else if tok.type === 'code'}
-			<code class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200/80 font-mono text-[11px] text-[#0a4c75]">{tok.text}</code>
+			<code class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200/80 font-mono text-[11px] text-brand-blue-dark">{tok.text}</code>
 		{:else}
 			{tok.text}
 		{/if}
@@ -194,7 +194,7 @@
 				bind:this={triggerBtn}
 				type="button"
 				onclick={openAssistant}
-				class="min-h-[44px] h-12 w-12 sm:w-auto px-0 sm:px-4 rounded-full bg-[#0b1f1c]/95 backdrop-blur-md hover:bg-[#092638] text-white border border-[#4ca850]/40 ring-1 ring-[#4ca850]/40 shadow-xl shadow-[#0b1f1c]/30 flex items-center justify-center gap-2.5 font-semibold text-sm transition-[background-color,transform,box-shadow] duration-150 ease-out active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] cursor-pointer"
+				class="min-h-[44px] h-12 w-12 sm:w-auto px-0 sm:px-4 rounded-full bg-agri-ink/95 backdrop-blur-md hover:bg-[#092638] text-white border border-brand-green/40 ring-1 ring-brand-green/40 shadow-xl shadow-agri-ink/30 flex items-center justify-center gap-2.5 font-semibold text-sm transition-[background-color,transform,box-shadow] duration-150 ease-out active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue cursor-pointer"
 				aria-label="Open AgriLeave Policy Concierge"
 			>
 				<span class="bg-transparent text-[#5fc064] flex items-center justify-center text-sm" aria-hidden="true">
@@ -217,15 +217,15 @@
 			<div class="h-0.5 w-full brand-accent-bar shrink-0" aria-hidden="true"></div>
 
 			<!-- Corporate Dark Header -->
-			<header class="px-4 py-3 brand-header-dark text-white flex items-center justify-between gap-2 border-b border-[#4ca850]/20 shrink-0">
+			<header class="px-4 py-3 brand-header-dark text-white flex items-center justify-between gap-2 border-b border-brand-green/20 shrink-0">
 				<div class="flex items-center gap-2.5 min-w-0">
-					<span class="w-8 h-8 rounded-xl bg-[#4ca850]/15 border border-[#4ca850]/35 text-[#5fc064] flex items-center justify-center text-sm shrink-0" aria-hidden="true">
+					<span class="w-8 h-8 rounded-xl bg-brand-green/15 border border-brand-green/35 text-[#5fc064] flex items-center justify-center text-sm shrink-0" aria-hidden="true">
 						<i class="fa-solid fa-seedling"></i>
 					</span>
 					<div class="min-w-0">
 						<h2 class="text-sm font-bold leading-tight truncate">AgriLeave Policy Concierge</h2>
 						<p class="text-[11px] text-[#89d18e] mt-0.5 flex items-center gap-1.5">
-							<span class="w-1.5 h-1.5 rounded-full bg-[#4ca850] shrink-0" aria-hidden="true"></span>
+							<span class="w-1.5 h-1.5 rounded-full bg-brand-green shrink-0" aria-hidden="true"></span>
 							<span class="truncate">Grounded in your live balances</span>
 						</p>
 					</div>
@@ -265,12 +265,12 @@
 			<div
 				bind:this={scrollEl}
 				aria-live="polite"
-				class="flex-1 overflow-y-auto px-3.5 py-4 space-y-3.5 bg-[#f3f7f6]/75"
+				class="flex-1 overflow-y-auto px-3.5 py-4 space-y-3.5 bg-agri-bg/75"
 			>
 				{#each messages as msg, i (msg.id)}
 					{#if msg.role === 'user'}
 						<div class="flex flex-col items-end gap-1 twk-message-enter">
-							<div class="max-w-[85%] rounded-2xl rounded-br-sm px-3.5 py-2.5 text-[13px] leading-relaxed bg-[#2b6b2f] text-white shadow-2xs text-pretty">
+							<div class="max-w-[85%] rounded-2xl rounded-br-sm px-3.5 py-2.5 text-[13px] leading-relaxed bg-brand-green-dark text-white shadow-2xs text-pretty">
 								{msg.text}
 							</div>
 							<span class="text-[10px] text-slate-600 px-1 tabular-nums">{msg.timestamp}</span>
@@ -280,7 +280,7 @@
 						{@const actions = i > 0 && !msg.isError ? getSuggestedActions(msg.text) : []}
 						<div class="flex items-start gap-2 twk-message-enter">
 							<span
-								class="mt-0.5 w-6 h-6 rounded-lg bg-[#f1f9f1] border border-[#b9e5bc] text-[#2b6b2f] flex items-center justify-center text-[10px] shrink-0"
+								class="mt-0.5 w-6 h-6 rounded-lg bg-brand-green-soft border border-brand-green/25 text-brand-green-dark flex items-center justify-center text-[10px] shrink-0"
 								aria-hidden="true"
 							>
 								<i class="fa-solid fa-seedling"></i>
@@ -289,11 +289,11 @@
 								<div
 									class="rounded-2xl rounded-tl-sm px-3.5 py-3 text-[13px] leading-relaxed shadow-2xs space-y-2 {msg.isError
 										? 'bg-rose-50/95 border border-rose-200/80 text-rose-900'
-										: 'bg-white border border-slate-200/80 text-[#0b1f1c]'}"
+										: 'bg-white border border-slate-200/80 text-agri-ink'}"
 								>
 									{#each blocks as block, bIdx (bIdx)}
 										{#if block.type === 'heading'}
-											<p class="font-bold text-[#0b1f1c] {block.level === 1 ? 'text-sm' : 'text-[13px]'} pt-0.5">
+											<p class="font-bold text-agri-ink {block.level === 1 ? 'text-sm' : 'text-[13px]'} pt-0.5">
 												{@render renderTokens(block.tokens)}
 											</p>
 										{:else if block.type === 'hr'}
@@ -302,7 +302,7 @@
 											<ul class="space-y-1.5 pl-0.5">
 												{#each block.items as item, itemIdx (itemIdx)}
 													<li class="flex items-start gap-2 text-pretty">
-														<span class="mt-[7px] w-1.5 h-1.5 rounded-full bg-[#4ca850] shrink-0" aria-hidden="true"></span>
+														<span class="mt-[7px] w-1.5 h-1.5 rounded-full bg-brand-green shrink-0" aria-hidden="true"></span>
 														<span class="flex-1 min-w-0">{@render renderTokens(item)}</span>
 													</li>
 												{/each}
@@ -311,7 +311,7 @@
 											<ol class="space-y-1.5 pl-0.5">
 												{#each block.items as item, itemIdx (itemIdx)}
 													<li class="flex items-start gap-2 text-pretty">
-														<span class="mt-0.5 min-w-[18px] h-[18px] rounded-full bg-[#eef7fc] border border-[#b2d8f0] text-[#0a4c75] text-[10px] font-bold flex items-center justify-center shrink-0 tabular-nums">
+														<span class="mt-0.5 min-w-[18px] h-[18px] rounded-full bg-[#eef7fc] border border-[#b2d8f0] text-brand-blue-dark text-[10px] font-bold flex items-center justify-center shrink-0 tabular-nums">
 															{itemIdx + 1}
 														</span>
 														<span class="flex-1 min-w-0">{@render renderTokens(item)}</span>
@@ -332,7 +332,7 @@
 										<button
 											type="button"
 											onclick={() => sendMessage(msg.retryPrompt)}
-											class="mt-1 min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold cursor-pointer transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)]"
+											class="mt-1 min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-status-rejected-text hover:opacity-90 text-white text-xs font-semibold cursor-pointer transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)]"
 										>
 											<i class="fa-solid fa-rotate-right text-[10px]" aria-hidden="true"></i>
 											<span>Retry</span>
@@ -346,7 +346,7 @@
 											<button
 												type="button"
 												onclick={() => navigateAction(act.view)}
-												class="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#eef7fc] hover:bg-[#d8ecf8] text-[#0a4c75] border border-[#b2d8f0] text-[11px] font-semibold cursor-pointer transition-ui"
+												class="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#eef7fc] hover:bg-[#d8ecf8] text-brand-blue-dark border border-[#b2d8f0] text-[11px] font-semibold cursor-pointer transition-ui"
 											>
 												<i class="fa-solid {act.icon} text-[10px]" aria-hidden="true"></i>
 												<span>{act.label}</span>
@@ -365,7 +365,7 @@
 											class="min-h-[44px] px-2 -my-2.5 inline-flex items-center gap-1 rounded hover:bg-slate-200/60 hover:text-slate-800 cursor-pointer transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)]"
 											aria-label="Copy response"
 										>
-											<i class="fa-solid {copiedId === msg.id ? 'fa-check text-[#2b6b2f]' : 'fa-copy'}" aria-hidden="true"></i>
+											<i class="fa-solid {copiedId === msg.id ? 'fa-check text-brand-green-dark' : 'fa-copy'}" aria-hidden="true"></i>
 											<span>{copiedId === msg.id ? 'Copied' : 'Copy'}</span>
 										</button>
 									{/if}
@@ -378,7 +378,7 @@
 				{#if sending}
 					<div role="status" aria-live="polite" class="flex items-start gap-2 twk-message-enter">
 						<span
-							class="mt-0.5 w-6 h-6 rounded-lg bg-[#f1f9f1] border border-[#b9e5bc] text-[#2b6b2f] flex items-center justify-center text-[10px] shrink-0"
+							class="mt-0.5 w-6 h-6 rounded-lg bg-brand-green-soft border border-brand-green/25 text-brand-green-dark flex items-center justify-center text-[10px] shrink-0"
 							aria-hidden="true"
 						>
 							<i class="fa-solid fa-seedling"></i>
@@ -404,7 +404,7 @@
 						<button
 							type="button"
 							onclick={() => sendMessage(prompt)}
-							class="shrink-0 whitespace-nowrap min-h-[44px] text-[11px] font-medium px-3.5 py-2 rounded-full bg-[#f1f9f1] hover:bg-[#dcf2dd] text-[#215325] border border-[#b9e5bc] transition-[background-color,border-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] cursor-pointer"
+							class="shrink-0 whitespace-nowrap min-h-[44px] text-[11px] font-medium px-3.5 py-2 rounded-full bg-brand-green-soft hover:bg-[#dcf2dd] text-status-approved-text border border-brand-green/25 transition-[background-color,border-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue cursor-pointer"
 						>
 							{prompt}
 						</button>
@@ -427,8 +427,8 @@
 					aria-label={showPrompts ? 'Hide suggested questions' : 'Show suggested questions'}
 					aria-pressed={showPrompts}
 					class="min-w-[44px] min-h-[44px] rounded-xl border text-xs flex items-center justify-center shrink-0 cursor-pointer transition-ui {showPrompts
-						? 'bg-[#f1f9f1] border-[#b9e5bc] text-[#2b6b2f]'
-						: 'bg-white border-slate-200/90 text-slate-600 hover:text-[#0b1f1c] hover:bg-slate-50'}"
+						? 'bg-brand-green-soft border-brand-green/25 text-brand-green-dark'
+						: 'bg-white border-slate-200/90 text-slate-600 hover:text-agri-ink hover:bg-slate-50'}"
 				>
 					<i class="fa-solid fa-lightbulb" aria-hidden="true"></i>
 				</button>
@@ -439,12 +439,12 @@
 					type="text"
 					bind:value={input}
 					placeholder="Ask about leave policy or balances..."
-					class="flex-1 min-w-0 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-xs text-[#0b1f1c] placeholder:text-slate-600 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4ca850]/35 focus:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150 ease-out"
+					class="flex-1 min-w-0 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-xs text-agri-ink placeholder:text-slate-600 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-green/35 focus:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-out"
 				/>
 				<button
 					type="submit"
 					disabled={sending || !input.trim()}
-					class="min-w-[44px] min-h-[44px] rounded-xl bg-[#2b6b2f] hover:bg-[#215325] disabled:opacity-45 text-white text-xs font-semibold flex items-center justify-center shrink-0 cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f]"
+					class="min-w-[44px] min-h-[44px] rounded-xl bg-brand-green-dark hover:bg-brand-green disabled:opacity-45 text-white text-xs font-semibold flex items-center justify-center shrink-0 cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 					aria-label="Send message"
 				>
 					<i class="fa-solid fa-paper-plane" aria-hidden="true"></i>

@@ -55,9 +55,9 @@
 	}
 
 	function selectedStatusBadgeClass(status: 'leave' | 'pending' | 'handover' | 'holiday' | 'overlap'): string {
-		if (status === 'leave') return 'bg-[#2b6b2f] text-white';
+		if (status === 'leave') return 'bg-brand-green-dark text-white';
 		if (status === 'pending') return 'bg-amber-50 text-amber-950 border border-dashed border-amber-700';
-		if (status === 'handover') return 'bg-[#1073af]/12 text-[#0a4c75] border border-[#1073af]/25';
+		if (status === 'handover') return 'bg-brand-blue/12 text-brand-blue-dark border border-brand-blue/25';
 		if (status === 'holiday') return 'bg-amber-100 text-amber-900 border border-amber-200';
 		return 'bg-rose-600 text-white';
 	}
@@ -333,7 +333,7 @@
 				<button
 					type="button"
 					onclick={jumpToToday}
-					class="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#2b6b2f] hover:bg-[#215325] text-white text-xs font-semibold transition-ui active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 shrink-0"
+					class="min-h-[44px] px-3.5 py-2 rounded-xl bg-brand-green-dark hover:bg-brand-green text-white text-xs font-semibold transition-ui active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 shrink-0"
 				>
 					Today
 				</button>
@@ -344,7 +344,7 @@
 					disabled={!data || filteredMatrix.length === 0}
 					aria-label="Export wallchart as CSV"
 					title="Export CSV"
-					class="min-h-[44px] px-3 py-2 rounded-xl bg-[#1073af] hover:bg-[#0d5f92] disabled:opacity-45 border border-white/15 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 shrink-0"
+					class="min-h-[44px] px-3 py-2 rounded-xl bg-brand-blue hover:bg-brand-blue-dark disabled:opacity-45 border border-white/15 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 shrink-0"
 				>
 					<i class="fa-solid fa-file-csv text-xs" aria-hidden="true"></i>
 					<span class="hidden sm:inline">Export CSV</span>
@@ -371,12 +371,12 @@
 		>
 			<div class="flex flex-wrap items-center gap-2 sm:gap-3">
 				<span class="font-semibold text-slate-600 uppercase tracking-wider text-[11px]">{dailyCoverage.label} Coverage:</span>
-				<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#f1f9f1] border border-[#b9e5bc] text-[#215325] font-semibold tabular-nums">
-					<span class="w-2 h-2 rounded-full bg-[#2b6b2f]" aria-hidden="true"></span>
+				<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-brand-green-soft border border-brand-green/25 text-status-approved-text font-semibold tabular-nums">
+					<span class="w-2 h-2 rounded-full bg-brand-green-dark" aria-hidden="true"></span>
 					<span>Available {dailyCoverage.available}</span>
 				</span>
-				<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-50 border border-sky-200/80 text-[#0a4c75] font-semibold tabular-nums">
-					<span class="w-2 h-2 rounded-full bg-[#1073af]" aria-hidden="true"></span>
+				<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-50 border border-sky-200/80 text-brand-blue-dark font-semibold tabular-nums">
+					<span class="w-2 h-2 rounded-full bg-brand-blue" aria-hidden="true"></span>
 					<span>On Leave {dailyCoverage.onLeave}</span>
 				</span>
 				{#if dailyCoverage.pendingCount > 0}
@@ -398,7 +398,7 @@
 			<button
 				type="button"
 				onclick={loadWallchart}
-				class="min-h-[44px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold cursor-pointer"
+				class="min-h-[44px] px-4 py-2 rounded-xl bg-brand-green-dark hover:bg-brand-green text-white text-xs font-semibold cursor-pointer"
 			>
 				Retry
 			</button>
@@ -458,7 +458,7 @@
 							<th
 								scope="col"
 								class="px-1 py-2 text-center font-semibold min-w-[44px] sm:min-w-[34px] border-r border-slate-100 tabular-nums {dh.isToday
-									? 'bg-emerald-50 text-emerald-900 shadow-[inset_1px_0_0_#2b6b2f] border-b-2 border-b-[#2b6b2f]'
+									? 'bg-emerald-50 text-emerald-900 shadow-[inset_1px_0_0_var(--color-brand-green-dark)] border-b-2 border-b-brand-green-dark'
 									: dh.isWeekend
 										? 'bg-slate-100/85 text-slate-600'
 										: 'text-slate-700'}"
@@ -493,18 +493,18 @@
 								{@const isToday = Boolean(dayHeaders[idx]?.isToday)}
 								<td
 									title="{row.name} • {cell.date} • {cell.status.toUpperCase()}{cell.detail ? `: ${cell.detail}` : ''}"
-									class="px-0.5 py-0.5 text-center min-w-[44px] sm:min-w-[34px] border-r border-slate-100/80 tabular-nums select-none {isToday ? 'shadow-[inset_1px_0_0_#2b6b2f]' : ''} {isSelected ? 'outline-2 -outline-offset-2 outline-slate-900' : ''} {cell.status === 'weekend'
+									class="px-0.5 py-0.5 text-center min-w-[44px] sm:min-w-[34px] border-r border-slate-100/80 tabular-nums select-none {isToday ? 'shadow-[inset_1px_0_0_var(--color-brand-green-dark)]' : ''} {isSelected ? 'outline-2 -outline-offset-2 outline-slate-900' : ''} {cell.status === 'weekend'
 										? 'bg-slate-100/85 text-slate-600'
 										: cell.status === 'holiday'
 											? 'bg-amber-100/80 text-amber-900'
 											: isSick
 												? 'wallchart-sick-hatch text-rose-900 border border-rose-300 font-bold'
 												: cell.status === 'leave'
-													? 'bg-[#2b6b2f] text-white font-bold'
+													? 'bg-brand-green-dark text-white font-bold'
 													: cell.status === 'pending'
 														? 'bg-amber-50 border border-dashed border-amber-700 text-amber-950 font-bold'
 														: cell.status === 'handover'
-															? 'bg-[#1073af]/12 text-[#0a4c75] font-semibold'
+															? 'bg-brand-blue/12 text-brand-blue-dark font-semibold'
 															: 'bg-white'}"
 								>
 									{#if isInspectable}
@@ -564,7 +564,7 @@
 									title={conflicts
 										? `Scheduling Conflict: ${conflicts.map((c) => `${c.department} (${c.count} away)`).join(', ')}`
 										: ''}
-									class="px-0.5 py-0.5 text-center min-w-[44px] sm:min-w-[34px] border-r border-rose-100 {dh.isToday ? 'shadow-[inset_1px_0_0_#2b6b2f]' : ''} {isOverlapSelected ? 'outline-2 -outline-offset-2 outline-rose-800' : ''}"
+									class="px-0.5 py-0.5 text-center min-w-[44px] sm:min-w-[34px] border-r border-rose-100 {dh.isToday ? 'shadow-[inset_1px_0_0_var(--color-brand-green-dark)]' : ''} {isOverlapSelected ? 'outline-2 -outline-offset-2 outline-rose-800' : ''}"
 								>
 									{#if conflicts}
 										<button
@@ -629,7 +629,7 @@
 		<footer class="px-4 sm:px-5 py-3 bg-white/60 backdrop-blur-sm border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-3 text-[11px] text-slate-700">
 			<div class="flex flex-wrap items-center gap-3">
 				<span class="inline-flex items-center gap-1.5">
-					<span class="w-4 h-4 rounded bg-[#2b6b2f] text-white text-[9px] font-bold inline-flex items-center justify-center">AN</span>
+					<span class="w-4 h-4 rounded bg-brand-green-dark text-white text-[9px] font-bold inline-flex items-center justify-center">AN</span>
 					Approved Leave
 				</span>
 				<span class="inline-flex items-center gap-1.5">
@@ -641,7 +641,7 @@
 					Pending Review
 				</span>
 				<span class="inline-flex items-center gap-1.5">
-					<span class="w-4 h-4 rounded bg-[#1073af]/12 text-[#0a4c75] text-[9px] inline-flex items-center justify-center">
+					<span class="w-4 h-4 rounded bg-brand-blue/12 text-brand-blue-dark text-[9px] inline-flex items-center justify-center">
 						<i class="fa-solid fa-handshake" aria-hidden="true"></i>
 					</span>
 					Handover Cover

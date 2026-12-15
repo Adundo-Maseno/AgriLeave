@@ -83,9 +83,9 @@
 		return {
 			total,
 			segments: [
-				{ label: 'Annual', count: annual, pct: total ? Math.round((annual / total) * 100) : 0, color: '#2b6b2f', chip: 'bg-[#f1f9f1] text-[#215325] border-[#b9e5bc]' },
-				{ label: 'Sick', count: sick, pct: total ? Math.round((sick / total) * 100) : 0, color: '#1073af', chip: 'bg-sky-50 text-[#0a4c75] border-sky-200/80' },
-				{ label: 'Other / TOIL', count: other, pct: total ? Math.round((other / total) * 100) : 0, color: '#d97706', chip: 'bg-amber-50 text-amber-900 border-amber-200/80' }
+				{ label: 'Annual', count: annual, pct: total ? Math.round((annual / total) * 100) : 0, color: 'var(--color-brand-green)', chip: 'bg-status-approved-bg text-status-approved-text border-brand-green/25' },
+				{ label: 'Sick', count: sick, pct: total ? Math.round((sick / total) * 100) : 0, color: 'var(--color-brand-blue)', chip: 'bg-brand-blue-soft text-brand-blue border-brand-blue/25' },
+				{ label: 'Other / TOIL', count: other, pct: total ? Math.round((other / total) * 100) : 0, color: 'var(--color-status-pending-text)', chip: 'bg-status-pending-bg text-status-pending-text border-status-pending-text/25' }
 			]
 		};
 	});
@@ -156,7 +156,7 @@
 				<i class="fa-solid fa-chart-line text-lg"></i>
 			</span>
 			<div>
-				<h1 id="hr-exec-heading" class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0b1f1c] text-balance">
+				<h1 id="hr-exec-heading" class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-agri-ink text-balance">
 					HR Executive Dashboard
 				</h1>
 				<p class="text-sm text-slate-600 text-pretty mt-0.5">
@@ -170,7 +170,7 @@
 				type="button"
 				onclick={() => loadHR(true)}
 				disabled={loading}
-				class="flex-1 sm:flex-initial min-h-[44px] px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-700 border border-slate-200/80 text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+				class="flex-1 sm:flex-initial min-h-[44px] px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-700 border border-slate-200/80 text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 			>
 				<i class="fa-solid fa-rotate {loading ? 'fa-spin' : ''}" aria-hidden="true"></i>
 				<span>Refresh</span>
@@ -189,24 +189,24 @@
 	<!-- Executive KPI Summary & Leave-Types Bento -->
 	<section aria-label="HR Key Performance Indicators" class="grid grid-cols-1 xl:grid-cols-12 gap-3 sm:gap-4">
 		<div class="xl:col-span-8 grid grid-cols-2 gap-3 sm:gap-4">
-			<article class="rounded-2xl p-4 sm:p-5 bg-[#f1f9f1] border border-[#b9e5bc] card-lift stagger-1 flex flex-col justify-between gap-2.5">
+			<article class="rounded-2xl p-4 sm:p-5 bg-brand-green-soft border border-brand-green/25 card-lift stagger-1 flex flex-col justify-between gap-2.5">
 				<div class="flex items-start justify-between gap-2">
-					<span class="text-[11px] font-semibold uppercase tracking-wider text-[#215325]">Upcoming Approved</span>
+					<span class="text-[11px] font-semibold uppercase tracking-wider text-status-approved-text">Upcoming Approved</span>
 					{#if uniqueUpcomingPeople.length > 0}
 						<div class="flex items-center -space-x-1.5 shrink-0" aria-hidden="true">
 							{#each uniqueUpcomingPeople.slice(0, 3) as personName, idx (personName)}
 								<span
-									class="w-6 h-6 rounded-full text-[10px] font-bold flex items-center justify-center ring-2 ring-[#f1f9f1] {idx === 0
-										? 'bg-[#2b6b2f] text-white'
+									class="w-6 h-6 rounded-full text-[10px] font-bold flex items-center justify-center ring-2 ring-brand-green-soft {idx === 0
+										? 'bg-brand-green-dark text-white'
 										: idx === 1
-											? 'bg-[#1073af] text-white'
-											: 'bg-[#0b1f1c] text-white'}"
+											? 'bg-brand-blue text-white'
+											: 'bg-agri-ink text-white'}"
 								>
 									{getInitials(personName)}
 								</span>
 							{/each}
 							{#if uniqueUpcomingPeople.length > 3}
-								<span class="w-6 h-6 rounded-full bg-white text-[#215325] border border-[#b9e5bc] text-[10px] font-bold flex items-center justify-center ring-2 ring-[#f1f9f1] tabular-nums">
+								<span class="w-6 h-6 rounded-full bg-agri-surface text-status-approved-text border border-brand-green/25 text-[10px] font-bold flex items-center justify-center ring-2 ring-brand-green-soft tabular-nums">
 									+{uniqueUpcomingPeople.length - 3}
 								</span>
 							{/if}
@@ -214,8 +214,8 @@
 					{/if}
 				</div>
 				<div class="flex items-baseline justify-between gap-2 flex-wrap">
-					<p class="text-2xl sm:text-3xl font-extrabold text-[#0b1f1c] tabular-nums tracking-tight">{upcomingApproved.length}</p>
-					<span class="px-2 py-0.5 rounded-full bg-white/90 border border-[#b9e5bc] text-[11px] font-semibold text-[#215325] tabular-nums">
+					<p class="text-2xl sm:text-3xl font-extrabold text-agri-ink tabular-nums tracking-tight">{upcomingApproved.length}</p>
+					<span class="px-2 py-0.5 rounded-full bg-agri-surface border border-brand-green/25 text-[11px] font-semibold text-status-approved-text tabular-nums">
 						{coverageSharePct}% of staff
 					</span>
 				</div>
@@ -223,73 +223,81 @@
 
 			<article class="glass-card rounded-2xl p-4 sm:p-5 card-lift stagger-2 flex flex-col justify-between gap-2.5">
 				<div class="flex items-center justify-between gap-2">
-					<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">HR Endorsement Queue</span>
-					<span class="bg-transparent text-amber-700 flex items-center justify-center text-sm shrink-0" aria-hidden="true">
-						<i class="fa-solid fa-stamp"></i>
+					<span class="text-[11px] font-semibold uppercase tracking-wider text-agri-muted">HR Endorsement Queue</span>
+					<span class="bg-transparent text-status-pending-text flex items-center justify-center text-sm shrink-0" aria-hidden="true">
+						<i class="fa-solid fa-stamp text-current"></i>
 					</span>
 				</div>
-				<p class="text-2xl sm:text-3xl font-extrabold text-[#0b1f1c] tabular-nums tracking-tight">{tier2Queue.length}</p>
+				<p class="text-2xl sm:text-3xl font-extrabold text-agri-ink tabular-nums tracking-tight">{tier2Queue.length}</p>
 			</article>
 
 			<article class="glass-card rounded-2xl p-4 sm:p-5 card-lift stagger-3 flex flex-col justify-between gap-2.5">
 				<div class="flex items-center justify-between gap-2">
-					<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Active Staff</span>
-					<span class="bg-transparent text-[#1073af] flex items-center justify-center text-sm shrink-0" aria-hidden="true">
-						<i class="fa-solid fa-users"></i>
+					<span class="text-[11px] font-semibold uppercase tracking-wider text-agri-muted">Active Staff</span>
+					<span class="bg-transparent text-brand-blue flex items-center justify-center text-sm shrink-0" aria-hidden="true">
+						<i class="fa-solid fa-users text-current"></i>
 					</span>
 				</div>
-				<p class="text-2xl sm:text-3xl font-extrabold text-[#0b1f1c] tabular-nums tracking-tight">{activeStaffCount}</p>
+				<p class="text-2xl sm:text-3xl font-extrabold text-agri-ink tabular-nums tracking-tight">{activeStaffCount}</p>
 			</article>
 
 			<article class="glass-card rounded-2xl p-4 sm:p-5 card-lift stagger-4 flex flex-col justify-between gap-2.5">
 				<div class="flex items-center justify-between gap-2">
-					<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Total Liability Pool</span>
-					<span class="bg-transparent text-slate-700 flex items-center justify-center text-sm shrink-0" aria-hidden="true">
-						<i class="fa-solid fa-scale-balanced"></i>
+					<span class="text-[11px] font-semibold uppercase tracking-wider text-agri-muted">Total Liability Pool</span>
+					<span class="bg-transparent text-agri-ink flex items-center justify-center text-sm shrink-0" aria-hidden="true">
+						<i class="fa-solid fa-scale-balanced text-current"></i>
 					</span>
 				</div>
-				<p class="text-2xl sm:text-3xl font-extrabold text-[#0b1f1c] tabular-nums tracking-tight">{formatDays(totalLiabilityDays)} d</p>
+				<p class="text-2xl sm:text-3xl font-extrabold text-agri-ink tabular-nums tracking-tight">{formatDays(totalLiabilityDays)} d</p>
 			</article>
 		</div>
 
 		<!-- Leave Types Breakdown Donut (TeamHub Bento Pattern) -->
 		<article class="xl:col-span-4 glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3">
 			<div class="flex items-center justify-between gap-2">
-				<h2 class="text-xs font-bold uppercase tracking-wider text-slate-600">Active &amp; Queued Leave Mix</h2>
-				<span class="text-[11px] font-semibold text-slate-600 tabular-nums">{leaveTypeBreakdown.total} total</span>
+				<h2 class="text-xs font-bold uppercase tracking-wider text-agri-muted">Active &amp; Queued Leave Mix</h2>
+				<span class="text-[11px] font-semibold text-agri-muted tabular-nums">{leaveTypeBreakdown.total} total</span>
 			</div>
 			<div class="flex items-center gap-4">
 				<div class="relative w-20 h-20 shrink-0 flex items-center justify-center" role="img" aria-label="Leave types breakdown across {leaveTypeBreakdown.total} active and queued requests">
-					<svg class="w-20 h-20 -rotate-90" viewBox="0 0 68 68" aria-hidden="true">
-						<circle cx="34" cy="34" r={DONUT_R} fill="none" stroke="#e2e8f0" stroke-width="8" />
+					<svg class="w-20 h-20" viewBox="0 0 68 68" aria-hidden="true">
+						<circle cx="34" cy="34" r={DONUT_R} fill="none" stroke="var(--color-agri-border)" stroke-width="8" />
 						{#if leaveTypeBreakdown.total > 0}
 							{@const seg0 = (leaveTypeBreakdown.segments[0].count / leaveTypeBreakdown.total) * DONUT_C}
 							{@const seg1 = (leaveTypeBreakdown.segments[1].count / leaveTypeBreakdown.total) * DONUT_C}
 							{@const seg2 = (leaveTypeBreakdown.segments[2].count / leaveTypeBreakdown.total) * DONUT_C}
 							{#if seg0 > 0}
-								<circle cx="34" cy="34" r={DONUT_R} fill="none" stroke="#2b6b2f" stroke-width="8" stroke-dasharray="{seg0} {DONUT_C}" stroke-dashoffset="0" />
+								<circle cx="34" cy="34" r={DONUT_R} fill="none" stroke="var(--color-brand-green)" stroke-width="8" transform="rotate(-90 34 34)" stroke-dasharray="{seg0} {DONUT_C}" stroke-dashoffset="0" />
 							{/if}
 							{#if seg1 > 0}
-								<circle cx="34" cy="34" r={DONUT_R} fill="none" stroke="#1073af" stroke-width="8" stroke-dasharray="{seg1} {DONUT_C}" stroke-dashoffset={-seg0} />
+								<circle cx="34" cy="34" r={DONUT_R} fill="none" stroke="var(--color-brand-blue)" stroke-width="8" transform="rotate(-90 34 34)" stroke-dasharray="{seg1} {DONUT_C}" stroke-dashoffset={-seg0} />
 							{/if}
 							{#if seg2 > 0}
-								<circle cx="34" cy="34" r={DONUT_R} fill="none" stroke="#d97706" stroke-width="8" stroke-dasharray="{seg2} {DONUT_C}" stroke-dashoffset={-(seg0 + seg1)} />
+								<circle cx="34" cy="34" r={DONUT_R} fill="none" stroke="var(--color-status-pending-text)" stroke-width="8" transform="rotate(-90 34 34)" stroke-dasharray="{seg2} {DONUT_C}" stroke-dashoffset={-(seg0 + seg1)} />
 							{/if}
 						{/if}
+						<text
+							x="34"
+							y="34"
+							text-anchor="middle"
+							style="fill: var(--color-agri-ink); font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums;"
+						>{leaveTypeBreakdown.total}</text>
+						<text
+							x="34"
+							y="45"
+							text-anchor="middle"
+							style="fill: var(--color-agri-muted); font-size: 9px; font-weight: 600;"
+						>Active</text>
 					</svg>
-					<div class="absolute inset-0 flex flex-col items-center justify-center leading-none">
-						<span class="text-base font-extrabold text-[#0b1f1c] tabular-nums">{leaveTypeBreakdown.total}</span>
-						<span class="text-[9px] font-semibold text-slate-600 mt-0.5">Active</span>
-					</div>
 				</div>
 				<ul class="flex-1 space-y-1.5 text-xs">
 					{#each leaveTypeBreakdown.segments as seg (seg.label)}
 						<li class="flex items-center justify-between gap-2">
-							<span class="inline-flex items-center gap-1.5 text-slate-700 font-medium truncate">
+							<span class="inline-flex items-center gap-1.5 text-agri-ink font-medium truncate">
 								<span class="px-1.5 py-0.5 rounded border text-[10px] font-bold tabular-nums {seg.chip}">{seg.pct}%</span>
 								<span class="truncate">{seg.label}</span>
 							</span>
-							<span class="font-bold text-[#0b1f1c] tabular-nums shrink-0">{seg.count}</span>
+							<span class="font-bold text-agri-ink tabular-nums shrink-0">{seg.count}</span>
 						</li>
 					{/each}
 				</ul>
@@ -313,7 +321,7 @@
 			aria-controls="hr-panel-queue"
 			tabindex={activeTab === 'queue' ? 0 : -1}
 			onclick={() => (activeTab = 'queue')}
-			class="shrink-0 whitespace-nowrap min-h-[44px] px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-[background-color,color,box-shadow] duration-150 ease-out tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 {activeTab === 'queue'
+			class="shrink-0 whitespace-nowrap min-h-[44px] px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-[background-color,color,box-shadow] duration-150 ease-out tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue {activeTab === 'queue'
 				? 'bg-white text-slate-900 shadow-xs border border-slate-200/70'
 				: 'text-slate-600 hover:text-slate-900 border border-transparent'}"
 		>
@@ -327,7 +335,7 @@
 			aria-controls="hr-panel-wallchart"
 			tabindex={activeTab === 'wallchart' ? 0 : -1}
 			onclick={() => (activeTab = 'wallchart')}
-			class="shrink-0 whitespace-nowrap min-h-[44px] px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-[background-color,color,box-shadow] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 {activeTab === 'wallchart'
+			class="shrink-0 whitespace-nowrap min-h-[44px] px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-[background-color,color,box-shadow] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue {activeTab === 'wallchart'
 				? 'bg-white text-slate-900 shadow-xs border border-slate-200/70'
 				: 'text-slate-600 hover:text-slate-900 border border-transparent'}"
 		>
@@ -341,7 +349,7 @@
 			aria-controls="hr-panel-liability"
 			tabindex={activeTab === 'liability' ? 0 : -1}
 			onclick={() => (activeTab = 'liability')}
-			class="shrink-0 whitespace-nowrap min-h-[44px] px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-[background-color,color,box-shadow] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 {activeTab === 'liability'
+			class="shrink-0 whitespace-nowrap min-h-[44px] px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-[background-color,color,box-shadow] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue {activeTab === 'liability'
 				? 'bg-white text-slate-900 shadow-xs border border-slate-200/70'
 				: 'text-slate-600 hover:text-slate-900 border border-transparent'}"
 		>
@@ -376,7 +384,7 @@
 			<button
 				type="button"
 				onclick={() => loadHR(true)}
-				class="min-h-[44px] px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
+				class="min-h-[44px] px-4 py-2 rounded-xl bg-status-rejected-text hover:opacity-90 text-white text-xs font-semibold cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
 			>
 				Retry
 			</button>
@@ -424,7 +432,7 @@
 									{#if app.handoverName}
 										<div class="flex flex-wrap items-center gap-2 text-xs text-slate-700 pt-0.5">
 											<span class="inline-flex items-center gap-1.5 font-medium text-slate-800">
-												<i class="fa-solid fa-handshake text-[#1073af] bg-transparent text-[11px]" aria-hidden="true"></i>
+												<i class="fa-solid fa-handshake text-brand-blue bg-transparent text-[11px]" aria-hidden="true"></i>
 												<span>Handover: <strong class="font-semibold text-slate-900">{app.handoverName}</strong></span>
 											</span>
 											{#if app.handoverStatus}
@@ -440,7 +448,7 @@
 												href={app.attachmentUrl}
 												target="_blank"
 												rel="noopener noreferrer"
-												class="min-h-[44px] px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-emerald-800 hover:text-emerald-900 text-xs font-semibold inline-flex items-center gap-2 transition-[background-color,color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+												class="min-h-[44px] px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-emerald-800 hover:text-emerald-900 text-xs font-semibold inline-flex items-center gap-2 transition-[background-color,color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 											>
 												<i class="fa-solid fa-paperclip bg-transparent text-emerald-700 shrink-0" aria-hidden="true"></i>
 												<span>View Supporting Document</span>
@@ -455,7 +463,7 @@
 										disabled={endorsingId === app.id || isOwnApplication}
 										title={isOwnApplication ? 'Requires peer HR/Admin review' : undefined}
 										onclick={() => endorse(app.id, 'Approved')}
-										class="flex-1 sm:flex-initial justify-center min-h-[44px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 inline-flex items-center gap-1.5"
+										class="flex-1 sm:flex-initial justify-center min-h-[44px] px-4 py-2 rounded-xl bg-brand-green-dark hover:bg-brand-green disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue inline-flex items-center gap-1.5"
 									>
 										<i class="fa-solid {endorsingId === app.id ? 'fa-circle-notch fa-spin' : 'fa-check'}" aria-hidden="true"></i>
 										<span>{endorsingId === app.id ? 'Processing...' : 'Endorse & Approve'}</span>
@@ -465,7 +473,7 @@
 										disabled={endorsingId === app.id || isOwnApplication}
 										title={isOwnApplication ? 'Requires peer HR/Admin review' : undefined}
 										onclick={() => endorse(app.id, 'Declined')}
-										class="flex-1 sm:flex-initial justify-center min-h-[44px] px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 inline-flex items-center gap-1.5"
+										class="flex-1 sm:flex-initial justify-center min-h-[44px] px-4 py-2 rounded-xl bg-status-rejected-text hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 inline-flex items-center gap-1.5"
 									>
 										<i class="fa-solid fa-xmark" aria-hidden="true"></i>
 										<span>Decline</span>
@@ -480,7 +488,7 @@
 									type="text"
 									bind:value={hrComments[app.id]}
 									placeholder="Optional HR review comment..."
-									class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-xs text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+									class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-xs text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 								/>
 								<div class="flex flex-wrap gap-1.5" aria-label="HR quick comment chips">
 									{#each ['Endorsed by HR', 'Approved — policy verified', 'Declined — please contact HR'] as chip (chip)}
@@ -570,7 +578,7 @@
 								</div>
 								<div class="py-1.5 flex items-center justify-between gap-2">
 									<dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">TOIL (days)</dt>
-									<dd class="font-semibold text-[#1073af] tabular-nums">{formatSparseDays(row.compensationDays)}</dd>
+									<dd class="font-semibold text-brand-blue tabular-nums">{formatSparseDays(row.compensationDays)}</dd>
 								</div>
 								<div class="py-1.5 flex items-center justify-between gap-2">
 									<dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Taken (days)</dt>

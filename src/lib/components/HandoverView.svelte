@@ -136,7 +136,7 @@
 			<i class="fa-solid fa-handshake text-lg"></i>
 		</span>
 		<div>
-			<h1 id="handover-page-heading" class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0b1f1c] text-balance">
+			<h1 id="handover-page-heading" class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-agri-ink text-balance">
 				{compensationEnabled ? 'Handover Requests & TOIL Claims' : 'Handover Requests'}
 			</h1>
 			<p class="text-sm text-slate-600 text-pretty mt-0.5">
@@ -162,7 +162,7 @@
 			<button
 				type="button"
 				onclick={loadData}
-				class="min-h-[44px] px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold cursor-pointer shrink-0 transition-[background-color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
+				class="min-h-[44px] px-4 py-2 rounded-xl bg-status-rejected-text hover:opacity-90 text-white text-xs font-semibold cursor-pointer shrink-0 transition-[background-color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
 			>
 				Retry
 			</button>
@@ -178,7 +178,7 @@
 		>
 			<div class="px-4 sm:px-6 py-4 bg-white/60 border-b border-slate-200/70 flex items-center justify-between gap-3">
 				<div class="flex items-center gap-2.5">
-					<span class="text-[#1073af] bg-transparent shrink-0" aria-hidden="true">
+					<span class="text-brand-blue bg-transparent shrink-0" aria-hidden="true">
 						<i class="fa-solid fa-people-carry-box text-sm"></i>
 					</span>
 					<h2 id="incoming-handovers-heading" class="text-sm font-bold text-slate-900 text-balance">
@@ -251,7 +251,7 @@
 													type="checkbox"
 													checked={task.completed}
 													onchange={(e) => toggleTask(h.id, task.id, e.currentTarget.checked)}
-													class="w-4 h-4 rounded border-slate-300 text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 cursor-pointer"
+													class="w-4 h-4 rounded border-slate-300 text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue cursor-pointer"
 												/>
 												<span class="transition-[color] duration-150 ease-out {task.completed ? 'line-through text-slate-600' : 'text-slate-800'}">{task.title}</span>
 											</label>
@@ -266,7 +266,7 @@
 										type="button"
 										disabled={respondingHandoverId === h.id}
 										onclick={() => respondHandover(h.id, 'Accepted')}
-										class="min-h-[44px] px-4 py-2 rounded-xl bg-[#2b6b2f] hover:bg-[#215325] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] inline-flex items-center gap-1.5"
+										class="min-h-[44px] px-4 py-2 rounded-xl bg-brand-green-dark hover:bg-brand-green disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue inline-flex items-center gap-1.5"
 									>
 										<i class="fa-solid {respondingHandoverId === h.id ? 'fa-circle-notch fa-spin' : 'fa-check'}" aria-hidden="true"></i>
 										<span>{respondingHandoverId === h.id ? 'Saving...' : 'Accept Coverage'}</span>
@@ -308,7 +308,7 @@
 							</p>
 						</div>
 					</div>
-					<span class="px-3 py-1.5 rounded-xl bg-sky-50 text-[#1073af] border border-sky-200/80 text-xs font-bold tabular-nums shrink-0 self-start">
+					<span class="px-3 py-1.5 rounded-xl bg-sky-50 text-brand-blue border border-sky-200/80 text-xs font-bold tabular-nums shrink-0 self-start">
 						{estimatedDays <= 0 ? '—' : `+${formatDays(estimatedDays, 3)} ${estimatedDays === 1 ? 'Day' : 'Days'}`}
 					</span>
 				</div>
@@ -324,7 +324,7 @@
 								type="date"
 								bind:value={dateWorked}
 								required
-								class="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white caret-[#2b6b2f] tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
+								class="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white caret-brand-green-dark tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
 							/>
 						</div>
 						<div>
@@ -339,7 +339,7 @@
 								step="0.5"
 								bind:value={hoursWorked}
 								required
-								class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white caret-[#2b6b2f] tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
+								class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white caret-brand-green-dark tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
 							/>
 						</div>
 					</div>
@@ -352,7 +352,7 @@
 							type="text"
 							bind:value={location}
 							placeholder="e.g. Field Site / Nairobi Office"
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white caret-[#2b6b2f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white caret-brand-green-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
 						/>
 					</div>
 					<div>
@@ -365,13 +365,13 @@
 							bind:value={reason}
 							required
 							placeholder="Describe the overtime or weekend duty..."
-							class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white caret-[#2b6b2f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
+							class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white caret-brand-green-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
 						></textarea>
 					</div>
 					<button
 						type="submit"
 						disabled={submittingClaim}
-						class="w-full min-h-[44px] py-2.5 rounded-xl bg-[#2b6b2f] hover:bg-[#215325] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f]"
+						class="w-full min-h-[44px] py-2.5 rounded-xl bg-brand-green-dark hover:bg-brand-green disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 					>
 						{submittingClaim ? 'Submitting...' : 'Submit TOIL Claim'}
 					</button>
@@ -385,7 +385,7 @@
 				>
 					<div class="px-4 sm:px-6 py-4 bg-white/60 border-b border-slate-200/70 flex items-center justify-between gap-3">
 						<div class="flex items-center gap-2.5">
-							<span class="text-[#1073af] bg-transparent shrink-0" aria-hidden="true">
+							<span class="text-brand-blue bg-transparent shrink-0" aria-hidden="true">
 								<i class="fa-solid fa-user-check text-sm"></i>
 							</span>
 							<h2 id="team-toil-claims-heading" class="text-sm font-bold text-slate-900 text-balance">
@@ -427,7 +427,7 @@
 											{/if}
 											<span class="text-slate-400 mx-1" aria-hidden="true">•</span>
 											{formatDate(c.dateWorked)}
-											<span class="text-[#1073af] font-bold ml-1">({formatDays(c.daysEarned)}d)</span>
+											<span class="text-brand-blue font-bold ml-1">({formatDays(c.daysEarned)}d)</span>
 										</p>
 										<p class="text-slate-600 text-pretty line-clamp-2">{c.reason}</p>
 									</div>
@@ -440,7 +440,7 @@
 											type="button"
 											disabled={decidingClaimId === c.claimId}
 											onclick={() => decideClaim(c.claimId, 'Approved')}
-											class="min-h-[44px] px-3.5 py-2 rounded-lg bg-[#2b6b2f] hover:bg-[#215325] disabled:opacity-50 text-white font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f]"
+											class="min-h-[44px] px-3.5 py-2 rounded-lg bg-brand-green-dark hover:bg-brand-green disabled:opacity-50 text-white font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 										>
 											{decidingClaimId === c.claimId ? 'Saving...' : 'Approve'}
 										</button>
@@ -448,7 +448,7 @@
 											type="button"
 											disabled={decidingClaimId === c.claimId}
 											onclick={() => decideClaim(c.claimId, 'Declined')}
-											class="min-h-[44px] px-3.5 py-2 rounded-lg bg-rose-700 hover:bg-rose-800 disabled:opacity-50 text-white font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
+											class="min-h-[44px] px-3.5 py-2 rounded-lg bg-status-rejected-text hover:opacity-90 disabled:opacity-50 text-white font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
 										>
 											Decline
 										</button>
@@ -496,7 +496,7 @@
 								<div class="space-y-1 min-w-0">
 									<p class="font-semibold text-slate-900 tabular-nums">
 										{c.name} <span class="text-slate-400" aria-hidden="true">•</span> {formatDate(c.dateWorked)}
-										<span class="text-[#1073af] font-bold ml-1">({formatDays(c.daysEarned)}d)</span>
+										<span class="text-brand-blue font-bold ml-1">({formatDays(c.daysEarned)}d)</span>
 									</p>
 									<p class="text-slate-600 text-pretty line-clamp-2">{c.reason}</p>
 								</div>
@@ -509,7 +509,7 @@
 											type="button"
 											disabled={decidingClaimId === c.claimId}
 											onclick={() => decideClaim(c.claimId, 'Approved')}
-											class="min-h-[44px] px-3.5 py-2 rounded-lg bg-[#2b6b2f] hover:bg-[#215325] disabled:opacity-50 text-white font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f]"
+											class="min-h-[44px] px-3.5 py-2 rounded-lg bg-brand-green-dark hover:bg-brand-green disabled:opacity-50 text-white font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 										>
 											{decidingClaimId === c.claimId ? 'Saving...' : 'Approve'}
 										</button>
@@ -517,7 +517,7 @@
 											type="button"
 											disabled={decidingClaimId === c.claimId}
 											onclick={() => decideClaim(c.claimId, 'Declined')}
-											class="min-h-[44px] px-3.5 py-2 rounded-lg bg-rose-700 hover:bg-rose-800 disabled:opacity-50 text-white font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
+											class="min-h-[44px] px-3.5 py-2 rounded-lg bg-status-rejected-text hover:opacity-90 disabled:opacity-50 text-white font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
 										>
 											Decline
 										</button>

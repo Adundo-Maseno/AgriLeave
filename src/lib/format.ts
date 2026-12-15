@@ -24,21 +24,21 @@ export function getInitials(name: string | null | undefined): string {
 export function statusBadgeClass(status: string | null | undefined): string {
 	const s = (status || '').toLowerCase();
 	if (s === 'approved' || s === 'accepted') {
-		return 'bg-brand-green-50 text-brand-green-800 border-brand-green-200';
+		return 'bg-status-approved-bg text-status-approved-text border-brand-green/25';
 	}
 	if (s === 'pending hr') {
-		return 'bg-brand-blue-50 text-brand-blue-700 border-brand-blue-200';
+		return 'bg-brand-blue-soft text-brand-blue border-brand-blue/25';
 	}
 	if (s === 'pending' || s === 'pending supervisor') {
-		return 'bg-amber-50 text-amber-900 border-amber-200';
+		return 'bg-status-pending-bg text-status-pending-text border-status-pending-text/25';
 	}
 	if (s === 'declined' || s === 'rejected') {
-		return 'bg-rose-50 text-rose-800 border-rose-200';
+		return 'bg-status-rejected-bg text-status-rejected-text border-status-rejected-text/25';
 	}
 	if (s === 'cancelled') {
-		return 'bg-slate-100 text-slate-700 border-slate-200';
+		return 'bg-agri-bg text-agri-muted border-agri-border';
 	}
-	return 'bg-brand-blue-50 text-brand-blue-700 border-brand-blue-200';
+	return 'bg-brand-blue-soft text-brand-blue border-brand-blue/25';
 }
 
 export function statusIconClass(status: string | null | undefined): string {
@@ -53,15 +53,15 @@ export function statusIconClass(status: string | null | undefined): string {
 export function durationChipClass(status: string | null | undefined): string {
 	const s = (status || '').toLowerCase();
 	if (s === 'approved' || s === 'accepted') {
-		return 'bg-brand-green-50 text-brand-green-800 border-brand-green-200';
+		return 'bg-status-approved-bg text-status-approved-text border-brand-green/25';
 	}
 	if (s === 'pending' || s === 'pending supervisor' || s === 'pending hr') {
-		return 'bg-amber-50 text-amber-900 border-amber-200/80';
+		return 'bg-status-pending-bg text-status-pending-text border-status-pending-text/25';
 	}
 	if (s === 'declined' || s === 'rejected') {
-		return 'bg-rose-50 text-rose-800 border-rose-200/80';
+		return 'bg-status-rejected-bg text-status-rejected-text border-status-rejected-text/25';
 	}
-	return 'bg-slate-100 text-slate-700 border-slate-200/80';
+	return 'bg-agri-bg text-agri-muted border-agri-border';
 }
 
 export const LEAVE_TYPES = [

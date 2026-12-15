@@ -578,7 +578,7 @@
 			<i class="fa-solid fa-sliders text-lg"></i>
 		</span>
 		<div>
-			<h1 id="sys-admin-heading" class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0b1f1c] text-balance">
+			<h1 id="sys-admin-heading" class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-agri-ink text-balance">
 				System Administration
 			</h1>
 			<p class="text-sm text-slate-600 text-pretty mt-0.5">
@@ -604,7 +604,7 @@
 				aria-controls="admin-panel-{tab.id}"
 				tabindex={activeTab === tab.id ? 0 : -1}
 				onclick={() => (activeTab = tab.id)}
-				class="shrink-0 whitespace-nowrap min-h-[44px] px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-[background-color,color,box-shadow] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 {activeTab === tab.id
+				class="shrink-0 whitespace-nowrap min-h-[44px] px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-[background-color,color,box-shadow] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue {activeTab === tab.id
 					? 'bg-white text-slate-900 shadow-xs border border-slate-200/70'
 					: 'text-slate-600 hover:text-slate-900 border border-transparent'}"
 			>
@@ -636,7 +636,7 @@
 			<button
 				type="button"
 				onclick={loadAdmin}
-				class="min-h-[44px] px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
+				class="min-h-[44px] px-4 py-2 rounded-xl bg-status-rejected-text hover:opacity-90 text-white text-xs font-semibold cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
 			>
 				Retry
 			</button>
@@ -671,7 +671,7 @@
 						type="button"
 						disabled={runningAccrual}
 						onclick={requestAccrual}
-						class="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+						class="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-brand-green-dark hover:bg-brand-green disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 					>
 						{runningAccrual ? 'Processing Accrual...' : 'Trigger Monthly Accrual'}
 					</button>
@@ -685,7 +685,7 @@
 			>
 				<div class="space-y-2.5">
 					<div class="flex items-center gap-2.5">
-						<span class="bg-transparent text-[#1073af] shrink-0" aria-hidden="true">
+						<span class="bg-transparent text-brand-blue shrink-0" aria-hidden="true">
 							<i class="fa-solid fa-calendar-check text-base"></i>
 						</span>
 						<h2 id="rollover-heading" class="text-base font-bold text-slate-900 text-balance">
@@ -702,13 +702,13 @@
 						id="rollover-year"
 						type="number"
 						bind:value={rolloverYear}
-						class="w-full sm:w-28 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm font-semibold text-slate-900 bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+						class="w-full sm:w-28 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm font-semibold text-slate-900 bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 					/>
 					<button
 						type="button"
 						disabled={runningRollover}
 						onclick={requestRollover}
-						class="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#1073af] hover:bg-[#0d5f92] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1073af]"
+						class="min-h-[44px] px-4 py-2.5 rounded-xl bg-brand-blue hover:bg-brand-blue-dark disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 					>
 						{runningRollover ? 'Running Rollover...' : 'Run Year-End Rollover'}
 					</button>
@@ -738,7 +738,7 @@
 						type="button"
 						disabled={runningHeartbeat}
 						onclick={runHeartbeat}
-						class="min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-2 shrink-0 transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+						class="min-h-[44px] px-4 py-2.5 rounded-xl bg-brand-green-dark hover:bg-brand-green disabled:opacity-50 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-2 shrink-0 transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 					>
 						<i class="fa-solid {runningHeartbeat ? 'fa-circle-notch fa-spin' : 'fa-play'}" aria-hidden="true"></i>
 						<span>{runningHeartbeat ? 'Running Heartbeat...' : 'Run Daily Heartbeat'}</span>
@@ -753,7 +753,7 @@
 						</div>
 						<div class="py-2.5 flex items-center justify-between gap-3">
 							<dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Away Today</dt>
-							<dd class="text-sm font-extrabold text-[#1073af] tabular-nums">{heartbeatResult.awayTodayCount}</dd>
+							<dd class="text-sm font-extrabold text-brand-blue tabular-nums">{heartbeatResult.awayTodayCount}</dd>
 						</div>
 						<div class="py-2.5 flex items-center justify-between gap-3">
 							<dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Expired BFW Updated</dt>
@@ -773,7 +773,7 @@
 			>
 				<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
 					<div class="flex items-start gap-2.5">
-						<span class="mt-0.5 bg-transparent text-[#1073af] shrink-0" aria-hidden="true">
+						<span class="mt-0.5 bg-transparent text-brand-blue shrink-0" aria-hidden="true">
 							<i class="fa-solid fa-heart-pulse text-base"></i>
 						</span>
 						<div>
@@ -863,7 +863,7 @@
 							type="file"
 							accept=".json,application/json"
 							onchange={(e) => handleJsonFileSelect(e, 'staff')}
-							class="block w-full text-xs text-slate-700 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-slate-200/90 file:text-slate-900 file:font-semibold hover:file:bg-slate-300/90 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+							class="block w-full text-xs text-slate-700 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-slate-200/90 file:text-slate-900 file:font-semibold hover:file:bg-slate-300/90 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 						/>
 						{#if staffFileName}
 							<p class="text-[11px] text-emerald-800 font-medium mt-2">
@@ -880,7 +880,7 @@
 							type="file"
 							accept=".json,application/json"
 							onchange={(e) => handleJsonFileSelect(e, 'apps')}
-							class="block w-full text-xs text-slate-700 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-slate-200/90 file:text-slate-900 file:font-semibold hover:file:bg-slate-300/90 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+							class="block w-full text-xs text-slate-700 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-slate-200/90 file:text-slate-900 file:font-semibold hover:file:bg-slate-300/90 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 						/>
 						{#if appsFileName}
 							<p class="text-[11px] text-emerald-800 font-medium mt-2">
@@ -928,7 +928,7 @@
 					<button
 						type="button"
 						onclick={openClearDataModal}
-						class="min-h-[44px] px-4 py-2.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold cursor-pointer inline-flex items-center justify-center gap-2 shrink-0 transition-[background-color,transform] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
+						class="min-h-[44px] px-4 py-2.5 rounded-xl bg-status-rejected-text hover:opacity-90 text-white text-xs font-semibold cursor-pointer inline-flex items-center justify-center gap-2 shrink-0 transition-[background-color,transform] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
 					>
 						<i class="fa-solid fa-trash-can" aria-hidden="true"></i>
 						<span>Clear All Data…</span>
@@ -966,7 +966,7 @@
 							bind:value={holName}
 							required
 							placeholder="e.g. Jamhuri Day"
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 					</div>
 					<div>
@@ -976,7 +976,7 @@
 							type="date"
 							bind:value={holDate}
 							required
-							class="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 					</div>
 					<div>
@@ -986,17 +986,17 @@
 							type="text"
 							bind:value={holDesc}
 							placeholder="Optional note"
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 					</div>
 					<label class="flex items-center gap-2.5 min-h-[44px] text-xs text-slate-800 cursor-pointer select-none py-1">
-						<input type="checkbox" bind:checked={holRecurring} class="w-4 h-4 rounded border-slate-300 text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 cursor-pointer" />
+						<input type="checkbox" bind:checked={holRecurring} class="w-4 h-4 rounded border-slate-300 text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue cursor-pointer" />
 						<span>Recurring annually</span>
 					</label>
 					<button
 						type="submit"
 						disabled={savingHol}
-						class="w-full min-h-[44px] py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+						class="w-full min-h-[44px] py-2.5 rounded-xl bg-brand-green-dark hover:bg-brand-green disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 					>
 						{savingHol ? 'Adding...' : 'Add Holiday'}
 					</button>
@@ -1070,7 +1070,7 @@
 							bind:value={bpName}
 							required
 							placeholder="e.g. Q4 Audit Freeze"
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 					</div>
 					<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1079,7 +1079,7 @@
 							<select
 								id="bp-dept"
 								bind:value={bpDept}
-								class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+								class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 							>
 								<option value="All">All</option>
 								{#each DEPARTMENTS as d}
@@ -1092,7 +1092,7 @@
 							<select
 								id="bp-sev"
 								bind:value={bpSeverity}
-								class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+								class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 							>
 								<option value="warning">Warning</option>
 								<option value="strict">Strict Block</option>
@@ -1107,7 +1107,7 @@
 								type="date"
 								bind:value={bpStart}
 								required
-								class="w-full min-w-0 max-w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+								class="w-full min-w-0 max-w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 							/>
 						</div>
 						<div>
@@ -1118,7 +1118,7 @@
 								bind:value={bpEnd}
 								min={bpStart}
 								required
-								class="w-full min-w-0 max-w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+								class="w-full min-w-0 max-w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 							/>
 						</div>
 					</div>
@@ -1129,7 +1129,7 @@
 							type="number"
 							min="0"
 							bind:value={bpMinStaff}
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 					</div>
 					<div>
@@ -1139,13 +1139,13 @@
 							type="text"
 							bind:value={bpReason}
 							placeholder="Operational reason..."
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 					</div>
 					<button
 						type="submit"
 						disabled={savingBp}
-						class="w-full min-h-[44px] py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+						class="w-full min-h-[44px] py-2.5 rounded-xl bg-brand-green-dark hover:bg-brand-green disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 					>
 						{savingBp ? 'Saving...' : 'Save Blackout Period'}
 					</button>
@@ -1231,7 +1231,7 @@
 											type="checkbox"
 											checked={config[toggle.key] === 'true'}
 											onchange={(e) => toggleConfigFlag(toggle.key, e.currentTarget.checked)}
-											class="w-4 h-4 rounded border-slate-300 text-emerald-700 shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+											class="w-4 h-4 rounded border-slate-300 text-emerald-700 shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 										/>
 									</label>
 								{/each}
@@ -1251,7 +1251,7 @@
 											type="checkbox"
 											checked={config[toggle.key] === 'true'}
 											onchange={(e) => toggleConfigFlag(toggle.key, e.currentTarget.checked)}
-											class="w-4 h-4 rounded border-slate-300 text-emerald-700 shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+											class="w-4 h-4 rounded border-slate-300 text-emerald-700 shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 										/>
 									</label>
 								{/each}
@@ -1263,7 +1263,7 @@
 						<button
 							type="submit"
 							disabled={savingConfig}
-							class="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+							class="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-brand-green-dark hover:bg-brand-green disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 						>
 							{savingConfig ? 'Saving...' : 'Save Configuration'}
 						</button>
@@ -1284,7 +1284,7 @@
 										id={`cfg-${key}`}
 										type="text"
 										bind:value={config[key]}
-										class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+										class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 									/>
 								</div>
 							{/each}
@@ -1292,7 +1292,7 @@
 						<button
 							type="submit"
 							disabled={savingConfig}
-							class="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+							class="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-brand-green-dark hover:bg-brand-green disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 						>
 							{savingConfig ? 'Saving...' : 'Save Configuration'}
 						</button>
@@ -1312,7 +1312,7 @@
 							bind:value={newConfigKey}
 							required
 							placeholder="e.g. default_monthly_accrual"
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 					</div>
 					<div>
@@ -1322,13 +1322,13 @@
 							type="text"
 							bind:value={newConfigValue}
 							placeholder="e.g. 1.75"
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 					</div>
 					<button
 						type="submit"
 						disabled={savingConfig || !newConfigKey.trim()}
-						class="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-[#1073af] hover:bg-[#0d5f92] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1073af]"
+						class="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl bg-brand-blue hover:bg-brand-blue-dark disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 					>
 						Add Config Key
 					</button>
@@ -1358,7 +1358,7 @@
 							type="search"
 							bind:value={auditSearch}
 							placeholder="Search action, user, or details..."
-							class="w-full min-h-[44px] pl-8 pr-3 py-2 rounded-xl border border-slate-200/90 text-base sm:text-xs text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] pl-8 pr-3 py-2 rounded-xl border border-slate-200/90 text-base sm:text-xs text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 					</div>
 					<div class="w-full sm:w-52">
@@ -1366,7 +1366,7 @@
 						<select
 							id="audit-action-filter"
 							bind:value={auditActionFilter}
-							class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200/90 text-base sm:text-xs font-semibold text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200/90 text-base sm:text-xs font-semibold text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						>
 							<option value="ALL">All Actions</option>
 							{#each auditActionOptions as action (action)}
@@ -1554,7 +1554,7 @@
 					<button
 						type="submit"
 						disabled={clearingData || clearPhrase.trim() !== 'CLEAR ALL DATA' || !clearPassword}
-						class="w-full sm:w-auto min-h-[44px] px-5 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 disabled:opacity-45 text-white text-xs font-semibold cursor-pointer inline-flex items-center justify-center gap-2 transition-[background-color,opacity,transform] duration-150 ease-out active:scale-[0.98]"
+						class="w-full sm:w-auto min-h-[44px] px-5 py-2 rounded-xl bg-status-rejected-text hover:opacity-90 disabled:opacity-45 text-white text-xs font-semibold cursor-pointer inline-flex items-center justify-center gap-2 transition-[background-color,opacity,transform] duration-150 ease-out active:scale-[0.98]"
 					>
 						{#if clearingData}
 							<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>

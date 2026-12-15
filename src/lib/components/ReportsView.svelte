@@ -435,7 +435,7 @@
 				<i class="fa-solid fa-chart-line text-lg"></i>
 			</span>
 			<div>
-				<h1 id="reports-heading" class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0b1f1c] text-balance">
+				<h1 id="reports-heading" class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-agri-ink text-balance">
 					Reports &amp; Analytics
 				</h1>
 				<p class="text-sm text-slate-600 text-pretty mt-0.5">
@@ -449,7 +449,7 @@
 				type="button"
 				onclick={() => loadReports(true)}
 				disabled={refreshing}
-				class="min-h-[44px] px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/80 text-xs font-semibold inline-flex items-center justify-center gap-2 transition-ui pressable cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+				class="min-h-[44px] px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/80 text-xs font-semibold inline-flex items-center justify-center gap-2 transition-ui pressable cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 			>
 				<i class="fa-solid fa-rotate-right {refreshing ? 'fa-spin' : ''}" aria-hidden="true"></i>
 				<span>{refreshing ? 'Refreshing…' : 'Refresh'}</span>
@@ -458,7 +458,7 @@
 			<button
 				type="button"
 				onclick={exportFilteredCsv}
-				class="min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-ui pressable cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+				class="min-h-[44px] px-4 py-2.5 rounded-xl bg-brand-green-dark hover:bg-brand-green text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-ui pressable cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 			>
 				<i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i>
 				<span>Export View CSV</span>
@@ -488,7 +488,7 @@
 				<select
 					id="report-view-select"
 					bind:value={reportType}
-					class="w-full min-h-[44px] px-3.5 py-2 border border-slate-200/90 rounded-xl text-base sm:text-xs font-medium bg-white text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150"
+					class="w-full min-h-[44px] px-3.5 py-2 border border-slate-200/90 rounded-xl text-base sm:text-xs font-medium bg-white text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150"
 				>
 					<option value="overview">Overview &amp; Balances</option>
 					<option value="utilization">Leave Utilization Breakdown</option>
@@ -505,7 +505,7 @@
 				<select
 					id="report-year-select"
 					bind:value={selectedYear}
-					class="w-full min-h-[44px] px-3.5 py-2 border border-slate-200/90 rounded-xl text-base sm:text-xs font-medium bg-white text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150"
+					class="w-full min-h-[44px] px-3.5 py-2 border border-slate-200/90 rounded-xl text-base sm:text-xs font-medium bg-white text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150"
 				>
 					{#each yearOptions as y (y)}
 						<option value={y}>{y}</option>
@@ -520,7 +520,7 @@
 				<select
 					id="report-dept-select"
 					bind:value={selectedDepartment}
-					class="w-full min-h-[44px] px-3.5 py-2 border border-slate-200/90 rounded-xl text-base sm:text-xs font-medium bg-white text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150"
+					class="w-full min-h-[44px] px-3.5 py-2 border border-slate-200/90 rounded-xl text-base sm:text-xs font-medium bg-white text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150"
 				>
 					<option value="all">All Departments</option>
 					{#each departments as dept (dept)}
@@ -543,7 +543,7 @@
 						type="search"
 						bind:value={searchQuery}
 						placeholder="Name, email, department, type…"
-						class="w-full min-h-[44px] pl-8 sm:pl-9 pr-3.5 py-2 border border-slate-200/90 rounded-xl text-base sm:text-xs font-medium bg-white text-slate-800 placeholder:text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150"
+						class="w-full min-h-[44px] pl-8 sm:pl-9 pr-3.5 py-2 border border-slate-200/90 rounded-xl text-base sm:text-xs font-medium bg-white text-slate-800 placeholder:text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150"
 					/>
 				</div>
 			</div>
@@ -555,11 +555,11 @@
 		<article class="glass-card rounded-2xl p-4 sm:p-5 card-lift stagger-1">
 			<div class="flex items-center justify-between gap-2">
 				<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Active Staff</span>
-				<span class="bg-transparent text-[#1073af] text-sm shrink-0" aria-hidden="true">
+				<span class="bg-transparent text-brand-blue text-sm shrink-0" aria-hidden="true">
 					<i class="fa-solid fa-users"></i>
 				</span>
 			</div>
-			<p class="text-2xl sm:text-3xl font-extrabold text-[#0b1f1c] mt-2.5 tabular-nums tracking-tight">{summaryKpis.activeStaff}</p>
+			<p class="text-2xl sm:text-3xl font-extrabold text-agri-ink mt-2.5 tabular-nums tracking-tight">{summaryKpis.activeStaff}</p>
 		</article>
 
 		<article class="glass-card rounded-2xl p-4 sm:p-5 card-lift stagger-2">
@@ -571,7 +571,7 @@
 					<i class="fa-solid fa-calendar-check"></i>
 				</span>
 			</div>
-			<p class="text-2xl sm:text-3xl font-extrabold text-[#0b1f1c] mt-2.5 tabular-nums tracking-tight">
+			<p class="text-2xl sm:text-3xl font-extrabold text-agri-ink mt-2.5 tabular-nums tracking-tight">
 				{formatDays(summaryKpis.approvedDays)} d
 			</p>
 			<p class="text-xs text-slate-600 mt-1 tabular-nums">{summaryKpis.approvedCount} approved applications</p>
@@ -584,7 +584,7 @@
 					<i class="fa-solid fa-hourglass-half"></i>
 				</span>
 			</div>
-			<p class="text-2xl sm:text-3xl font-extrabold text-[#0b1f1c] mt-2.5 tabular-nums tracking-tight">{summaryKpis.pendingCount}</p>
+			<p class="text-2xl sm:text-3xl font-extrabold text-agri-ink mt-2.5 tabular-nums tracking-tight">{summaryKpis.pendingCount}</p>
 		</article>
 
 		<article
@@ -637,7 +637,7 @@
 			<button
 				type="button"
 				onclick={() => loadReports(false)}
-				class="min-h-[44px] px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
+				class="min-h-[44px] px-4 py-2 rounded-xl bg-status-rejected-text hover:opacity-90 text-white text-xs font-semibold cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
 			>
 				Retry
 			</button>
@@ -667,7 +667,7 @@
 							aria-valuemax={100}
 						>
 							<div
-								class="w-full origin-left bg-gradient-to-r from-[#2b6b2f] to-[#4ca850] h-full rounded-full transition-transform duration-200 ease-[var(--ease-out-expo)]"
+								class="w-full origin-left bg-gradient-to-r from-brand-green-dark to-brand-green h-full rounded-full transition-transform duration-200 ease-[var(--ease-out-expo)]"
 								style="transform: scaleX({Math.min(100, Math.max(0, row.pct)) / 100})"
 							></div>
 						</div>
@@ -688,7 +688,7 @@
 					<select
 						id="app-status-filter"
 						bind:value={appStatusFilter}
-						class="w-full sm:w-auto flex-1 min-h-[44px] px-3 py-1.5 border border-slate-200/90 rounded-xl text-base sm:text-xs font-medium bg-white text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150"
+						class="w-full sm:w-auto flex-1 min-h-[44px] px-3 py-1.5 border border-slate-200/90 rounded-xl text-base sm:text-xs font-medium bg-white text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150"
 					>
 						<option value="all">All Statuses</option>
 						<option value="Approved">Approved</option>
@@ -709,7 +709,7 @@
 							<button
 								type="button"
 								onclick={resetFilters}
-								class="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200/80 text-slate-800 text-xs font-semibold cursor-pointer transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f]"
+								class="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200/80 text-slate-800 text-xs font-semibold cursor-pointer transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 							>
 								Reset filters
 							</button>
@@ -765,7 +765,7 @@
 											<button
 												type="button"
 												onclick={resetFilters}
-												class="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200/80 text-slate-800 text-xs font-semibold cursor-pointer transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f]"
+												class="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200/80 text-slate-800 text-xs font-semibold cursor-pointer transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 											>
 												Reset filters
 											</button>
@@ -914,7 +914,7 @@
 									aria-valuemax={100}
 								>
 									<div
-										class="w-full origin-left bg-gradient-to-r from-[#1073af] to-[#3d9cd6] h-full rounded-full transition-transform duration-200 ease-[var(--ease-out-expo)]"
+										class="w-full origin-left bg-gradient-to-r from-brand-blue to-[#3d9cd6] h-full rounded-full transition-transform duration-200 ease-[var(--ease-out-expo)]"
 										style="transform: scaleX({Math.min(100, Math.max(0, item.pct)) / 100})"
 									></div>
 								</div>
@@ -941,7 +941,7 @@
 						<select
 							id="staff-balance-filter"
 							bind:value={deficitFilter}
-							class="w-full sm:w-auto flex-1 min-h-[44px] px-3 py-1.5 border border-slate-200/90 rounded-xl text-base sm:text-xs font-medium bg-white text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150"
+							class="w-full sm:w-auto flex-1 min-h-[44px] px-3 py-1.5 border border-slate-200/90 rounded-xl text-base sm:text-xs font-medium bg-white text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150"
 						>
 							<option value="all">All Staff</option>
 							<option value="deficit">In Deficit Only</option>
@@ -960,7 +960,7 @@
 							<button
 								type="button"
 								onclick={resetFilters}
-								class="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200/80 text-slate-800 text-xs font-semibold cursor-pointer transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f]"
+								class="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200/80 text-slate-800 text-xs font-semibold cursor-pointer transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 							>
 								Reset filters
 							</button>
@@ -1045,7 +1045,7 @@
 											<button
 												type="button"
 												onclick={resetFilters}
-												class="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200/80 text-slate-800 text-xs font-semibold cursor-pointer transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f]"
+												class="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200/80 text-slate-800 text-xs font-semibold cursor-pointer transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 											>
 												Reset filters
 											</button>

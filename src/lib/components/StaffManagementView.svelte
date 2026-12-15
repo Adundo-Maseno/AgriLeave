@@ -295,7 +295,7 @@
 				<i class="fa-solid fa-users-gear text-lg"></i>
 			</span>
 			<div>
-				<h1 id="staff-mgmt-heading" class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0b1f1c] text-balance">
+				<h1 id="staff-mgmt-heading" class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-agri-ink text-balance">
 					Staff Management
 				</h1>
 				<p class="text-sm text-slate-600 text-pretty mt-0.5">
@@ -311,7 +311,7 @@
 				type="button"
 				onclick={reconcileBalances}
 				disabled={reconciling}
-				class="flex-1 sm:flex-initial justify-center min-h-[44px] px-4 py-2 rounded-xl bg-[#1073af]/10 hover:bg-[#1073af]/15 disabled:opacity-50 text-[#0a4c75] border border-[#1073af]/25 text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1073af]"
+				class="flex-1 sm:flex-initial justify-center min-h-[44px] px-4 py-2 rounded-xl bg-brand-blue/10 hover:bg-brand-blue/15 disabled:opacity-50 text-brand-blue-dark border border-brand-blue/25 text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 			>
 				<i class="fa-solid {reconciling ? 'fa-circle-notch fa-spin' : 'fa-scale-balanced'}" aria-hidden="true"></i>
 				<span>{reconciling ? 'Reconciling...' : 'Reconcile Balances'}</span>
@@ -319,7 +319,7 @@
 			<button
 				type="button"
 				onclick={openAdd}
-				class="flex-1 sm:flex-initial justify-center min-h-[44px] px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+				class="flex-1 sm:flex-initial justify-center min-h-[44px] px-4 py-2 rounded-xl bg-brand-green-dark hover:bg-brand-green text-white text-xs font-semibold inline-flex items-center gap-2 cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 			>
 				<i class="fa-solid fa-user-plus" aria-hidden="true"></i>
 				<span>Add Staff Member</span>
@@ -340,7 +340,7 @@
 				type="text"
 				bind:value={search}
 				placeholder="Search by name or email..."
-				class="w-full min-h-[44px] pl-8 sm:pl-9 pr-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+				class="w-full min-h-[44px] pl-8 sm:pl-9 pr-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 			/>
 		</div>
 		<div class="w-full sm:w-auto">
@@ -348,7 +348,7 @@
 			<select
 				id="staff-dept-filter"
 				bind:value={deptFilter}
-				class="w-full sm:w-auto min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+				class="w-full sm:w-auto min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 			>
 				<option value="All">All Departments</option>
 				{#each DEPARTMENTS as d}
@@ -361,7 +361,7 @@
 				type="checkbox"
 				bind:checked={showInactive}
 				onchange={() => loadStaff()}
-				class="w-4 h-4 rounded border-slate-300 text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 cursor-pointer"
+				class="w-4 h-4 rounded border-slate-300 text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue cursor-pointer"
 			/>
 			<span>Show Inactive</span>
 		</label>
@@ -396,7 +396,7 @@
 				<button
 					type="button"
 					onclick={loadStaff}
-					class="min-h-[44px] px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
+					class="min-h-[44px] px-4 py-2 rounded-xl bg-status-rejected-text hover:opacity-90 text-white text-xs font-semibold cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
 				>
 					Retry
 				</button>
@@ -458,7 +458,7 @@
 							{#if compensationEnabled}
 								<div class="py-1.5 flex items-center justify-between gap-2">
 									<dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">TOIL</dt>
-									<dd class="font-semibold text-[#1073af] tabular-nums">{formatDays(s.balances?.compensation?.balance)} d</dd>
+									<dd class="font-semibold text-brand-blue tabular-nums">{formatDays(s.balances?.compensation?.balance)} d</dd>
 								</div>
 							{/if}
 						</dl>
@@ -473,7 +473,7 @@
 										awardMode = 'award';
 										awardReason = '';
 									}}
-									class="flex-1 justify-center inline-flex items-center min-h-[44px] px-3 py-1.5 rounded-xl bg-[#1073af]/10 hover:bg-[#1073af]/15 border border-[#1073af]/25 text-[#0a4c75] font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1073af]"
+									class="flex-1 justify-center inline-flex items-center min-h-[44px] px-3 py-1.5 rounded-xl bg-brand-blue/10 hover:bg-brand-blue/15 border border-brand-blue/25 text-brand-blue-dark font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 								>
 									TOIL
 								</button>
@@ -489,7 +489,7 @@
 								type="button"
 								onclick={() => openResetPw(s)}
 								aria-label="Reset password for {s.name}"
-								class="flex-1 justify-center inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-[#0a4c75] border border-sky-200/80 font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1073af]"
+								class="flex-1 justify-center inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-brand-blue-dark border border-sky-200/80 font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 							>
 								<i class="fa-solid fa-key text-[10px]" aria-hidden="true"></i>
 								<span>Reset PW</span>
@@ -508,7 +508,7 @@
 									type="button"
 									disabled={togglingEmail === s.email}
 									onclick={() => reactivate(s.email, s.name)}
-									class="flex-1 justify-center inline-flex items-center min-h-[44px] px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 disabled:opacity-50 border border-emerald-200/80 text-emerald-800 font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+									class="flex-1 justify-center inline-flex items-center min-h-[44px] px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 disabled:opacity-50 border border-emerald-200/80 text-emerald-800 font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 								>
 									{togglingEmail === s.email ? 'Saving...' : 'Reactivate'}
 								</button>
@@ -558,7 +558,7 @@
 								<td class="px-4 py-3.5 text-right font-semibold text-slate-900 tabular-nums">{formatDays(s.balances?.annual?.available)}</td>
 								<td class="px-4 py-3.5 text-right text-slate-700 tabular-nums">{formatDays(s.balances?.broughtForward?.available)}</td>
 								{#if compensationEnabled}
-									<td class="px-4 py-3.5 text-right font-semibold text-[#1073af] tabular-nums">{formatDays(s.balances?.compensation?.balance)}</td>
+									<td class="px-4 py-3.5 text-right font-semibold text-brand-blue tabular-nums">{formatDays(s.balances?.compensation?.balance)}</td>
 								{/if}
 								<td class="px-5 py-3.5 text-right whitespace-nowrap">
 									<div class="inline-flex items-center justify-end gap-1.5">
@@ -571,7 +571,7 @@
 													awardMode = 'award';
 													awardReason = '';
 												}}
-												class="min-h-[44px] px-3 py-1.5 rounded-lg bg-[#1073af]/10 hover:bg-[#1073af]/15 border border-[#1073af]/25 text-[#0a4c75] font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1073af]"
+												class="min-h-[44px] px-3 py-1.5 rounded-lg bg-brand-blue/10 hover:bg-brand-blue/15 border border-brand-blue/25 text-brand-blue-dark font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 											>
 												TOIL
 											</button>
@@ -587,7 +587,7 @@
 											type="button"
 											onclick={() => openResetPw(s)}
 											aria-label="Reset password for {s.name}"
-											class="min-h-[44px] px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-[#0a4c75] border border-sky-200/80 font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1073af]"
+											class="min-h-[44px] px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-brand-blue-dark border border-sky-200/80 font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 										>
 											<i class="fa-solid fa-key text-[10px]" aria-hidden="true"></i>
 											<span>Reset PW</span>
@@ -606,7 +606,7 @@
 												type="button"
 												disabled={togglingEmail === s.email}
 												onclick={() => reactivate(s.email, s.name)}
-												class="min-h-[44px] px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 disabled:opacity-50 border border-emerald-200/80 text-emerald-800 font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+												class="min-h-[44px] px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 disabled:opacity-50 border border-emerald-200/80 text-emerald-800 font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 											>
 												{togglingEmail === s.email ? 'Saving...' : 'Reactivate'}
 											</button>
@@ -632,7 +632,7 @@
 		tabindex="-1"
 		onclick={(e) => { if (e.target === e.currentTarget) showStaffModal = false; }}
 		onkeydown={(e) => { if (e.key === 'Escape') showStaffModal = false; }}
-		class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs p-0 sm:p-4 animate-fade-in"
+		class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-agri-ink/40 backdrop-blur-xs p-0 sm:p-4 animate-fade-in"
 	>
 		<div class="glass-modal rounded-t-2xl sm:rounded-2xl max-w-lg w-full max-h-[92dvh] sm:max-h-[90vh] pb-[env(safe-area-inset-bottom)] overflow-y-auto animate-modal-pop">
 			<div class="sticky top-0 z-10 bg-white/95 backdrop-blur-md px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200/70 flex items-center justify-between">
@@ -659,7 +659,7 @@
 							bind:value={formEmail}
 							disabled={Boolean(editingEmail)}
 							required
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 disabled:bg-slate-100 disabled:text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 disabled:bg-slate-100 disabled:text-slate-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 					</div>
 					<div>
@@ -669,7 +669,7 @@
 							type="text"
 							bind:value={formName}
 							required
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 					</div>
 				</div>
@@ -680,7 +680,7 @@
 						<select
 							id="st-role"
 							bind:value={formRole}
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						>
 							<option value="staff">Staff</option>
 							<option value="supervisor">Supervisor</option>
@@ -693,7 +693,7 @@
 						<select
 							id="st-dept"
 							bind:value={formDepartment}
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						>
 							{#each modalDepartmentOptions as d}
 								<option value={d}>{d}</option>
@@ -710,7 +710,7 @@
 							type="number"
 							step="0.05"
 							bind:value={formAccrualRate}
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 					</div>
 					<div>
@@ -720,7 +720,7 @@
 							type="number"
 							step="0.5"
 							bind:value={formWorkingHours}
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 					</div>
 					<div>
@@ -728,7 +728,7 @@
 						<select
 							id="st-sup"
 							bind:value={formSupervisorEmail}
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						>
 							<option value="">None</option>
 							{#each staffList.filter((x) => x.email !== formEmail) as s (s.email)}
@@ -746,7 +746,7 @@
 							type="password"
 							bind:value={formPassword}
 							placeholder="Defaults to system temp password"
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 					</div>
 				{/if}
@@ -762,7 +762,7 @@
 					<button
 						type="submit"
 						disabled={savingStaff}
-						class="w-full sm:w-auto min-h-[44px] px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+						class="w-full sm:w-auto min-h-[44px] px-5 py-2 rounded-xl bg-brand-green-dark hover:bg-brand-green disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 					>
 						{savingStaff ? 'Saving...' : 'Save Staff'}
 					</button>
@@ -782,7 +782,7 @@
 		tabindex="-1"
 		onclick={(e) => { if (e.target === e.currentTarget) awardTarget = null; }}
 		onkeydown={(e) => { if (e.key === 'Escape') awardTarget = null; }}
-		class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs p-0 sm:p-4 animate-fade-in"
+		class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-agri-ink/40 backdrop-blur-xs p-0 sm:p-4 animate-fade-in"
 	>
 		<div class="glass-modal rounded-t-2xl sm:rounded-2xl max-w-md w-full max-h-[92dvh] sm:max-h-[90vh] pb-[env(safe-area-inset-bottom)] overflow-y-auto animate-modal-pop">
 			<div class="sticky top-0 z-10 bg-white/95 backdrop-blur-md px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200/70 flex items-center justify-between">
@@ -805,7 +805,7 @@
 						<select
 							id="aw-mode"
 							bind:value={awardMode}
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						>
 							<option value="award">Award (+ Days)</option>
 							<option value="adjust">Adjust Balance</option>
@@ -819,7 +819,7 @@
 							step="0.25"
 							bind:value={awardDays}
 							required
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 					</div>
 				</div>
@@ -831,7 +831,7 @@
 						bind:value={awardReason}
 						required
 						placeholder="Reason for award or adjustment..."
-						class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+						class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 					></textarea>
 				</div>
 				<div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-3 border-t border-slate-200/70">
@@ -845,7 +845,7 @@
 					<button
 						type="submit"
 						disabled={awarding}
-						class="w-full sm:w-auto min-h-[44px] px-5 py-2 rounded-xl bg-[#1073af] hover:bg-[#0d5f92] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1073af]"
+						class="w-full sm:w-auto min-h-[44px] px-5 py-2 rounded-xl bg-brand-blue hover:bg-brand-blue-dark disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 					>
 						{awarding ? 'Updating...' : 'Apply'}
 					</button>
@@ -865,16 +865,16 @@
 		tabindex="-1"
 		onclick={(e) => { if (e.target === e.currentTarget) closeResetPw(); }}
 		onkeydown={(e) => { if (e.key === 'Escape') closeResetPw(); }}
-		class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs p-0 sm:p-4 animate-fade-in"
+		class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-agri-ink/40 backdrop-blur-xs p-0 sm:p-4 animate-fade-in"
 	>
 		<div class="relative glass-modal rounded-t-2xl sm:rounded-2xl max-w-md w-full max-h-[92dvh] sm:max-h-[90vh] pb-[env(safe-area-inset-bottom)] overflow-y-auto animate-modal-pop">
 			<div class="brand-accent-bar absolute inset-x-0 top-0 h-[2px] z-20" aria-hidden="true"></div>
 			<div class="sticky top-0 z-10 bg-white/95 backdrop-blur-md px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200/70 flex items-center justify-between gap-2">
 				<div class="flex items-center gap-2.5 min-w-0">
-					<span class="text-[#1073af] shrink-0" aria-hidden="true">
+					<span class="text-brand-blue shrink-0" aria-hidden="true">
 						<i class="fa-solid fa-key text-base"></i>
 					</span>
-					<h3 id="reset-pw-modal-title" class="text-base font-bold text-[#0b1f1c] text-balance truncate">
+					<h3 id="reset-pw-modal-title" class="text-base font-bold text-agri-ink text-balance truncate">
 						Reset Temporary Password
 					</h3>
 				</div>
@@ -904,13 +904,13 @@
 							One-Time Temporary Password
 						</span>
 						<div class="flex items-center gap-2 p-3 rounded-xl bg-sky-50/90 border border-sky-200/90">
-							<code class="flex-1 font-mono text-base font-bold tracking-wide text-[#0b1f1c] select-all break-all">
+							<code class="flex-1 font-mono text-base font-bold tracking-wide text-agri-ink select-all break-all">
 								{issuedTempPassword}
 							</code>
 							<button
 								type="button"
 								onclick={copyIssuedPassword}
-								class="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#1073af] hover:bg-[#0d5f92] text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1073af]"
+								class="min-h-[44px] px-3.5 py-2 rounded-xl bg-brand-blue hover:bg-brand-blue-dark text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 							>
 								<i class="fa-solid {copiedTempPw ? 'fa-check' : 'fa-copy'}" aria-hidden="true"></i>
 								<span>{copiedTempPw ? 'Copied' : 'Copy Password'}</span>
@@ -927,7 +927,7 @@
 						<button
 							type="button"
 							onclick={closeResetPw}
-							class="w-full sm:w-auto min-h-[44px] px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+							class="w-full sm:w-auto min-h-[44px] px-5 py-2 rounded-xl bg-brand-green-dark hover:bg-brand-green text-white text-xs font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 						>
 							Done
 						</button>
@@ -954,7 +954,7 @@
 							minlength="8"
 							autocomplete="new-password"
 							placeholder="Leave blank to auto-generate a secure password"
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1073af]/35 focus:border-[#1073af] transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-brand-blue transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 						<p class="text-[11px] text-slate-600 mt-1.5">
 							Minimum 8 characters if specified, or leave empty to generate a strong one-time password automatically.
@@ -973,7 +973,7 @@
 						<button
 							type="submit"
 							disabled={resettingPw}
-							class="w-full sm:w-auto min-h-[44px] px-5 py-2 rounded-xl bg-[#1073af] hover:bg-[#0d5f92] disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1073af]"
+							class="w-full sm:w-auto min-h-[44px] px-5 py-2 rounded-xl bg-brand-blue hover:bg-brand-blue-dark disabled:opacity-50 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 						>
 							<i class="fa-solid {resettingPw ? 'fa-circle-notch fa-spin' : 'fa-key'}" aria-hidden="true"></i>
 							<span>{resettingPw ? 'Resetting...' : 'Reset Password'}</span>

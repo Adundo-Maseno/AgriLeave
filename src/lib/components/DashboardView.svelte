@@ -230,21 +230,21 @@
 </script>
 
 <section class="space-y-6 animate-fade-in" aria-label="Employee Leave Dashboard">
-	<header class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0b1f1c] via-[#1c4b21] to-[#2b6b2f] text-white p-5 sm:p-6 lg:p-7 shadow-sm border border-[#2b6b2f]/40 space-y-5">
+	<header class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-agri-ink via-[#1b4a26] to-brand-green-dark text-white p-5 sm:p-6 lg:p-7 shadow-sm border border-brand-green-dark/40 space-y-5">
 		<div class="brand-accent-bar absolute inset-x-0 top-0 h-[2px]" aria-hidden="true"></div>
 		<div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
 			<div class="min-w-0">
 				<h1 class="font-display text-2xl sm:text-3xl font-bold text-white tracking-tight">
 					Welcome back, {user?.name || 'Team Member'}
 				</h1>
-				<p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium text-emerald-100/90 tabular-nums">
-					<span class="text-[#8ee091] font-semibold">{user?.department || 'Agri Experience'}</span>
+				<p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium text-brand-green-soft/90 tabular-nums">
+					<span class="text-[#9be091] font-semibold">{user?.department || 'Agri Experience'}</span>
 					<span class="text-white/35" aria-hidden="true">•</span>
 					<span>{formatRoleLabel(user?.role)}</span>
 					<span class="text-white/35 hidden sm:inline" aria-hidden="true">•</span>
 					<span class="hidden sm:inline">{todayFormatted}</span>
 				</p>
-				<p class="text-sm text-emerald-50/85 mt-1.5 max-w-2xl">
+				<p class="text-sm text-brand-green-soft/85 mt-1.5 max-w-2xl">
 					Overview of your statutory leave entitlements, upcoming Kenya gazetted holidays, and recent requests.
 				</p>
 			</div>
@@ -253,29 +253,29 @@
 				<button
 					type="button"
 					onclick={() => setActiveView('apply')}
-					class="min-h-[44px] px-4 py-2.5 rounded-xl bg-white hover:bg-emerald-50 active:scale-[0.98] text-[#0b1f1c] text-sm font-bold shadow-xs transition-[background-color,transform,box-shadow] duration-150 ease-[var(--ease-out-expo)] inline-flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+					class="min-h-[44px] px-4 py-2.5 rounded-lg bg-agri-surface hover:bg-brand-green-soft active:scale-[0.98] text-agri-ink text-sm font-bold shadow-xs transition-[background-color,transform,box-shadow] duration-150 ease-[var(--ease-out-expo)] inline-flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
 				>
-					<i class="fa-solid fa-calendar-plus text-xs text-[#2b6b2f]" aria-hidden="true"></i>
+					<i class="fa-solid fa-calendar-plus text-xs text-brand-green-dark" aria-hidden="true"></i>
 					<span>Apply for Leave</span>
 				</button>
 				<button
 					type="button"
 					onclick={() => setActiveView('handover')}
-					class="min-h-[44px] px-4 py-2.5 rounded-xl bg-white/12 hover:bg-white/20 active:scale-[0.98] text-white border border-white/20 text-sm font-semibold transition-[background-color,border-color,transform] duration-150 ease-[var(--ease-out-expo)] inline-flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+					class="min-h-[44px] px-4 py-2.5 rounded-lg bg-white/12 hover:bg-white/20 active:scale-[0.98] text-white border border-white/25 text-sm font-semibold transition-[background-color,border-color,transform] duration-150 ease-[var(--ease-out-expo)] inline-flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
 				>
-					<i class="fa-solid fa-handshake text-xs text-emerald-200" aria-hidden="true"></i>
+					<i class="fa-solid fa-handshake text-xs text-current" aria-hidden="true"></i>
 					<span>{showCompensation ? 'Handover & TOIL' : 'Handover'}</span>
 				</button>
 				{#if isSupervisorOrAbove}
 					<button
 						type="button"
 						onclick={() => setActiveView('team')}
-						class="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#1073af] hover:bg-[#0d5f92] active:scale-[0.98] text-white border border-sky-300/30 text-sm font-semibold transition-[background-color,border-color,transform] duration-150 ease-[var(--ease-out-expo)] inline-flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+						class="min-h-[44px] px-4 py-2.5 rounded-lg bg-brand-blue hover:bg-brand-blue-dark active:scale-[0.98] text-white border border-white/20 text-sm font-semibold transition-[background-color,border-color,transform] duration-150 ease-[var(--ease-out-expo)] inline-flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
 					>
-						<i class="fa-solid fa-user-check text-xs" aria-hidden="true"></i>
+						<i class="fa-solid fa-user-check text-xs text-current" aria-hidden="true"></i>
 						<span>Team Approvals</span>
 						{#if pendingApprovalsCount > 0}
-							<span class="px-1.5 py-0.5 rounded-md bg-white text-[#0b1f1c] text-[11px] font-bold tabular-nums leading-none">
+							<span class="px-1.5 py-0.5 rounded-md bg-agri-surface text-agri-ink text-[11px] font-bold tabular-nums leading-none">
 								{pendingApprovalsCount}
 							</span>
 						{/if}
@@ -290,84 +290,102 @@
 			{@const extraAvailable = balances.broughtForward.available + (showCompensation ? balances.compensation.balance : 0)}
 			{@const extraTotal = Math.max(extraAvailable, 5)}
 			<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1" aria-label="Primary leave balance rings">
-				<div class="rounded-xl bg-white/10 backdrop-blur-sm border border-white/15 px-4 py-3 flex items-center justify-between gap-3">
+				<div class="rounded-xl bg-agri-surface/95 border border-agri-border px-4 py-3 flex items-center justify-between gap-3 text-agri-ink shadow-xs">
 					<div class="min-w-0">
-						<span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-100/85 block">Remaining</span>
-						<p class="text-base font-bold text-white leading-tight mt-0.5">Annual Leave</p>
-						<p class="text-xs text-emerald-100/80 mt-1 tabular-nums">
+						<span class="text-[11px] font-semibold uppercase tracking-wider text-agri-muted block">Remaining</span>
+						<p class="text-base font-bold text-agri-ink leading-tight mt-0.5">Annual Leave</p>
+						<p class="text-xs text-agri-muted mt-1 tabular-nums">
 							{formatDays(balances.annual.used)} used of {formatDays(balances.annual.accrued)} accrued
 						</p>
 					</div>
 					<div class="relative w-14 h-14 shrink-0 flex items-center justify-center" role="img" aria-label="Annual leave available: {formatDays(balances.annual.available)} days">
-						<svg class="w-14 h-14 -rotate-90" viewBox="0 0 56 56" aria-hidden="true">
-							<circle cx="28" cy="28" r={RING_RADIUS} fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="4.5" />
+						<svg class="w-14 h-14" viewBox="0 0 56 56" aria-hidden="true">
+							<circle cx="28" cy="28" r={RING_RADIUS} fill="none" stroke="var(--color-agri-border)" stroke-width="4.5" />
 							<circle
 								cx="28"
 								cy="28"
 								r={RING_RADIUS}
 								fill="none"
-								stroke="#8ee091"
+								stroke="var(--color-brand-green)"
 								stroke-width="4.5"
 								stroke-linecap="round"
+								transform="rotate(-90 28 28)"
 								stroke-dasharray={RING_CIRCUMFERENCE}
 								stroke-dashoffset={ringDashOffset(balances.annual.available, annualTotal)}
 							/>
+							<text
+								x="28"
+								y="32"
+								text-anchor="middle"
+								style="fill: var(--color-agri-ink); font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums;"
+							>{formatDays(balances.annual.available)}</text>
 						</svg>
-						<span class="absolute text-sm font-extrabold text-white tabular-nums">{formatDays(balances.annual.available)}</span>
 					</div>
 				</div>
 
-				<div class="rounded-xl bg-white/10 backdrop-blur-sm border border-white/15 px-4 py-3 flex items-center justify-between gap-3">
+				<div class="rounded-xl bg-agri-surface/95 border border-agri-border px-4 py-3 flex items-center justify-between gap-3 text-agri-ink shadow-xs">
 					<div class="min-w-0">
-						<span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-100/85 block">Remaining</span>
-						<p class="text-base font-bold text-white leading-tight mt-0.5">Sick Leave</p>
-						<p class="text-xs text-emerald-100/80 mt-1 tabular-nums">
+						<span class="text-[11px] font-semibold uppercase tracking-wider text-agri-muted block">Remaining</span>
+						<p class="text-base font-bold text-agri-ink leading-tight mt-0.5">Sick Leave</p>
+						<p class="text-xs text-agri-muted mt-1 tabular-nums">
 							{formatDays(balances.sick.used)} used of {formatDays(balances.sick.allocation)} days
 						</p>
 					</div>
 					<div class="relative w-14 h-14 shrink-0 flex items-center justify-center" role="img" aria-label="Sick leave remaining: {formatDays(balances.sick.available)} days">
-						<svg class="w-14 h-14 -rotate-90" viewBox="0 0 56 56" aria-hidden="true">
-							<circle cx="28" cy="28" r={RING_RADIUS} fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="4.5" />
+						<svg class="w-14 h-14" viewBox="0 0 56 56" aria-hidden="true">
+							<circle cx="28" cy="28" r={RING_RADIUS} fill="none" stroke="var(--color-agri-border)" stroke-width="4.5" />
 							<circle
 								cx="28"
 								cy="28"
 								r={RING_RADIUS}
 								fill="none"
-								stroke="#7dd3fc"
+								stroke="var(--color-brand-blue)"
 								stroke-width="4.5"
 								stroke-linecap="round"
+								transform="rotate(-90 28 28)"
 								stroke-dasharray={RING_CIRCUMFERENCE}
 								stroke-dashoffset={ringDashOffset(balances.sick.available, sickTotal)}
 							/>
+							<text
+								x="28"
+								y="32"
+								text-anchor="middle"
+								style="fill: var(--color-agri-ink); font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums;"
+							>{formatDays(balances.sick.available)}</text>
 						</svg>
-						<span class="absolute text-sm font-extrabold text-white tabular-nums">{formatDays(balances.sick.available)}</span>
 					</div>
 				</div>
 
-				<div class="rounded-xl bg-white/10 backdrop-blur-sm border border-white/15 px-4 py-3 flex items-center justify-between gap-3">
+				<div class="rounded-xl bg-agri-surface/95 border border-agri-border px-4 py-3 flex items-center justify-between gap-3 text-agri-ink shadow-xs">
 					<div class="min-w-0">
-						<span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-100/85 block">Carry-Over &amp; TOIL</span>
-						<p class="text-base font-bold text-white leading-tight mt-0.5">Extra Pool</p>
-						<p class="text-xs text-emerald-100/80 mt-1 tabular-nums">
+						<span class="text-[11px] font-semibold uppercase tracking-wider text-agri-muted block">Carry-Over &amp; TOIL</span>
+						<p class="text-base font-bold text-agri-ink leading-tight mt-0.5">Extra Pool</p>
+						<p class="text-xs text-agri-muted mt-1 tabular-nums">
 							BFW {formatDays(balances.broughtForward.available)}d{showCompensation ? ` • TOIL ${formatDays(balances.compensation.balance)}d` : ''}
 						</p>
 					</div>
 					<div class="relative w-14 h-14 shrink-0 flex items-center justify-center" role="img" aria-label="Carry-over and TOIL pool: {formatDays(extraAvailable)} days">
-						<svg class="w-14 h-14 -rotate-90" viewBox="0 0 56 56" aria-hidden="true">
-							<circle cx="28" cy="28" r={RING_RADIUS} fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="4.5" />
+						<svg class="w-14 h-14" viewBox="0 0 56 56" aria-hidden="true">
+							<circle cx="28" cy="28" r={RING_RADIUS} fill="none" stroke="var(--color-agri-border)" stroke-width="4.5" />
 							<circle
 								cx="28"
 								cy="28"
 								r={RING_RADIUS}
 								fill="none"
-								stroke="#fde68a"
+								stroke="var(--color-status-pending-text)"
 								stroke-width="4.5"
 								stroke-linecap="round"
+								transform="rotate(-90 28 28)"
 								stroke-dasharray={RING_CIRCUMFERENCE}
 								stroke-dashoffset={ringDashOffset(extraAvailable, extraTotal)}
 							/>
+							<text
+								x="28"
+								y="32"
+								text-anchor="middle"
+								style="fill: var(--color-agri-ink); font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums;"
+							>{formatDays(extraAvailable)}</text>
 						</svg>
-						<span class="absolute text-sm font-extrabold text-white tabular-nums">{formatDays(extraAvailable)}</span>
 					</div>
 				</div>
 			</div>
@@ -386,7 +404,7 @@
 			<button
 				type="button"
 				onclick={loadDashboard}
-				class="min-h-[44px] px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] cursor-pointer shrink-0 inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 focus-visible:ring-offset-2"
+				class="min-h-[44px] px-4 py-2 rounded-xl bg-status-rejected-text hover:opacity-90 text-white text-xs font-semibold transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] cursor-pointer shrink-0 inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 focus-visible:ring-offset-2"
 			>
 				<i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
 				<span>Retry</span>
@@ -465,7 +483,7 @@
 				<div>
 					<span class="text-xs font-semibold uppercase tracking-wider text-slate-600 block">Annual Leave</span>
 					<div class="mt-2.5 flex items-baseline gap-1.5">
-						<span class="text-2xl sm:text-3xl font-extrabold text-[#0b1f1c] tabular-nums tracking-tight">
+						<span class="text-2xl sm:text-3xl font-extrabold text-agri-ink tabular-nums tracking-tight">
 							{formatDays(balances.annual.available)}
 						</span>
 						<span class="text-xs font-medium text-slate-600">days</span>
@@ -481,7 +499,7 @@
 						aria-valuemax={100}
 					>
 						<div
-							class="w-full h-full rounded-full bg-[#2b6b2f] origin-left transition-transform duration-200 ease-[var(--ease-out-expo)]"
+							class="w-full h-full rounded-full bg-brand-green-dark origin-left transition-transform duration-200 ease-[var(--ease-out-expo)]"
 							style="transform: scaleX({Math.min(100, Math.max(0, annualUtilizationPct(balances))) / 100})"
 						></div>
 					</div>
@@ -499,7 +517,7 @@
 									reason: '',
 									leaveType: 'Annual Leave'
 								})}
-							class="min-h-[44px] px-2.5 -mx-2.5 inline-flex items-center gap-1 text-xs font-semibold text-[#2b6b2f] hover:text-[#215325] rounded-md transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f]"
+							class="min-h-[44px] px-2.5 -mx-2.5 inline-flex items-center gap-1 text-xs font-semibold text-brand-green-dark hover:text-status-approved-text rounded-md transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 						>
 							<span>Apply &rarr;</span>
 						</button>
@@ -512,7 +530,7 @@
 				<div>
 					<span class="text-xs font-semibold uppercase tracking-wider text-slate-600 block">Brought Forward</span>
 					<div class="mt-2.5 flex items-baseline gap-1.5">
-						<span class="text-2xl sm:text-3xl font-extrabold text-[#0b1f1c] tabular-nums tracking-tight">
+						<span class="text-2xl sm:text-3xl font-extrabold text-agri-ink tabular-nums tracking-tight">
 							{formatDays(balances.broughtForward.available)}
 						</span>
 						<span class="text-xs font-medium text-slate-600">days</span>
@@ -535,7 +553,7 @@
 					<div>
 						<span class="text-xs font-semibold uppercase tracking-wider text-slate-600 block">Compensation (TOIL)</span>
 						<div class="mt-2.5 flex items-baseline gap-1.5">
-							<span class="text-2xl sm:text-3xl font-extrabold text-[#0b1f1c] tabular-nums tracking-tight">
+							<span class="text-2xl sm:text-3xl font-extrabold text-agri-ink tabular-nums tracking-tight">
 								{formatDays(balances.compensation.balance)}
 							</span>
 							<span class="text-xs font-medium text-slate-600">days</span>
@@ -556,7 +574,7 @@
 											reason: '',
 											leaveType: 'Compensation Leave'
 										})}
-									class="min-h-[44px] px-2.5 -mx-2.5 inline-flex items-center gap-1 text-xs font-semibold text-[#1073af] hover:text-[#0d5f92] rounded-md transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1073af]"
+									class="min-h-[44px] px-2.5 -mx-2.5 inline-flex items-center gap-1 text-xs font-semibold text-brand-blue hover:text-brand-blue-dark rounded-md transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 								>
 									<span>Use TOIL &rarr;</span>
 								</button>
@@ -571,7 +589,7 @@
 				<div>
 					<span class="text-xs font-semibold uppercase tracking-wider text-slate-600 block">Sick Leave</span>
 					<div class="mt-2.5 flex items-baseline gap-1.5">
-						<span class="text-2xl sm:text-3xl font-extrabold text-[#0b1f1c] tabular-nums tracking-tight">
+						<span class="text-2xl sm:text-3xl font-extrabold text-agri-ink tabular-nums tracking-tight">
 							{formatDays(balances.sick.available)}
 						</span>
 						<span class="text-xs font-medium text-slate-600">left</span>
@@ -616,7 +634,7 @@
 			<article
 				class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between card-lift stagger-5 {showCompensation ? 'col-span-2 lg:col-span-1' : ''} {balances.annual.deficit > 0
 					? 'bg-rose-50/65 border-rose-200/80'
-					: 'bg-[#f1f9f1]/65 border-[#b9e5bc]/80'}"
+					: 'bg-brand-green-soft/65 border-brand-green/25/80'}"
 			>
 				<div>
 					<span
@@ -656,7 +674,7 @@
 				<button
 					type="button"
 					onclick={() => setActiveView('my-applications')}
-					class="min-h-[44px] px-3 py-2 -mr-2 rounded-xl text-xs font-semibold text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50/60 transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] inline-flex items-center gap-1.5 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-1"
+					class="min-h-[44px] px-3 py-2 -mr-2 rounded-xl text-xs font-semibold text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50/60 transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] inline-flex items-center gap-1.5 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-1"
 				>
 					<span>View All</span>
 					<i class="fa-solid fa-arrow-right text-[11px]" aria-hidden="true"></i>
@@ -694,11 +712,11 @@
 						<button
 							type="button"
 							onclick={() => navigateToApplication(app.id)}
-							class="group w-full text-left px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 hover:bg-slate-50/75 active:bg-slate-100/70 transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2b6b2f]"
+							class="group w-full text-left px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 hover:bg-slate-50/75 active:bg-slate-100/70 transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-blue"
 						>
 							<div class="min-w-0">
 								<div class="flex flex-wrap items-center gap-2">
-									<span class="font-semibold text-sm text-slate-900 group-hover:text-[#2b6b2f] transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)]">{app.leaveType}</span>
+									<span class="font-semibold text-sm text-slate-900 group-hover:text-brand-green-dark transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)]">{app.leaveType}</span>
 									<span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200/70">
 										{app.leaveMode}
 									</span>
@@ -714,14 +732,14 @@
 							<div class="w-full sm:w-auto flex items-center justify-between sm:justify-end gap-2.5 shrink-0">
 								<span
 									class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border shrink-0 {statusLabel === 'Pending HR'
-										? 'bg-sky-50 text-[#1073af] border-sky-200/80'
+										? 'bg-sky-50 text-brand-blue border-sky-200/80'
 										: statusBadgeClass(app.status)}"
 								>
 									<i class="fa-solid {statusIconClass(statusLabel)} text-[10px]" aria-hidden="true"></i>
 									<span>{statusLabel}</span>
 								</span>
 								<i
-									class="fa-solid fa-chevron-right text-[11px] text-slate-400 group-hover:text-[#2b6b2f] group-hover:translate-x-0.5 transition-[color,transform] duration-150 shrink-0"
+									class="fa-solid fa-chevron-right text-[11px] text-slate-400 group-hover:text-brand-green-dark group-hover:translate-x-0.5 transition-[color,transform] duration-150 shrink-0"
 									aria-hidden="true"
 								></i>
 							</div>
@@ -735,7 +753,7 @@
 			<section aria-labelledby="absence-digest-heading" class="glass-panel rounded-2xl overflow-hidden flex flex-col">
 				<header class="px-4 sm:px-6 py-4 bg-white/60 border-b border-slate-200/70 flex items-center justify-between gap-3">
 					<div class="flex items-center gap-2.5 min-w-0">
-						<span class="text-[#1073af] bg-transparent shrink-0" aria-hidden="true">
+						<span class="text-brand-blue bg-transparent shrink-0" aria-hidden="true">
 							<i class="fa-solid fa-users-slash text-sm"></i>
 						</span>
 						<h2 id="absence-digest-heading" class="text-sm font-bold text-slate-900 truncate">
@@ -760,7 +778,7 @@
 										{away.name}
 										<span class="text-xs font-medium text-slate-600">({away.department})</span>
 									</p>
-									<span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-sky-50 text-[#1073af] border border-sky-200/80 shrink-0">
+									<span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-sky-50 text-brand-blue border border-sky-200/80 shrink-0">
 										{away.leaveType}
 									</span>
 								</div>
@@ -786,11 +804,11 @@
 	>
 		<header class="px-4 sm:px-6 py-4 bg-white/60 border-b border-slate-200/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
 			<div class="flex items-start gap-3">
-				<span class="mt-0.5 text-[#4ca850] bg-transparent shrink-0" aria-hidden="true">
+				<span class="mt-0.5 text-brand-green bg-transparent shrink-0" aria-hidden="true">
 					<i class="fa-solid fa-calendar-week text-base"></i>
 				</span>
 				<div>
-					<h2 id="long-weekend-planner-heading" class="text-sm font-bold text-[#0b1f1c] text-balance">
+					<h2 id="long-weekend-planner-heading" class="text-sm font-bold text-agri-ink text-balance">
 						Upcoming Public Holidays &amp; Long Weekend Planner
 					</h2>
 					<p class="text-xs text-slate-600 text-pretty mt-0.5">
@@ -804,7 +822,7 @@
 					<button
 						type="button"
 						onclick={() => (showAllHolidays = !showAllHolidays)}
-						class="min-h-[44px] px-3.5 py-2 rounded-xl bg-white/80 hover:bg-white text-[#1073af] border border-[#1073af]/25 text-xs font-semibold transition-ui pressable inline-flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1073af]"
+						class="min-h-[44px] px-3.5 py-2 rounded-xl bg-white/80 hover:bg-white text-brand-blue border border-brand-blue/25 text-xs font-semibold transition-ui pressable inline-flex items-center justify-center gap-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 					>
 						<span>{showAllHolidays ? 'Show Top 5' : `Show All (${futureHolidays.length})`}</span>
 					</button>
@@ -813,7 +831,7 @@
 					<button
 						type="button"
 						onclick={() => setActiveView('admin')}
-						class="min-h-[44px] px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/80 text-xs font-semibold transition-ui pressable inline-flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f]"
+						class="min-h-[44px] px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/80 text-xs font-semibold transition-ui pressable inline-flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 					>
 						Manage Holidays
 					</button>
@@ -821,7 +839,7 @@
 				<button
 					type="button"
 					onclick={() => navigateToApplyLeave(null)}
-					class="min-h-[44px] px-4 py-2 rounded-xl bg-[#2b6b2f] hover:bg-[#215325] active:scale-[0.98] text-white text-xs font-semibold shadow-xs transition-[background-color,transform] duration-150 ease-out inline-flex items-center justify-center gap-2 shrink-0 w-fit cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f]"
+					class="min-h-[44px] px-4 py-2 rounded-xl bg-brand-green-dark hover:bg-brand-green active:scale-[0.98] text-white text-xs font-semibold shadow-xs transition-[background-color,transform] duration-150 ease-out inline-flex items-center justify-center gap-2 shrink-0 w-fit cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 				>
 					<i class="fa-solid fa-calendar-plus" aria-hidden="true"></i>
 					<span>Plan Leave Ahead</span>
@@ -839,13 +857,13 @@
 					{#each plannedHolidays as h, idx (h.id)}
 						<article
 							class="min-w-[240px] sm:min-w-0 snap-start glass-card rounded-xl p-3 flex flex-col gap-2 card-lift stagger-{Math.min(5, idx + 1)} border {h.bridgeKind !== 'standard'
-								? 'border-[#1073af]/25'
+								? 'border-brand-blue/25'
 								: 'border-slate-200/80'}"
 						>
 							<div class="flex items-center justify-between gap-1.5">
 								<span
 									class="px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums {h.daysAway <= 14
-										? 'bg-emerald-100 text-[#215325] border border-emerald-200/80'
+										? 'bg-emerald-100 text-status-approved-text border border-emerald-200/80'
 										: 'bg-slate-100 text-slate-700 border border-slate-200/80'}"
 								>
 									{h.countdown}
@@ -855,14 +873,14 @@
 								</span>
 							</div>
 
-							<h3 class="text-xs font-bold text-[#0b1f1c] leading-snug line-clamp-2" title={h.name}>
+							<h3 class="text-xs font-bold text-agri-ink leading-snug line-clamp-2" title={h.name}>
 								{h.name}
 							</h3>
 
 							<div class="space-y-1.5 pt-1.5 border-t border-slate-200/60">
 								{#if h.bridgeTip}
-									<p class="text-[11px] font-medium text-[#1073af] py-0.5 flex items-start gap-1.5">
-										<i class="fa-solid fa-calendar-check text-[#1073af] text-[10px] shrink-0 mt-0.5" aria-hidden="true"></i>
+									<p class="text-[11px] font-medium text-brand-blue py-0.5 flex items-start gap-1.5">
+										<i class="fa-solid fa-calendar-check text-brand-blue text-[10px] shrink-0 mt-0.5" aria-hidden="true"></i>
 										<span class="line-clamp-2">{h.bridgeTip}</span>
 									</p>
 									{#if h.bridgeDate && h.bridgeLabel}
@@ -875,14 +893,14 @@
 													reason: `Long weekend bridge day for ${h.name}`,
 													leaveType: 'Annual Leave'
 												})}
-											class="w-full min-h-[44px] px-2.5 py-1.5 rounded-lg bg-[#1073af] hover:bg-[#0d5f92] active:scale-[0.98] text-white text-[11px] font-semibold transition-[background-color,transform] duration-150 ease-out cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1073af]"
+											class="w-full min-h-[44px] px-2.5 py-1.5 rounded-lg bg-brand-blue hover:bg-brand-blue-dark active:scale-[0.98] text-white text-[11px] font-semibold transition-[background-color,transform] duration-150 ease-out cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 										>
 											{h.bridgeLabel}
 										</button>
 									{/if}
 								{:else}
-									<p class="text-[11px] text-[#215325] flex items-center gap-1.5 font-medium py-0.5">
-										<i class="fa-solid fa-circle-check text-[#4ca850] text-[10px]" aria-hidden="true"></i>
+									<p class="text-[11px] text-status-approved-text flex items-center gap-1.5 font-medium py-0.5">
+										<i class="fa-solid fa-circle-check text-brand-green text-[10px]" aria-hidden="true"></i>
 										<span>Standard Holiday</span>
 									</p>
 								{/if}

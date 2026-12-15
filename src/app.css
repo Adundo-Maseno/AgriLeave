@@ -6,98 +6,121 @@
 	--font-display: "Manrope", system-ui, -apple-system, sans-serif;
 	--font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-	/* Agri Experience Limited Exact Pixel-Extracted Corporate Palette */
-	--color-brand-green-50: #f1f9f1;
-	--color-brand-green-100: #dcf2dd;
-	--color-brand-green-200: #b9e5bc;
-	--color-brand-green-300: #89d18e;
-	--color-brand-green-400: #5fc064;
-	--color-brand-green-500: #4ca850;
-	--color-brand-green-600: #37853b;
-	--color-brand-green-700: #2b6b2f;
-	--color-brand-green-800: #215325;
-	--color-brand-green-900: #133116;
-	--color-brand-green-950: #0a1f0c;
+	/* Core Corporate Brand Colors (Agri Experience Logo) */
+	--color-brand-green: #4b9b3e;
+	--color-brand-green-dark: #3e8632; /* WCAG 2.2 AA accessible fill for white text */
+	--color-brand-green-soft: #e8f3e6;
 
-	--color-brand-blue-50: #eef7fc;
-	--color-brand-blue-100: #d8ecf8;
-	--color-brand-blue-200: #b2d8f0;
-	--color-brand-blue-300: #7bbce4;
-	--color-brand-blue-400: #3d9cd6;
-	--color-brand-blue-500: #1073af;
-	--color-brand-blue-600: #0d5f92;
-	--color-brand-blue-700: #0a4c75;
-	--color-brand-blue-800: #083b5c;
-	--color-brand-blue-900: #072840;
-	--color-brand-blue-950: #041827;
+	--color-brand-blue: #0969a2;
+	--color-brand-blue-dark: #074e78;
+	--color-brand-blue-soft: #ebf3f8;
 
-	--color-brand-ink: #0b1f1c;
-	--color-brand-canvas: #f3f7f6;
+	/* 60% Dominant Workspace & Surfaces */
+	--color-agri-bg: #f6f8f7; /* Cool sage-tinted off-white canvas */
+	--color-agri-surface: #ffffff; /* Solid cards, tables, ConfirmDialog */
+	--color-agri-border: #dce4df; /* Crisp 1px dividers & input outlines */
+	--color-agri-ink: #14261c; /* Primary high-contrast body text */
+	--color-agri-muted: #52665b; /* Secondary labels & captions */
+
+	/* Leave, Handover & TOIL Status Tokens */
+	--color-status-approved-bg: #e6f4ea;
+	--color-status-approved-text: #1e6b34;
+	--color-status-pending-bg: #fef3c7;
+	--color-status-pending-text: #92400e;
+	--color-status-rejected-bg: #fee2e2;
+	--color-status-rejected-text: #991b1b;
+
+	/* Extended Corporate Ramp Aliases (synchronized to the unified palette) */
+	--color-brand-green-50: #e8f3e6;
+	--color-brand-green-100: #d5ebd1;
+	--color-brand-green-200: #b2dbb0;
+	--color-brand-green-300: #85c47d;
+	--color-brand-green-400: #5faf54;
+	--color-brand-green-500: #4b9b3e;
+	--color-brand-green-600: #3e8632;
+	--color-brand-green-700: #2f6c25;
+	--color-brand-green-800: #1e6b34;
+	--color-brand-green-900: #16401a;
+	--color-brand-green-950: #14261c;
+
+	--color-brand-blue-50: #ebf3f8;
+	--color-brand-blue-100: #d4e7f4;
+	--color-brand-blue-200: #a9cfe9;
+	--color-brand-blue-300: #72b0db;
+	--color-brand-blue-400: #358cc4;
+	--color-brand-blue-500: #0969a2;
+	--color-brand-blue-600: #074e78;
+	--color-brand-blue-700: #074e78;
+	--color-brand-blue-800: #063d5e;
+	--color-brand-blue-900: #052e47;
+	--color-brand-blue-950: #031c2c;
+
+	--color-brand-ink: #14261c;
+	--color-brand-canvas: #f6f8f7;
 
 	/* Remap Tailwind emerald & sky utilities to exact corporate ramps (zero generic teal/cyan leakage) */
-	--color-emerald-50: #f1f9f1;
-	--color-emerald-100: #dcf2dd;
-	--color-emerald-200: #b9e5bc;
-	--color-emerald-300: #89d18e;
-	--color-emerald-400: #5fc064;
-	--color-emerald-500: #4ca850;
-	--color-emerald-600: #37853b;
-	--color-emerald-700: #2b6b2f;
-	--color-emerald-800: #215325;
-	--color-emerald-900: #133116;
-	--color-emerald-950: #0a1f0c;
+	--color-emerald-50: #e8f3e6;
+	--color-emerald-100: #d5ebd1;
+	--color-emerald-200: #b2dbb0;
+	--color-emerald-300: #85c47d;
+	--color-emerald-400: #5faf54;
+	--color-emerald-500: #4b9b3e;
+	--color-emerald-600: #3e8632;
+	--color-emerald-700: #3e8632;
+	--color-emerald-800: #1e6b34;
+	--color-emerald-900: #16401a;
+	--color-emerald-950: #14261c;
 
-	--color-sky-50: #eef7fc;
-	--color-sky-100: #d8ecf8;
-	--color-sky-200: #b2d8f0;
-	--color-sky-300: #7bbce4;
-	--color-sky-400: #3d9cd6;
-	--color-sky-500: #1073af;
-	--color-sky-600: #0d5f92;
-	--color-sky-700: #0a4c75;
-	--color-sky-800: #083b5c;
-	--color-sky-900: #072840;
-	--color-sky-950: #041827;
+	--color-sky-50: #ebf3f8;
+	--color-sky-100: #d4e7f4;
+	--color-sky-200: #a9cfe9;
+	--color-sky-300: #72b0db;
+	--color-sky-400: #358cc4;
+	--color-sky-500: #0969a2;
+	--color-sky-600: #074e78;
+	--color-sky-700: #074e78;
+	--color-sky-800: #063d5e;
+	--color-sky-900: #052e47;
+	--color-sky-950: #031c2c;
 
-	/* Legacy Brand Token Aliases (harmonized to extracted palette) */
-	--color-leaf-500: #4ca850;
-	--color-leaf-600: #37853b;
-	--color-leaf-700: #2b6b2f;
-	--color-brand-blue: #1073af;
-	--color-warm-stone: #f3f7f6;
-	--color-botanical-slate: #0b1f1c;
+	/* Legacy Brand Token Aliases */
+	--color-leaf-500: #4b9b3e;
+	--color-leaf-600: #3e8632;
+	--color-leaf-700: #1e6b34;
+	--color-warm-stone: #f6f8f7;
+	--color-botanical-slate: #14261c;
 
-	--color-primary-50: #f1f9f1;
-	--color-primary-100: #dcf2dd;
-	--color-primary-200: #b9e5bc;
-	--color-primary-300: #89d18e;
-	--color-primary-400: #5fc064;
-	--color-primary-500: #4ca850;
-	--color-primary-600: #37853b;
-	--color-primary-700: #2b6b2f;
-	--color-primary-800: #215325;
-	--color-primary-900: #133116;
-	--color-primary-950: #0a1f0c;
+	--color-primary-50: #e8f3e6;
+	--color-primary-100: #d5ebd1;
+	--color-primary-200: #b2dbb0;
+	--color-primary-300: #85c47d;
+	--color-primary-400: #5faf54;
+	--color-primary-500: #4b9b3e;
+	--color-primary-600: #3e8632;
+	--color-primary-700: #3e8632;
+	--color-primary-800: #1e6b34;
+	--color-primary-900: #16401a;
+	--color-primary-950: #14261c;
 }
 
 :root {
-	--border-hairline: rgba(11, 31, 28, 0.08);
-	--border-hairline-strong: rgba(11, 31, 28, 0.14);
+	--border-hairline: var(--color-agri-border);
+	--border-hairline-strong: #c6d3cb;
 	--radius-card: 1rem;
 	--radius-inner: 0.75rem;
 
 	/* Glassmorphism Design Tokens (Agri Experience Palette, WCAG 2.2 AA Safe) */
-	--glass-bg: rgba(255, 255, 255, 0.72);
-	--glass-bg-panel: rgba(255, 255, 255, 0.76);
-	--glass-bg-strong: rgba(255, 255, 255, 0.86);
-	--glass-bg-subtle: rgba(255, 255, 255, 0.56);
-	--glass-border-light: rgba(255, 255, 255, 0.78);
-	--glass-border-outer: rgba(11, 31, 28, 0.08);
-	--glass-shadow: 0 10px 30px -14px rgba(11, 31, 28, 0.11), 0 2px 8px -2px rgba(11, 31, 28, 0.04);
-	--glass-shadow-hover: 0 16px 36px -12px rgba(11, 31, 28, 0.15), 0 4px 12px -4px rgba(76, 168, 80, 0.12);
-	--glass-shadow-elevated: 0 24px 56px -14px rgba(11, 31, 28, 0.22), 0 6px 18px -4px rgba(11, 31, 28, 0.08);
-	--glass-blur: 16px;
-	--glass-blur-strong: 22px;
+	--glass-bg: rgba(255, 255, 255, 0.82);
+	--glass-bg-panel: rgba(255, 255, 255, 0.82);
+	--glass-bg-strong: rgba(255, 255, 255, 0.92);
+	--glass-bg-subtle: rgba(255, 255, 255, 0.76);
+	--glass-border-light: rgba(255, 255, 255, 0.88);
+	--glass-border-outer: var(--color-agri-border);
+	--glass-shadow: 0 10px 28px -14px rgba(20, 38, 28, 0.1), 0 2px 6px -2px rgba(20, 38, 28, 0.04);
+	--glass-shadow-hover: 0 16px 34px -12px rgba(20, 38, 28, 0.14), 0 4px 12px -4px rgba(75, 155, 62, 0.12);
+	--glass-shadow-elevated: 0 24px 56px -14px rgba(20, 38, 28, 0.2), 0 6px 18px -4px rgba(20, 38, 28, 0.08);
+	--glass-blur: 12px;
+	--glass-blur-strong: 16px;
 
 	/* TWK Fluid Type Scale */
 	--step--1: clamp(0.8333rem, 0.8037rem + 0.1481vw, 0.96rem);
@@ -123,14 +146,14 @@
 	}
 
 	::selection {
-		background-color: rgba(76, 168, 80, 0.22);
-		color: #0b1f1c;
+		background-color: var(--color-brand-green-soft);
+		color: var(--color-agri-ink);
 	}
 
 	input,
 	textarea,
 	select {
-		caret-color: #2b6b2f;
+		caret-color: var(--color-brand-green-dark);
 	}
 
 	a {
@@ -138,8 +161,8 @@
 	}
 
 	body {
-		background-color: #f3f7f6;
-		color: #0b1f1c;
+		background-color: var(--color-agri-bg);
+		color: var(--color-agri-ink);
 		overflow-x: clip;
 	}
 
@@ -168,7 +191,7 @@
 	}
 
 	:focus-visible {
-		outline: 2px solid #2b6b2f;
+		outline: 2px solid var(--color-brand-blue);
 		outline-offset: 2px;
 	}
 }
@@ -280,23 +303,23 @@
    ========================================================================== */
 
 .brand-accent-bar {
-	background: linear-gradient(90deg, #4ca850 0%, #1073af 100%);
+	background: linear-gradient(90deg, var(--color-brand-green) 0%, var(--color-brand-blue) 100%);
 }
 
 .brand-header-dark {
-	background: linear-gradient(135deg, #0b1f1c 0%, #092638 100%);
+	background: linear-gradient(135deg, var(--color-agri-ink) 0%, var(--color-brand-blue-dark) 100%);
 }
 
 /* ==========================================================================
-   Glassmorphism Surface System (Frosted Layers, Luminous Borders, AA Contrast)
+   Glassmorphism Surface System (Frosted Layers, Crisp Borders, AA Contrast)
    ========================================================================== */
 
 .glass-canvas {
-	background-color: #f3f7f6;
+	background-color: var(--color-agri-bg);
 	background-image:
-		radial-gradient(62% 52% at 6% 4%, rgba(76, 168, 80, 0.11) 0%, rgba(76, 168, 80, 0) 68%),
-		radial-gradient(56% 48% at 94% 12%, rgba(16, 115, 175, 0.1) 0%, rgba(16, 115, 175, 0) 66%),
-		radial-gradient(50% 46% at 52% 96%, rgba(76, 168, 80, 0.075) 0%, rgba(76, 168, 80, 0) 70%);
+		radial-gradient(62% 52% at 6% 4%, rgba(75, 155, 62, 0.08) 0%, rgba(75, 155, 62, 0) 68%),
+		radial-gradient(56% 48% at 94% 12%, rgba(9, 105, 162, 0.08) 0%, rgba(9, 105, 162, 0) 66%),
+		radial-gradient(50% 46% at 52% 96%, rgba(75, 155, 62, 0.06) 0%, rgba(75, 155, 62, 0) 70%);
 	background-attachment: scroll;
 }
 
@@ -331,89 +354,84 @@
 }
 
 .glass-sidebar {
-	background-color: rgba(243, 247, 246, 0.95);
-	border-right: 1px solid var(--glass-border-outer);
-	box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.65);
+	background-color: var(--color-agri-surface);
+	border-right: 1px solid var(--color-agri-border);
+	box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.72);
 }
 
 .glass-topbar {
-	background-color: rgba(255, 255, 255, 0.92);
-	border-bottom: 1px solid var(--glass-border-outer);
+	background-color: rgba(255, 255, 255, 0.88);
+	border-bottom: 1px solid var(--color-agri-border);
 	box-shadow:
 		inset 0 -1px 0 rgba(255, 255, 255, 0.65),
-		0 4px 18px -10px rgba(11, 31, 28, 0.08);
+		0 4px 18px -10px rgba(20, 38, 28, 0.08);
 }
 
 .glass-modal {
-	background-color: rgba(255, 255, 255, 0.97);
-	border: 1px solid rgba(255, 255, 255, 0.72);
-	box-shadow:
-		inset 0 1px 0 rgba(255, 255, 255, 0.95),
-		0 0 0 1px rgba(11, 31, 28, 0.08),
-		var(--glass-shadow-elevated);
+	background-color: var(--color-agri-surface);
+	border: 1px solid var(--color-agri-border);
+	box-shadow: var(--glass-shadow-elevated);
 }
 
 .glass-dock {
 	background-color: rgba(255, 255, 255, 0.94);
-	border-top: 1px solid var(--glass-border-outer);
+	border-top: 1px solid var(--color-agri-border);
 	box-shadow:
 		inset 0 1px 0 rgba(255, 255, 255, 0.85),
-		0 -6px 24px -8px rgba(11, 31, 28, 0.1);
+		0 -6px 24px -8px rgba(20, 38, 28, 0.1);
 }
 
 .glass-pill {
-	background-color: rgba(255, 255, 255, 0.72);
-	border: 1px solid rgba(11, 31, 28, 0.09);
+	background-color: rgba(255, 255, 255, 0.82);
+	border: 1px solid var(--color-agri-border);
 	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
 	.glass-card {
-		background-color: var(--glass-bg);
-		backdrop-filter: blur(var(--glass-blur)) saturate(145%);
-		-webkit-backdrop-filter: blur(var(--glass-blur)) saturate(145%);
+		background-color: rgba(255, 255, 255, 0.82);
+		backdrop-filter: blur(12px) saturate(140%);
+		-webkit-backdrop-filter: blur(12px) saturate(140%);
 	}
 
 	.glass-panel {
-		background-color: var(--glass-bg-panel);
-		backdrop-filter: blur(var(--glass-blur)) saturate(145%);
-		-webkit-backdrop-filter: blur(var(--glass-blur)) saturate(145%);
+		background-color: rgba(255, 255, 255, 0.82);
+		backdrop-filter: blur(12px) saturate(140%);
+		-webkit-backdrop-filter: blur(12px) saturate(140%);
 	}
 
 	.glass-card-strong {
-		background-color: var(--glass-bg-strong);
-		backdrop-filter: blur(var(--glass-blur-strong)) saturate(160%);
-		-webkit-backdrop-filter: blur(var(--glass-blur-strong)) saturate(160%);
+		background-color: rgba(255, 255, 255, 0.92);
+		backdrop-filter: blur(16px) saturate(150%);
+		-webkit-backdrop-filter: blur(16px) saturate(150%);
 	}
 
 	.glass-sidebar {
-		background-color: rgba(243, 247, 246, 0.76);
-		backdrop-filter: blur(20px) saturate(150%);
-		-webkit-backdrop-filter: blur(20px) saturate(150%);
+		background-color: rgba(255, 255, 255, 0.86);
+		backdrop-filter: blur(12px) saturate(145%);
+		-webkit-backdrop-filter: blur(12px) saturate(145%);
 	}
 
 	.glass-topbar {
-		background-color: rgba(255, 255, 255, 0.74);
-		backdrop-filter: blur(18px) saturate(155%);
-		-webkit-backdrop-filter: blur(18px) saturate(155%);
+		background-color: rgba(255, 255, 255, 0.82);
+		backdrop-filter: blur(12px) saturate(145%);
+		-webkit-backdrop-filter: blur(12px) saturate(145%);
 	}
 
 	.glass-modal {
-		background-color: rgba(255, 255, 255, 0.88);
-		backdrop-filter: blur(24px) saturate(165%);
-		-webkit-backdrop-filter: blur(24px) saturate(165%);
+		background-color: var(--color-agri-surface);
 	}
 
 	.glass-dock {
-		background-color: rgba(255, 255, 255, 0.8);
-		backdrop-filter: blur(20px) saturate(160%);
-		-webkit-backdrop-filter: blur(20px) saturate(160%);
+		background-color: rgba(255, 255, 255, 0.86);
+		backdrop-filter: blur(12px) saturate(145%);
+		-webkit-backdrop-filter: blur(12px) saturate(145%);
 	}
 
 	.glass-pill {
-		background-color: var(--glass-bg-subtle);
-		backdrop-filter: blur(10px) saturate(140%);
-		-webkit-backdrop-filter: blur(10px) saturate(140%);
+		background-color: rgba(255, 255, 255, 0.82);
+		backdrop-filter: blur(12px) saturate(140%);
+		-webkit-backdrop-filter: blur(12px) saturate(140%);
 	}
 }
 
