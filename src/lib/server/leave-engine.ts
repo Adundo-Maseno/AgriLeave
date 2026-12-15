@@ -74,6 +74,15 @@ export const LEAVE_POLICY = {
 	MAX_LEAVE_HOURS: 8
 } as const;
 
+export function usesCalendarDays(leaveType: string): boolean {
+	return leaveType === LEAVE_TYPES.MATERNITY || leaveType === LEAVE_TYPES.PATERNITY;
+}
+
+export function allowsBackdating(leaveType: string, user?: SessionUser | null): boolean {
+	if (leaveType === LEAVE_TYPES.SICK || leaveType === LEAVE_TYPES.COMPASSIONATE) return true;
+	return Boolean(user && isAdminOrHR(user));
+}
+
 export interface EngineResult<T = unknown> {
 	success: boolean;
 	data?: T;
@@ -747,11 +756,11 @@ export async function checkLeaveBalance(
 		deductions.compensation = effectiveDays;
 	} else if (leaveType === LEAVE_TYPES.MATERNITY) {
 		if (effectiveDays > 90) {
-			return { success: false, error: 'Maternity leave cannot exceed 90 days per occurrence' };
+			return { success: false, error: 'Maternity leave cannot exceed 90 calendar days per occurrence' };
 		}
 	} else if (leaveType === LEAVE_TYPES.PATERNITY) {
 		if (effectiveDays > 14) {
-			return { success: false, error: 'Paternity leave cannot exceed 14 days per occurrence' };
+			return { success: false, error: 'Paternity leave cannot exceed 14 calendar days per occurrence' };
 		}
 	} else if (leaveType === LEAVE_TYPES.COMPASSIONATE) {
 		if (effectiveDays > 5) {
@@ -760,19 +769,19 @@ export async function checkLeaveBalance(
 	} else if (leaveType === LEAVE_TYPES.STUDY || leaveType === LEAVE_TYPES.UNPAID) {
 		// Study leave and Unpaid leave do not deduct from paid leave pools
 	} else {
-		// 4-tier waterfall: Compensation -> Brought Forward -> Annual -> Deficit (up to 6-month cap)
+		// 4-tier waterfall: Brought Forward (expiring at Easter) -> Compensation (TOIL) -> Annual -> Deficit (up to 6-month cap)
 		let remaining = effectiveDays;
 
-		if (availableCompensation > 0) {
-			const useComp = round3(Math.min(availableCompensation, remaining));
-			deductions.compensation = useComp;
-			remaining = round3(remaining - useComp);
-		}
-
-		if (remaining > 0 && bfw.available > 0) {
+		if (bfw.available > 0) {
 			const useBfw = round3(Math.min(bfw.available, remaining));
 			deductions.broughtForward = useBfw;
 			remaining = round3(remaining - useBfw);
+		}
+
+		if (remaining > 0 && availableCompensation > 0) {
+			const useComp = round3(Math.min(availableCompensation, remaining));
+			deductions.compensation = useComp;
+			remaining = round3(remaining - useComp);
 		}
 
 		if (remaining > 0 && availableAnnual > 0) {
@@ -857,8 +866,7 @@ export async function submitLeaveApplication(
 	}
 
 	const today = parseLocalDate(new Date())!;
-	const isSick = payload.leaveType === LEAVE_TYPES.SICK;
-	if (!isSick && start < today) {
+	if (!allowsBackdating(payload.leaveType, user) && start < today) {
 		return { success: false, error: 'Start date cannot be in the past' };
 	}
 	if (end < start) {
@@ -931,9 +939,10 @@ export async function submitLeaveApplication(
 			duration = round3(hrs / whpd);
 		} else {
 			const calc = computeBusinessDays(start, end, customHolidays);
-			duration = calc.businessDays;
+			const isCalendarLeave = usesCalendarDays(payload.leaveType);
+			duration = isCalendarLeave ? calc.calendarDays : calc.businessDays;
 			calendarDays = calc.calendarDays;
-			holidaysExcluded = calc.holidaysExcluded;
+			holidaysExcluded = isCalendarLeave ? [] : calc.holidaysExcluded;
 			if (duration < LEAVE_POLICY.MIN_LEAVE_DURATION) {
 				return {
 					success: false,
@@ -1859,7 +1868,7 @@ export async function amendLeaveDates(
 
 		const cfg = await getConfigMap(tx);
 		const today = parseLocalDate(new Date())!;
-		if (app.leaveType !== LEAVE_TYPES.SICK && start < today && !isAdminOrHR(user)) {
+		if (!allowsBackdating(app.leaveType, user) && start < today) {
 			return { success: false, error: 'Amended start date cannot be in the past' };
 		}
 
@@ -1927,7 +1936,8 @@ export async function amendLeaveDates(
 				return { success: false, error: 'Hourly leave cannot be amended onto weekends or public holidays' };
 			}
 		} else {
-			newDuration = calc.businessDays;
+			const isCalendarLeave = usesCalendarDays(app.leaveType);
+			newDuration = isCalendarLeave ? calc.calendarDays : calc.businessDays;
 			newCalendarDays = calc.calendarDays;
 			if (newDuration < LEAVE_POLICY.MIN_LEAVE_DURATION) {
 				return { success: false, error: 'Amended date range has no working business days' };
@@ -1935,10 +1945,10 @@ export async function amendLeaveDates(
 		}
 
 		if (app.leaveType === LEAVE_TYPES.MATERNITY && newDuration > 90) {
-			return { success: false, error: 'Maternity leave cannot exceed 90 days per occurrence' };
+			return { success: false, error: 'Maternity leave cannot exceed 90 calendar days per occurrence' };
 		}
 		if (app.leaveType === LEAVE_TYPES.PATERNITY && newDuration > 14) {
-			return { success: false, error: 'Paternity leave cannot exceed 14 days per occurrence' };
+			return { success: false, error: 'Paternity leave cannot exceed 14 calendar days per occurrence' };
 		}
 		if (app.leaveType === LEAVE_TYPES.COMPASSIONATE && newDuration > 5) {
 			return { success: false, error: 'Compassionate leave cannot exceed 5 working days per occurrence' };

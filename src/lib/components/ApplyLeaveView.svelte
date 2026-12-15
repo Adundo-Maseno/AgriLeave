@@ -63,6 +63,9 @@
 
 	const config = $derived(appState.bootstrap?.dashboard?.config ?? {});
 	const allowHourlyLeave = $derived(config.feature_hourly_leave !== 'false');
+	const allowBackdate = $derived(
+		leaveType === 'Sick Leave' || leaveType === 'Compassionate Leave' || isAdminOrHR
+	);
 	const allowCompensationLeave = $derived(config.feature_compensation_leave !== 'false');
 	const allowHandoverTasks = $derived(config.feature_handover_tasks !== 'false');
 	const availableLeaveTypes = $derived(
@@ -429,7 +432,7 @@
 								id="start-date"
 								type="date"
 								bind:value={startDate}
-								min={leaveType !== 'Sick Leave' ? todayIso : undefined}
+								min={!allowBackdate ? todayIso : undefined}
 								required
 								class="min-h-[44px] w-full min-w-0 max-w-full px-3.5 py-2.5 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink bg-white caret-brand-green-dark tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
 							/>
@@ -442,7 +445,7 @@
 								id="end-date"
 								type="date"
 								bind:value={endDate}
-								min={startDate || (leaveType !== 'Sick Leave' ? todayIso : undefined)}
+								min={startDate || (!allowBackdate ? todayIso : undefined)}
 								required
 								class="min-h-[44px] w-full min-w-0 max-w-full px-3.5 py-2.5 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink bg-white caret-brand-green-dark tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
 							/>
@@ -458,7 +461,7 @@
 								id="hourly-date"
 								type="date"
 								bind:value={startDate}
-								min={leaveType !== 'Sick Leave' ? todayIso : undefined}
+								min={!allowBackdate ? todayIso : undefined}
 								required
 								class="min-h-[44px] w-full min-w-0 max-w-full px-3.5 py-2.5 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink bg-white caret-brand-green-dark tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
 							/>

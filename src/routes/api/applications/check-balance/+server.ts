@@ -3,7 +3,8 @@ import { fail, ok, readJsonBody, requireUser } from '$lib/server/http';
 import {
 	checkLeaveBalance,
 	computeBusinessDays,
-	getGazettedHolidays
+	getGazettedHolidays,
+	usesCalendarDays
 } from '$lib/server/leave-engine';
 
 interface CheckBalanceBody {
@@ -48,9 +49,10 @@ export const POST: RequestHandler = async (event) => {
 			if (h.isCustom) customMap.set(h.date, h.name);
 		}
 		const calc = computeBusinessDays(body.startDate, body.endDate || body.startDate, customMap);
-		businessDays = calc.businessDays;
+		const isCalendarLeave = usesCalendarDays(leaveType);
+		businessDays = isCalendarLeave ? calc.calendarDays : calc.businessDays;
 		calendarDays = calc.calendarDays;
-		holidaysExcluded = calc.holidaysExcluded;
+		holidaysExcluded = isCalendarLeave ? [] : calc.holidaysExcluded;
 		duration = businessDays;
 	} else if (duration > 0) {
 		businessDays = duration;

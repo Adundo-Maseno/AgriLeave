@@ -766,7 +766,7 @@ describe('Leave Engine: 4-tier waterfall, approvals, amend, cancel, accrual, rol
 		resetStore();
 	});
 
-	test('checkLeaveBalance executes 4-tier waterfall: Compensation -> Brought Forward -> Annual -> Deficit', async () => {
+	test('checkLeaveBalance executes 4-tier waterfall: Brought Forward -> Compensation -> Annual -> Deficit', async () => {
 		seedStaff({
 			email: 'waterfall@agri-experience.com',
 			compBalance: '2.000',
@@ -779,7 +779,17 @@ describe('Leave Engine: 4-tier waterfall, approvals, amend, cancel, accrual, rol
 			monthlyAccrualRate: '1.750'
 		});
 
-		// Request 12 days: 2 comp + 3 bfw + 5 annual + 2 borrowed deficit (within 6-month cap of 10.5)
+		// Partial 4-day request must drain expiring BFW (3d) BEFORE non-expiring TOIL (1d)
+		const partial = await checkLeaveBalance('waterfall@agri-experience.com', LEAVE_TYPES.ANNUAL, 4);
+		assert.equal(partial.success, true);
+		assert.deepEqual(partial.data.deductions, {
+			broughtForward: 3,
+			compensation: 1,
+			annual: 0,
+			sick: 0
+		});
+
+		// Full 12-day request: 3 bfw + 2 comp + 5 annual + 2 borrowed deficit (within 6-month cap of 10.5)
 		const res = await checkLeaveBalance('waterfall@agri-experience.com', LEAVE_TYPES.ANNUAL, 12);
 		assert.equal(res.success, true);
 		assert.deepEqual(res.data.deductions, {
@@ -791,6 +801,72 @@ describe('Leave Engine: 4-tier waterfall, approvals, amend, cancel, accrual, rol
 		assert.equal(res.data.willBorrow, 2);
 		assert.equal(res.data.projectedDeficit, 2);
 		assert.equal(res.data.monthsToRepay, 2);
+	});
+
+	test('Maternity (90d) and Paternity (14d) count calendar days per Kenya Employment Act, and Compassionate/HR allow backdating', async () => {
+		const sup = seedStaff({
+			email: 'sup-cal@agri-experience.com',
+			name: 'Supervisor Cal',
+			role: 'supervisor'
+		});
+		const hr = seedStaff({
+			email: 'hr-cal@agri-experience.com',
+			name: 'HR Cal',
+			role: 'hr'
+		});
+		const emp = seedStaff({
+			email: 'emp-cal@agri-experience.com',
+			name: 'Emp Cal',
+			role: 'staff',
+			supervisorEmail: sup.email,
+			supervisorName: sup.name
+		});
+
+		// 15 calendar days Paternity (2027-07-01 to 2027-07-15) = 11 business days, must be BLOCKED (> 14 calendar days)
+		const patTooLong = await submitLeaveApplication(toSessionUser(emp), {
+			leaveType: LEAVE_TYPES.PATERNITY,
+			startDate: '2027-07-01',
+			endDate: '2027-07-15',
+			reason: 'Paternity leave exceeding 14 calendar days test'
+		});
+		assert.equal(patTooLong.success, false);
+		assert.match(patTooLong.error, /14 calendar days/i);
+
+		// 14 calendar days Paternity (2027-07-01 to 2027-07-14) must SUCCEED with duration === 14
+		const patOk = await submitLeaveApplication(toSessionUser(emp), {
+			leaveType: LEAVE_TYPES.PATERNITY,
+			startDate: '2027-07-01',
+			endDate: '2027-07-14',
+			reason: 'Paternity leave exactly 14 calendar days test'
+		});
+		assert.equal(patOk.success, true);
+		assert.equal(patOk.data.duration, 14);
+
+		// Backdated Compassionate Leave allowed for normal staff
+		const compPast = await submitLeaveApplication(toSessionUser(emp), {
+			leaveType: LEAVE_TYPES.COMPASSIONATE,
+			startDate: '2025-02-03',
+			endDate: '2025-02-05',
+			reason: 'Family bereavement backdated entry test'
+		});
+		assert.equal(compPast.success, true);
+
+		// Backdated Annual Leave blocked for regular staff, allowed for HR/Admin override
+		const annualPastStaff = await submitLeaveApplication(toSessionUser(emp), {
+			leaveType: LEAVE_TYPES.ANNUAL,
+			startDate: '2025-03-03',
+			endDate: '2025-03-04',
+			reason: 'Backdated annual leave by regular staff'
+		});
+		assert.equal(annualPastStaff.success, false);
+
+		const annualPastHr = await submitLeaveApplication(toSessionUser(hr), {
+			leaveType: LEAVE_TYPES.ANNUAL,
+			startDate: '2025-03-03',
+			endDate: '2025-03-04',
+			reason: 'Backdated annual leave HR admin override'
+		});
+		assert.equal(annualPastHr.success, true);
 	});
 
 	test('checkLeaveBalance enforces 6-month borrowing cap and skips expired BFW', async () => {

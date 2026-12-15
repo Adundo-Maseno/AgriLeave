@@ -76,7 +76,7 @@ export const POLICY_KNOWLEDGE_CHUNKS: PolicyChunk[] = [
 		title: 'Annual Leave Entitlement, Accrual & Borrowing Cap',
 		keywords: ['annual', 'leave', 'days', 'balance', 'accrual', 'rate', 'allocation', 'month', 'monthly', 'earn', 'borrow', 'deficit'],
 		content:
-			'Full-time staff earn 21 working days of Annual Leave per year (1.75 days/month accrual). Staff may take partial-day or hourly leave (1–8 hours when enabled). Deduction waterfall for Annual Leave: (1) Compensation/TOIL -> (2) Brought Forward -> (3) Annual Accrual -> (4) Borrowing ahead up to 6 months accrual (10.5 days max deficit).'
+			'Full-time staff earn 21 working days of Annual Leave per year (1.75 days/month accrual). Staff may take partial-day or hourly leave (1–8 hours when enabled). Deduction waterfall for Annual Leave: (1) Brought Forward (expiring at Easter) -> (2) Compensation/TOIL -> (3) Annual Accrual -> (4) Borrowing ahead up to 6 months accrual (10.5 days max deficit). Maternity (90 calendar days) and Paternity (14 calendar days) are counted in calendar days per the Kenya Employment Act. Backdating is permitted for Sick Leave, Compassionate Leave, and HR/Admin overrides.'
 	},
 	{
 		id: 'sick_leave_policy',
