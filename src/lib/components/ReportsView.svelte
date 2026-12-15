@@ -22,6 +22,25 @@
 	let deficitFilter = $state<'all' | 'deficit' | 'healthy'>('all');
 	let appStatusFilter = $state<string>('all');
 
+	function formatSparseDays(val: number | undefined | null): string {
+		const num = Number(val ?? 0);
+		return num === 0 ? '—' : formatDays(num);
+	}
+
+	function resetFilters() {
+		selectedDepartment = 'all';
+		searchQuery = '';
+		deficitFilter = 'all';
+		appStatusFilter = 'all';
+	}
+
+	const hasActiveFilters = $derived(
+		selectedDepartment !== 'all' ||
+			searchQuery.trim().length > 0 ||
+			deficitFilter !== 'all' ||
+			appStatusFilter !== 'all'
+	);
+
 	let loadSeq = 0;
 	let lastLoadedYear: number | null = null;
 
@@ -408,7 +427,7 @@
 	<!-- Reports Header -->
 	<section
 		aria-labelledby="reports-heading"
-		class="relative overflow-hidden glass-panel shade-card-emerald rounded-2xl p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4"
+		class="relative overflow-hidden glass-panel rounded-2xl p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4"
 	>
 		<div class="brand-accent-bar absolute inset-x-0 top-0 h-[2px]" aria-hidden="true"></div>
 		<div class="flex items-start gap-3">
@@ -469,7 +488,7 @@
 				<select
 					id="report-view-select"
 					bind:value={reportType}
-					class="w-full min-h-[44px] px-3.5 py-2 border border-slate-200 rounded-xl text-base sm:text-xs font-medium bg-white text-slate-800 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
+					class="w-full min-h-[44px] px-3.5 py-2 border border-slate-200/90 rounded-xl text-base sm:text-xs font-medium bg-white text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150"
 				>
 					<option value="overview">Overview &amp; Balances</option>
 					<option value="utilization">Leave Utilization Breakdown</option>
@@ -486,7 +505,7 @@
 				<select
 					id="report-year-select"
 					bind:value={selectedYear}
-					class="w-full min-h-[44px] px-3.5 py-2 border border-slate-200 rounded-xl text-base sm:text-xs font-medium bg-white text-slate-800 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
+					class="w-full min-h-[44px] px-3.5 py-2 border border-slate-200/90 rounded-xl text-base sm:text-xs font-medium bg-white text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150"
 				>
 					{#each yearOptions as y (y)}
 						<option value={y}>{y}</option>
@@ -501,7 +520,7 @@
 				<select
 					id="report-dept-select"
 					bind:value={selectedDepartment}
-					class="w-full min-h-[44px] px-3.5 py-2 border border-slate-200 rounded-xl text-base sm:text-xs font-medium bg-white text-slate-800 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
+					class="w-full min-h-[44px] px-3.5 py-2 border border-slate-200/90 rounded-xl text-base sm:text-xs font-medium bg-white text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150"
 				>
 					<option value="all">All Departments</option>
 					{#each departments as dept (dept)}
@@ -524,7 +543,7 @@
 						type="search"
 						bind:value={searchQuery}
 						placeholder="Name, email, department, type…"
-						class="w-full min-h-[44px] pl-8 sm:pl-9 pr-3.5 py-2 border border-slate-200 rounded-xl text-base sm:text-xs font-medium bg-white text-slate-800 placeholder:text-slate-500 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
+						class="w-full min-h-[44px] pl-8 sm:pl-9 pr-3.5 py-2 border border-slate-200/90 rounded-xl text-base sm:text-xs font-medium bg-white text-slate-800 placeholder:text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150"
 					/>
 				</div>
 			</div>
@@ -533,7 +552,7 @@
 
 	<!-- Summary KPIs -->
 	<section aria-label="Report Summary Metrics" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-		<article class="glass-card shade-card-blue rounded-2xl p-4 sm:p-5 card-lift stagger-1">
+		<article class="glass-card rounded-2xl p-4 sm:p-5 card-lift stagger-1">
 			<div class="flex items-center justify-between gap-2">
 				<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Active Staff</span>
 				<span class="bg-transparent text-[#1073af] text-sm shrink-0" aria-hidden="true">
@@ -543,7 +562,7 @@
 			<p class="text-2xl sm:text-3xl font-extrabold text-[#0b1f1c] mt-2.5 tabular-nums tracking-tight">{summaryKpis.activeStaff}</p>
 		</article>
 
-		<article class="glass-card shade-card-emerald rounded-2xl p-4 sm:p-5 card-lift stagger-2">
+		<article class="glass-card rounded-2xl p-4 sm:p-5 card-lift stagger-2">
 			<div class="flex items-center justify-between gap-2">
 				<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 tabular-nums">
 					Approved Days ({selectedYear})
@@ -555,10 +574,10 @@
 			<p class="text-2xl sm:text-3xl font-extrabold text-[#0b1f1c] mt-2.5 tabular-nums tracking-tight">
 				{formatDays(summaryKpis.approvedDays)} d
 			</p>
-			<p class="text-xs text-slate-500 mt-1 tabular-nums">{summaryKpis.approvedCount} approved applications</p>
+			<p class="text-xs text-slate-600 mt-1 tabular-nums">{summaryKpis.approvedCount} approved applications</p>
 		</article>
 
-		<article class="glass-card shade-card-amber rounded-2xl p-4 sm:p-5 card-lift stagger-3">
+		<article class="glass-card rounded-2xl p-4 sm:p-5 card-lift stagger-3">
 			<div class="flex items-center justify-between gap-2">
 				<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Pending Requests</span>
 				<span class="bg-transparent text-amber-700 text-sm shrink-0" aria-hidden="true">
@@ -569,7 +588,7 @@
 		</article>
 
 		<article
-			class="glass-card {summaryKpis.deficitCount > 0 ? 'shade-card-rose' : 'shade-card-slate'} rounded-2xl p-4 sm:p-5 card-lift stagger-4"
+			class="glass-card {summaryKpis.deficitCount > 0 ? 'border-rose-200/90' : ''} rounded-2xl p-4 sm:p-5 card-lift stagger-4"
 		>
 			<div class="flex items-center justify-between gap-2">
 				<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Staff in Deficit</span>
@@ -585,16 +604,28 @@
 			>
 				{summaryKpis.deficitCount}
 			</p>
-			<p class="text-xs text-slate-500 mt-1 tabular-nums">
+			<p class="text-xs text-slate-600 mt-1 tabular-nums">
 				{formatDays(summaryKpis.totalDeficitDays)} d total overdrawn
 			</p>
 		</article>
 	</section>
 
 	{#if loading}
-		<div role="status" aria-live="polite" class="py-16 flex items-center justify-center gap-2.5 text-sm font-medium text-slate-600">
-			<i class="fa-solid fa-circle-notch fa-spin text-[#2b6b2f]" aria-hidden="true"></i>
-			<span>Loading report data…</span>
+		<div role="status" aria-live="polite" class="glass-panel rounded-2xl p-4 sm:p-6 divide-y divide-slate-200/60 animate-pulse">
+			<span class="sr-only">Loading report data…</span>
+			{#each Array(6) as _, i (i)}
+				<div class="py-3.5 first:pt-1 last:pb-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+					<div class="space-y-1.5 flex-1">
+						<div class="h-4 w-44 rounded bg-slate-200/80"></div>
+						<div class="h-3 w-64 max-w-full rounded bg-slate-100"></div>
+					</div>
+					<div class="flex items-center gap-3 shrink-0">
+						<div class="h-4 w-14 rounded bg-slate-100"></div>
+						<div class="h-4 w-14 rounded bg-slate-100"></div>
+						<div class="h-4 w-16 rounded bg-slate-200/70"></div>
+					</div>
+				</div>
+			{/each}
 		</div>
 	{:else if loadError}
 		<div role="alert" class="glass-panel rounded-2xl border-rose-200/90 p-10 text-center text-sm text-slate-600 space-y-3">
@@ -613,8 +644,8 @@
 		</div>
 	{:else if reportType === 'trends'}
 		<!-- Monthly Leave Trends -->
-		<section class="glass-panel rounded-2xl p-4 sm:p-6">
-			<h2 class="text-base font-bold text-slate-900 mb-4 tabular-nums">
+		<section aria-labelledby="reports-trends-heading" class="glass-panel rounded-2xl p-4 sm:p-6">
+			<h2 id="reports-trends-heading" class="text-base font-bold text-slate-900 mb-4 tabular-nums">
 				Monthly Leave Trends ({selectedYear})
 			</h2>
 			<div class="space-y-3">
@@ -636,8 +667,8 @@
 							aria-valuemax={100}
 						>
 							<div
-								class="bg-gradient-to-r from-[#2b6b2f] to-[#4ca850] h-full rounded-full transition-[width] duration-300 ease-out"
-								style="width: {row.pct}%"
+								class="w-full origin-left bg-gradient-to-r from-[#2b6b2f] to-[#4ca850] h-full rounded-full transition-transform duration-200 ease-[var(--ease-out-expo)]"
+								style="transform: scaleX({Math.min(100, Math.max(0, row.pct)) / 100})"
 							></div>
 						</div>
 					</div>
@@ -646,18 +677,18 @@
 		</section>
 	{:else if reportType === 'applications'}
 		<!-- Applications Audit Log -->
-		<section class="glass-panel rounded-2xl p-4 sm:p-6 space-y-4">
+		<section aria-labelledby="reports-apps-heading" class="glass-panel rounded-2xl p-4 sm:p-6 space-y-4">
 			<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
 				<div>
-					<h2 class="text-base font-bold text-slate-900">Applications Audit Log ({selectedYear})</h2>
-					<p class="text-xs text-slate-500 tabular-nums">{filteredApplications.length} matching records</p>
+					<h2 id="reports-apps-heading" class="text-base font-bold text-slate-900">Applications Audit Log ({selectedYear})</h2>
+					<p class="text-xs text-slate-600 tabular-nums">{filteredApplications.length} matching records</p>
 				</div>
 				<div class="flex items-center gap-2 w-full sm:w-auto">
 					<label for="app-status-filter" class="text-xs font-semibold text-slate-600 shrink-0">Status:</label>
 					<select
 						id="app-status-filter"
 						bind:value={appStatusFilter}
-						class="w-full sm:w-auto flex-1 min-h-[44px] px-3 py-1.5 border border-slate-200 rounded-xl text-base sm:text-xs font-medium bg-white text-slate-800"
+						class="w-full sm:w-auto flex-1 min-h-[44px] px-3 py-1.5 border border-slate-200/90 rounded-xl text-base sm:text-xs font-medium bg-white text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150"
 					>
 						<option value="all">All Statuses</option>
 						<option value="Approved">Approved</option>
@@ -672,8 +703,17 @@
 			<!-- Mobile Card List -->
 			<div class="md:hidden divide-y divide-slate-200/60 -mx-4 sm:-mx-6 border-t border-slate-200/70">
 				{#if filteredApplications.length === 0}
-					<div class="px-4 py-10 text-center text-xs text-slate-500">
-						No applications match the selected filters.
+					<div class="px-4 py-10 text-center text-xs text-slate-600 space-y-2.5">
+						<p>No applications match the selected filters.</p>
+						{#if hasActiveFilters}
+							<button
+								type="button"
+								onclick={resetFilters}
+								class="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200/80 text-slate-800 text-xs font-semibold cursor-pointer transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f]"
+							>
+								Reset filters
+							</button>
+						{/if}
 					</div>
 				{:else}
 					{#each filteredApplications as app (app.id)}
@@ -682,14 +722,14 @@
 							<div class="flex items-start justify-between gap-2">
 								<div class="min-w-0">
 									<p class="font-bold text-sm text-slate-900">{app.name}</p>
-									<p class="text-[11px] text-slate-500 break-all">{app.email}</p>
+									<p class="text-[11px] text-slate-600 break-all">{app.email}</p>
 								</div>
 								<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border shrink-0 {statusBadgeClass(statusLabel)}">
 									{statusLabel}
 								</span>
 							</div>
 							<div class="flex flex-wrap items-center justify-between gap-2 text-slate-700">
-								<span class="font-medium text-slate-900">{app.leaveType} <span class="text-slate-500 font-normal">• {app.department}</span></span>
+								<span class="font-medium text-slate-900">{app.leaveType} <span class="text-slate-600 font-normal">• {app.department}</span></span>
 								<span class="font-bold text-slate-900 tabular-nums">{formatDays(app.duration)} d</span>
 							</div>
 							<div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600 tabular-nums">
@@ -705,7 +745,7 @@
 			<div class="hidden md:block overflow-x-auto">
 				<table class="w-full text-left border-collapse text-xs">
 					<thead>
-						<tr class="border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[11px]">
+						<tr class="border-b border-slate-200 text-slate-600 uppercase tracking-wider text-[11px]">
 							<th scope="col" class="py-3 px-3 font-semibold">Staff</th>
 							<th scope="col" class="py-3 px-3 font-semibold">Department</th>
 							<th scope="col" class="py-3 px-3 font-semibold">Type</th>
@@ -718,17 +758,28 @@
 					<tbody class="divide-y divide-slate-100">
 						{#if filteredApplications.length === 0}
 							<tr>
-								<td colspan="7" class="py-10 text-center text-slate-500">
-									No applications match the selected filters.
+								<td colspan="7" class="py-10 text-center text-slate-600">
+									<div class="space-y-2.5">
+										<p>No applications match the selected filters.</p>
+										{#if hasActiveFilters}
+											<button
+												type="button"
+												onclick={resetFilters}
+												class="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200/80 text-slate-800 text-xs font-semibold cursor-pointer transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f]"
+											>
+												Reset filters
+											</button>
+										{/if}
+									</div>
 								</td>
 							</tr>
 						{:else}
 							{#each filteredApplications as app (app.id)}
 								{@const statusLabel = displayApplicationStatus(app)}
-								<tr class="hover:bg-slate-50/80 transition-colors">
+								<tr class="hover:bg-slate-50/80 transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)]">
 									<td class="py-3 px-3">
 										<p class="font-semibold text-slate-900">{app.name}</p>
-										<p class="text-[11px] text-slate-500">{app.email}</p>
+										<p class="text-[11px] text-slate-600">{app.email}</p>
 									</td>
 									<td class="py-3 px-3 text-slate-700">{app.department}</td>
 									<td class="py-3 px-3 font-medium text-slate-800">{app.leaveType}</td>
@@ -755,13 +806,13 @@
 		<!-- Overview / Utilization / Deficit -->
 		<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 			<!-- Departmental Breakdown -->
-			<section class="glass-panel rounded-2xl p-4 sm:p-6">
-				<h2 class="text-base font-bold text-slate-900 mb-4">Departmental Summary ({selectedYear})</h2>
+			<section aria-labelledby="reports-dept-heading" class="glass-panel rounded-2xl p-4 sm:p-6">
+				<h2 id="reports-dept-heading" class="text-base font-bold text-slate-900 mb-4">Departmental Summary ({selectedYear})</h2>
 
 				<!-- Mobile Card List -->
 				<div class="md:hidden divide-y divide-slate-200/60 -mx-4 sm:-mx-6 border-t border-slate-200/70">
 					{#if departmentBreakdown.length === 0}
-						<div class="px-4 py-8 text-center text-xs text-slate-500">No department data available.</div>
+						<div class="px-4 py-8 text-center text-xs text-slate-600">No department data available.</div>
 					{:else}
 						{#each departmentBreakdown as dept (dept.department)}
 							<article class="px-4 py-3.5 space-y-2.5 text-xs">
@@ -771,22 +822,22 @@
 										{dept.staffCount} staff
 									</span>
 								</div>
-								<div class="grid grid-cols-3 gap-2">
-									<div class="p-2 rounded-xl bg-slate-50/80 border border-slate-200/70">
-										<span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500">Approved</span>
-										<span class="block mt-0.5 font-semibold text-emerald-700 tabular-nums">{formatDays(dept.approvedDays)} d</span>
+								<dl class="divide-y divide-slate-200/60 border-t border-slate-200/60">
+									<div class="py-1.5 flex items-center justify-between gap-2">
+										<dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Approved</dt>
+										<dd class="font-semibold text-emerald-700 tabular-nums">{formatDays(dept.approvedDays)} d</dd>
 									</div>
-									<div class="p-2 rounded-xl bg-slate-50/80 border border-slate-200/70">
-										<span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500">Available</span>
-										<span class="block mt-0.5 font-semibold text-slate-800 tabular-nums">{formatDays(dept.totalAvailable)} d</span>
+									<div class="py-1.5 flex items-center justify-between gap-2">
+										<dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Available</dt>
+										<dd class="font-semibold text-slate-800 tabular-nums">{formatDays(dept.totalAvailable)} d</dd>
 									</div>
-									<div class="p-2 rounded-xl bg-slate-50/80 border border-slate-200/70">
-										<span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500">Deficit</span>
-										<span class="block mt-0.5 font-semibold tabular-nums {dept.deficitDays > 0 ? 'text-rose-700' : 'text-slate-600'}">
+									<div class="py-1.5 flex items-center justify-between gap-2">
+										<dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Deficit</dt>
+										<dd class="font-semibold tabular-nums {dept.deficitDays > 0 ? 'text-rose-700' : 'text-slate-600'}">
 											{dept.deficitDays > 0 ? `${formatDays(dept.deficitDays)} d` : '—'}
-										</span>
+										</dd>
 									</div>
-								</div>
+								</dl>
 							</article>
 						{/each}
 					{/if}
@@ -796,7 +847,7 @@
 				<div class="hidden md:block overflow-x-auto">
 					<table class="w-full text-left border-collapse text-xs">
 						<thead>
-							<tr class="border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[11px]">
+							<tr class="border-b border-slate-200 text-slate-600 uppercase tracking-wider text-[11px]">
 								<th scope="col" class="py-2.5 px-2 font-semibold">Department</th>
 								<th scope="col" class="py-2.5 px-2 font-semibold text-right">Staff</th>
 								<th scope="col" class="py-2.5 px-2 font-semibold text-right">Approved</th>
@@ -807,11 +858,11 @@
 						<tbody class="divide-y divide-slate-100">
 							{#if departmentBreakdown.length === 0}
 								<tr>
-									<td colspan="5" class="py-8 text-center text-slate-500">No department data available.</td>
+									<td colspan="5" class="py-8 text-center text-slate-600">No department data available.</td>
 								</tr>
 							{:else}
 								{#each departmentBreakdown as dept (dept.department)}
-									<tr class="hover:bg-slate-50/80">
+									<tr class="hover:bg-slate-50/80 transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)]">
 										<td class="py-2.5 px-2 font-semibold text-slate-900">{dept.department}</td>
 										<td class="py-2.5 px-2 text-right tabular-nums text-slate-700">{dept.staffCount}</td>
 										<td class="py-2.5 px-2 text-right tabular-nums text-emerald-700 font-semibold">
@@ -836,12 +887,12 @@
 			</section>
 
 			<!-- Leave Utilization by Type -->
-			<section class="glass-panel rounded-2xl p-4 sm:p-6">
-				<h2 class="text-base font-bold text-slate-900 mb-4 tabular-nums">
+			<section aria-labelledby="reports-util-heading" class="glass-panel rounded-2xl p-4 sm:p-6">
+				<h2 id="reports-util-heading" class="text-base font-bold text-slate-900 mb-4 tabular-nums">
 					Leave Utilization by Type ({selectedYear})
 				</h2>
 				{#if leaveTypeBreakdown.length === 0}
-					<p class="text-xs text-slate-500 py-8 text-center">
+					<p class="text-xs text-slate-600 py-8 text-center">
 						No approved leave applications recorded for {selectedYear}.
 					</p>
 				{:else}
@@ -863,8 +914,8 @@
 									aria-valuemax={100}
 								>
 									<div
-										class="bg-gradient-to-r from-[#1073af] to-[#3d9cd6] h-full rounded-full transition-[width] duration-300 ease-out"
-										style="width: {item.pct}%"
+										class="w-full origin-left bg-gradient-to-r from-[#1073af] to-[#3d9cd6] h-full rounded-full transition-transform duration-200 ease-[var(--ease-out-expo)]"
+										style="transform: scaleX({Math.min(100, Math.max(0, item.pct)) / 100})"
 									></div>
 								</div>
 							</div>
@@ -875,13 +926,13 @@
 		</div>
 
 		<!-- Staff Balances & Deficit Table -->
-		<section class="glass-panel rounded-2xl p-4 sm:p-6 space-y-4">
+		<section aria-labelledby="reports-staff-heading" class="glass-panel rounded-2xl p-4 sm:p-6 space-y-4">
 			<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
 				<div>
-					<h2 class="text-base font-bold text-slate-900">
+					<h2 id="reports-staff-heading" class="text-base font-bold text-slate-900">
 						{reportType === 'deficit' ? 'Staff in Deficit (Overdrawn Leave)' : 'Staff Leave Balances & Deficit Report'}
 					</h2>
-					<p class="text-xs text-slate-500 tabular-nums">{filteredStaff.length} staff members shown</p>
+					<p class="text-xs text-slate-600 tabular-nums">{filteredStaff.length} staff members shown</p>
 				</div>
 
 				{#if reportType !== 'deficit'}
@@ -890,7 +941,7 @@
 						<select
 							id="staff-balance-filter"
 							bind:value={deficitFilter}
-							class="w-full sm:w-auto flex-1 min-h-[44px] px-3 py-1.5 border border-slate-200 rounded-xl text-base sm:text-xs font-medium bg-white text-slate-800"
+							class="w-full sm:w-auto flex-1 min-h-[44px] px-3 py-1.5 border border-slate-200/90 rounded-xl text-base sm:text-xs font-medium bg-white text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150"
 						>
 							<option value="all">All Staff</option>
 							<option value="deficit">In Deficit Only</option>
@@ -903,8 +954,17 @@
 			<!-- Mobile Card List -->
 			<div class="md:hidden divide-y divide-slate-200/60 -mx-4 sm:-mx-6 border-t border-slate-200/70">
 				{#if filteredStaff.length === 0}
-					<div class="px-4 py-10 text-center text-xs text-slate-500">
-						No staff records match the current filters.
+					<div class="px-4 py-10 text-center text-xs text-slate-600 space-y-2.5">
+						<p>No staff records match the current filters.</p>
+						{#if hasActiveFilters}
+							<button
+								type="button"
+								onclick={resetFilters}
+								class="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200/80 text-slate-800 text-xs font-semibold cursor-pointer transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f]"
+							>
+								Reset filters
+							</button>
+						{/if}
 					</div>
 				{:else}
 					{#each filteredStaff as staff (staff.email)}
@@ -913,46 +973,46 @@
 							<div class="flex items-start justify-between gap-2">
 								<div class="min-w-0">
 									<p class="font-bold text-sm text-slate-900">{staff.name}</p>
-									<p class="text-[11px] text-slate-500 break-all">{staff.email}</p>
+									<p class="text-[11px] text-slate-600 break-all">{staff.email}</p>
 									<p class="text-[11px] text-slate-600 mt-0.5">{staff.department}</p>
 								</div>
 								<div class="text-right shrink-0">
 									<span class="inline-block px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-xs font-bold text-emerald-900 tabular-nums">
 										{formatDays(staff.balances?.totalAvailable ?? 0)} d
 									</span>
-									<span class="block text-[10px] text-slate-500 mt-0.5">Total Avail.</span>
+									<span class="block text-[10px] text-slate-600 mt-0.5">Total Avail.</span>
 								</div>
 							</div>
-							<div class="grid grid-cols-3 gap-2">
-								<div class="p-2 rounded-xl bg-slate-50/80 border border-slate-200/70">
-									<span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500">Accrued</span>
-									<span class="block mt-0.5 font-semibold text-slate-800 tabular-nums">{formatDays(staff.balances?.annual?.accrued ?? 0)}</span>
+							<dl class="divide-y divide-slate-200/60 border-t border-slate-200/60">
+								<div class="py-1.5 flex items-center justify-between gap-2">
+									<dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Accrued</dt>
+									<dd class="font-semibold text-slate-800 tabular-nums">{formatDays(staff.balances?.annual?.accrued ?? 0)}</dd>
 								</div>
-								<div class="p-2 rounded-xl bg-slate-50/80 border border-slate-200/70">
-									<span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500">Used</span>
-									<span class="block mt-0.5 font-semibold text-slate-800 tabular-nums">{formatDays(staff.balances?.annual?.used ?? 0)}</span>
+								<div class="py-1.5 flex items-center justify-between gap-2">
+									<dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Used</dt>
+									<dd class="font-semibold text-slate-800 tabular-nums">{formatSparseDays(staff.balances?.annual?.used)}</dd>
 								</div>
-								<div class="p-2 rounded-xl bg-slate-50/80 border border-slate-200/70">
-									<span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500">Annual</span>
-									<span class="block mt-0.5 font-semibold text-emerald-700 tabular-nums">{formatDays(staff.balances?.annual?.available ?? 0)}</span>
+								<div class="py-1.5 flex items-center justify-between gap-2">
+									<dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Annual Avail.</dt>
+									<dd class="font-semibold text-emerald-700 tabular-nums">{formatDays(staff.balances?.annual?.available ?? 0)}</dd>
 								</div>
-								<div class="p-2 rounded-xl bg-slate-50/80 border border-slate-200/70">
-									<span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500">Deficit</span>
-									<span class="block mt-0.5 font-semibold tabular-nums {deficit > 0 ? 'text-rose-700' : 'text-slate-600'}">
+								<div class="py-1.5 flex items-center justify-between gap-2">
+									<dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Deficit</dt>
+									<dd class="font-semibold tabular-nums {deficit > 0 ? 'text-rose-700' : 'text-slate-600'}">
 										{deficit > 0 ? `-${formatDays(deficit)}` : '—'}
-									</span>
+									</dd>
 								</div>
-								<div class="p-2 rounded-xl bg-slate-50/80 border border-slate-200/70">
-									<span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500">B/Fwd</span>
-									<span class="block mt-0.5 font-semibold text-slate-800 tabular-nums">{formatDays(staff.balances?.broughtForward?.available ?? 0)}</span>
+								<div class="py-1.5 flex items-center justify-between gap-2">
+									<dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">B/Fwd</dt>
+									<dd class="font-semibold text-slate-800 tabular-nums">{formatSparseDays(staff.balances?.broughtForward?.available)}</dd>
 								</div>
-								<div class="p-2 rounded-xl bg-slate-50/80 border border-slate-200/70">
-									<span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500">TOIL / Sick</span>
-									<span class="block mt-0.5 font-semibold text-slate-800 tabular-nums">
-										{formatDays(staff.balances?.compensation?.balance ?? 0)} / {formatDays(staff.balances?.sick?.available ?? 0)}
-									</span>
+								<div class="py-1.5 flex items-center justify-between gap-2">
+									<dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">TOIL / Sick Avail.</dt>
+									<dd class="font-semibold text-slate-800 tabular-nums">
+										{formatSparseDays(staff.balances?.compensation?.balance)} / {formatSparseDays(staff.balances?.sick?.available)}
+									</dd>
 								</div>
-							</div>
+							</dl>
 						</article>
 					{/each}
 				{/if}
@@ -962,7 +1022,7 @@
 			<div class="hidden md:block overflow-x-auto">
 				<table class="w-full text-left border-collapse text-xs">
 					<thead>
-						<tr class="border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[11px]">
+						<tr class="border-b border-slate-200 text-slate-600 uppercase tracking-wider text-[11px]">
 							<th scope="col" class="py-3 px-3 font-semibold">Staff</th>
 							<th scope="col" class="py-3 px-3 font-semibold">Department</th>
 							<th scope="col" class="py-3 px-3 font-semibold text-right">Accrued</th>
@@ -978,24 +1038,35 @@
 					<tbody class="divide-y divide-slate-100">
 						{#if filteredStaff.length === 0}
 							<tr>
-								<td colspan="10" class="py-10 text-center text-slate-500">
-									No staff records match the current filters.
+								<td colspan="10" class="py-10 text-center text-slate-600">
+									<div class="space-y-2.5">
+										<p>No staff records match the current filters.</p>
+										{#if hasActiveFilters}
+											<button
+												type="button"
+												onclick={resetFilters}
+												class="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200/80 text-slate-800 text-xs font-semibold cursor-pointer transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f]"
+											>
+												Reset filters
+											</button>
+										{/if}
+									</div>
 								</td>
 							</tr>
 						{:else}
 							{#each filteredStaff as staff (staff.email)}
 								{@const deficit = staff.balances?.annual?.deficit ?? 0}
-								<tr class="hover:bg-slate-50/80 transition-colors">
+								<tr class="hover:bg-slate-50/80 transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)]">
 									<td class="py-3 px-3">
 										<p class="font-semibold text-slate-900">{staff.name}</p>
-										<p class="text-[11px] text-slate-500">{staff.email}</p>
+										<p class="text-[11px] text-slate-600">{staff.email}</p>
 									</td>
 									<td class="py-3 px-3 text-slate-700">{staff.department}</td>
 									<td class="py-3 px-3 text-right tabular-nums text-slate-700">
 										{formatDays(staff.balances?.annual?.accrued ?? 0)}
 									</td>
 									<td class="py-3 px-3 text-right tabular-nums text-slate-700">
-										{formatDays(staff.balances?.annual?.used ?? 0)}
+										{formatSparseDays(staff.balances?.annual?.used)}
 									</td>
 									<td class="py-3 px-3 text-right tabular-nums font-semibold text-emerald-700">
 										{formatDays(staff.balances?.annual?.available ?? 0)}
@@ -1008,13 +1079,13 @@
 										{deficit > 0 ? `-${formatDays(deficit)}` : '—'}
 									</td>
 									<td class="py-3 px-3 text-right tabular-nums text-slate-700">
-										{formatDays(staff.balances?.broughtForward?.available ?? 0)}
+										{formatSparseDays(staff.balances?.broughtForward?.available)}
 									</td>
 									<td class="py-3 px-3 text-right tabular-nums text-slate-700">
-										{formatDays(staff.balances?.compensation?.balance ?? 0)}
+										{formatSparseDays(staff.balances?.compensation?.balance)}
 									</td>
 									<td class="py-3 px-3 text-right tabular-nums text-slate-700">
-										{formatDays(staff.balances?.sick?.available ?? 0)}
+										{formatSparseDays(staff.balances?.sick?.available)}
 									</td>
 									<td class="py-3 px-3 text-right tabular-nums font-bold text-slate-900">
 										{formatDays(staff.balances?.totalAvailable ?? 0)} d

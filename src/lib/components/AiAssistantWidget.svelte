@@ -2,6 +2,7 @@
 	import { api, ApiError } from '$lib/api';
 	import { appState, setActiveView, type ViewId } from '$lib/nav.svelte';
 	import { parseMarkdownBlocks, type InlineToken } from '$lib/markdown';
+	import { focusTrap } from '$lib/actions/focusTrap';
 
 	interface ChatMessage {
 		id: string;
@@ -204,9 +205,11 @@
 		</div>
 	{:else}
 		<div
+			use:focusTrap
 			role="dialog"
+			aria-modal="true"
 			aria-label="AgriLeave Policy Concierge"
-			class="fixed inset-0 sm:inset-auto sm:bottom-5 sm:right-5 z-50 w-full h-dvh rounded-none sm:rounded-2xl pt-[env(safe-area-inset-top)] sm:pt-0 glass-modal flex flex-col overflow-hidden animate-chat-pop transition-[width,height] duration-200 ease-out {expanded
+			class="fixed inset-0 sm:inset-auto sm:bottom-5 sm:right-5 z-50 w-full h-dvh rounded-none sm:rounded-2xl pt-[env(safe-area-inset-top)] sm:pt-0 glass-modal flex flex-col overflow-hidden animate-chat-pop {expanded
 				? 'sm:w-[540px] sm:h-[640px] sm:max-h-[calc(100dvh-2.5rem)]'
 				: 'sm:w-[416px] sm:h-[540px] sm:max-h-[calc(100dvh-2.5rem)]'}"
 		>
@@ -220,7 +223,7 @@
 						<i class="fa-solid fa-seedling"></i>
 					</span>
 					<div class="min-w-0">
-						<h3 class="text-sm font-bold leading-tight truncate">AgriLeave Policy Concierge</h3>
+						<h2 class="text-sm font-bold leading-tight truncate">AgriLeave Policy Concierge</h2>
 						<p class="text-[11px] text-[#89d18e] mt-0.5 flex items-center gap-1.5">
 							<span class="w-1.5 h-1.5 rounded-full bg-[#4ca850] shrink-0" aria-hidden="true"></span>
 							<span class="truncate">Grounded in your live balances</span>
@@ -233,7 +236,7 @@
 						type="button"
 						onclick={resetConversation}
 						title="New conversation"
-						class="min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer transition-[background-color,color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5fc064]"
+						class="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer transition-[background-color,color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5fc064]"
 						aria-label="Start new conversation"
 					>
 						<i class="fa-solid fa-rotate-right text-xs" aria-hidden="true"></i>
@@ -242,7 +245,7 @@
 						type="button"
 						onclick={() => (expanded = !expanded)}
 						title={expanded ? 'Compact view' : 'Expand view'}
-						class="hidden sm:flex min-w-[40px] min-h-[40px] rounded-xl items-center justify-center text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer transition-[background-color,color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5fc064]"
+						class="hidden sm:flex min-w-[44px] min-h-[44px] rounded-xl items-center justify-center text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer transition-[background-color,color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5fc064]"
 						aria-label={expanded ? 'Switch to compact chat size' : 'Expand chat window'}
 					>
 						<i class="fa-solid {expanded ? 'fa-compress' : 'fa-expand'} text-xs" aria-hidden="true"></i>
@@ -250,7 +253,7 @@
 					<button
 						type="button"
 						onclick={closeAssistant}
-						class="min-w-[40px] min-h-[40px] -mr-1 rounded-xl flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer transition-[background-color,color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5fc064]"
+						class="min-w-[44px] min-h-[44px] -mr-1 rounded-xl flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer transition-[background-color,color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5fc064]"
 						aria-label="Close Policy Concierge"
 					>
 						<i class="fa-solid fa-xmark" aria-hidden="true"></i>
@@ -270,7 +273,7 @@
 							<div class="max-w-[85%] rounded-2xl rounded-br-sm px-3.5 py-2.5 text-[13px] leading-relaxed bg-[#2b6b2f] text-white shadow-2xs text-pretty">
 								{msg.text}
 							</div>
-							<span class="text-[10px] text-slate-500 px-1 tabular-nums">{msg.timestamp}</span>
+							<span class="text-[10px] text-slate-600 px-1 tabular-nums">{msg.timestamp}</span>
 						</div>
 					{:else}
 						{@const blocks = parseMarkdownBlocks(msg.text)}
@@ -329,7 +332,7 @@
 										<button
 											type="button"
 											onclick={() => sendMessage(msg.retryPrompt)}
-											class="mt-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold cursor-pointer transition-colors"
+											class="mt-1 min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold cursor-pointer transition-colors"
 										>
 											<i class="fa-solid fa-rotate-right text-[10px]" aria-hidden="true"></i>
 											<span>Retry</span>
@@ -343,7 +346,7 @@
 											<button
 												type="button"
 												onclick={() => navigateAction(act.view)}
-												class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#eef7fc] hover:bg-[#d8ecf8] text-[#0a4c75] border border-[#b2d8f0] text-[11px] font-semibold cursor-pointer transition-ui"
+												class="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#eef7fc] hover:bg-[#d8ecf8] text-[#0a4c75] border border-[#b2d8f0] text-[11px] font-semibold cursor-pointer transition-ui"
 											>
 												<i class="fa-solid {act.icon} text-[10px]" aria-hidden="true"></i>
 												<span>{act.label}</span>
@@ -353,13 +356,13 @@
 									</div>
 								{/if}
 
-								<div class="flex items-center justify-between px-1 text-[10px] text-slate-500">
+								<div class="flex items-center justify-between px-1 text-[10px] text-slate-600">
 									<span class="tabular-nums">{msg.timestamp}</span>
 									{#if i > 0 && !msg.isError}
 										<button
 											type="button"
 											onclick={() => copyReply(msg)}
-											class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-slate-200/60 hover:text-slate-800 cursor-pointer transition-colors"
+											class="min-h-[44px] px-2 -my-2.5 inline-flex items-center gap-1 rounded hover:bg-slate-200/60 hover:text-slate-800 cursor-pointer transition-colors"
 											aria-label="Copy response"
 										>
 											<i class="fa-solid {copiedId === msg.id ? 'fa-check text-[#2b6b2f]' : 'fa-copy'}" aria-hidden="true"></i>
@@ -401,7 +404,7 @@
 						<button
 							type="button"
 							onclick={() => sendMessage(prompt)}
-							class="shrink-0 whitespace-nowrap min-h-[36px] text-[11px] font-medium px-3 py-1.5 rounded-full bg-[#f1f9f1] hover:bg-[#dcf2dd] text-[#215325] border border-[#b9e5bc] transition-[background-color,border-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] cursor-pointer"
+							class="shrink-0 whitespace-nowrap min-h-[44px] text-[11px] font-medium px-3.5 py-2 rounded-full bg-[#f1f9f1] hover:bg-[#dcf2dd] text-[#215325] border border-[#b9e5bc] transition-[background-color,border-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] cursor-pointer"
 						>
 							{prompt}
 						</button>
@@ -436,7 +439,7 @@
 					type="text"
 					bind:value={input}
 					placeholder="Ask about leave policy or balances..."
-					class="flex-1 min-w-0 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-xs text-[#0b1f1c] placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4ca850]/35 focus:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150 ease-out"
+					class="flex-1 min-w-0 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-xs text-[#0b1f1c] placeholder:text-slate-600 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4ca850]/35 focus:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150 ease-out"
 				/>
 				<button
 					type="submit"

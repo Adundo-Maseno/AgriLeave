@@ -50,10 +50,14 @@
 		return 'Dept Overlap';
 	}
 
+	function isSickLeaveCell(cell: { status: string; code?: string; detail?: string }): boolean {
+		return cell.status === 'leave' && (cell.code === 'SK' || /sick/i.test(cell.detail || ''));
+	}
+
 	function selectedStatusBadgeClass(status: 'leave' | 'pending' | 'handover' | 'holiday' | 'overlap'): string {
 		if (status === 'leave') return 'bg-[#2b6b2f] text-white';
-		if (status === 'pending') return 'bg-amber-400 text-amber-950';
-		if (status === 'handover') return 'bg-[#1073af]/15 text-[#1073af] border border-[#1073af]/25';
+		if (status === 'pending') return 'bg-amber-50 text-amber-950 border border-dashed border-amber-700';
+		if (status === 'handover') return 'bg-[#1073af]/12 text-[#0a4c75] border border-[#1073af]/25';
 		if (status === 'holiday') return 'bg-amber-100 text-amber-900 border border-amber-200';
 		return 'bg-rose-600 text-white';
 	}
@@ -245,7 +249,7 @@
 				<h2 class="text-base font-bold tracking-tight text-balance">
 					{scope === 'hr' ? 'Organization Availability Wallchart' : 'Team Availability Wallchart'}
 				</h2>
-				<p class="text-xs text-emerald-200/90 mt-0.5">
+				<p class="text-xs text-emerald-100 mt-0.5">
 					Monthly staff-by-day coverage matrix with public holidays, handover cover, and 2+ department overlap alerts.
 				</p>
 			</div>
@@ -253,14 +257,14 @@
 
 		<div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full lg:w-auto">
 			<div class="relative w-full sm:w-44">
-				<i class="fa-solid fa-magnifying-glass text-emerald-200/75 text-[11px] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
+				<i class="fa-solid fa-magnifying-glass text-emerald-100/85 text-[11px] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
 				<label for="wallchart-search-{scope}" class="sr-only">Filter staff by name or department</label>
 				<input
 					id="wallchart-search-{scope}"
 					type="search"
 					bind:value={staffSearch}
 					placeholder="Filter staff..."
-					class="w-full min-h-[44px] pl-8 pr-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white placeholder:text-emerald-100/70 text-base sm:text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 transition-[background-color,border-color] duration-150 ease-out"
+					class="w-full min-h-[44px] pl-8 pr-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white placeholder:text-emerald-100/85 text-base sm:text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 transition-[background-color,border-color] duration-150 ease-[var(--ease-out-expo)]"
 				/>
 			</div>
 
@@ -346,9 +350,29 @@
 			</button>
 		</div>
 	{:else if loading && !data}
-		<div role="status" aria-live="polite" class="p-10 text-center text-xs text-slate-600">
-			<i class="fa-solid fa-circle-notch fa-spin text-emerald-700 text-lg block mb-2" aria-hidden="true"></i>
-			Loading monthly wallchart…
+		<div role="status" aria-live="polite" class="p-4 sm:p-5 space-y-3 animate-pulse">
+			<span class="sr-only">Loading monthly wallchart…</span>
+			<div class="flex items-center gap-2 pb-2 border-b border-slate-200/70">
+				<div class="h-4 w-32 sm:w-44 rounded bg-slate-200/80 shrink-0"></div>
+				<div class="flex-1 grid grid-cols-7 sm:grid-cols-14 gap-1.5">
+					{#each Array(14) as _, i (i)}
+						<div class="h-6 rounded bg-slate-200/70 {i >= 7 ? 'hidden sm:block' : ''}"></div>
+					{/each}
+				</div>
+			</div>
+			{#each Array(6) as _, r (r)}
+				<div class="flex items-center gap-2 py-1">
+					<div class="w-32 sm:w-44 shrink-0 space-y-1.5">
+						<div class="h-3.5 w-24 sm:w-32 rounded bg-slate-200/80"></div>
+						<div class="h-2.5 w-16 sm:w-20 rounded bg-slate-100"></div>
+					</div>
+					<div class="flex-1 grid grid-cols-7 sm:grid-cols-14 gap-1.5">
+						{#each Array(14) as _, c (c)}
+							<div class="h-9 rounded bg-slate-100/90 {c >= 7 ? 'hidden sm:block' : ''}"></div>
+						{/each}
+					</div>
+				</div>
+			{/each}
 		</div>
 	{:else if !data || data.matrix.length === 0}
 		<div class="p-10 text-center text-xs text-slate-600">
@@ -379,10 +403,10 @@
 						{#each dayHeaders as dh (dh.day)}
 							<th
 								scope="col"
-								class="px-1 py-2 text-center font-semibold min-w-[30px] border-r border-slate-100 tabular-nums {dh.isToday
-									? 'bg-emerald-50 text-emerald-800 ring-2 ring-inset ring-[#4ca850]'
+								class="px-1 py-2 text-center font-semibold min-w-[44px] sm:min-w-[34px] border-r border-slate-100 tabular-nums {dh.isToday
+									? 'bg-emerald-50 text-emerald-900 shadow-[inset_1px_0_0_#2b6b2f] border-b-2 border-b-[#2b6b2f]'
 									: dh.isWeekend
-										? 'bg-slate-100/90 text-slate-600'
+										? 'bg-slate-100/85 text-slate-600'
 										: 'text-slate-700'}"
 							>
 								<span class="block text-[9px] uppercase leading-none opacity-80">{dh.weekday}</span>
@@ -394,7 +418,7 @@
 
 				<tbody class="divide-y divide-slate-100">
 					{#each filteredMatrix as row (row.email)}
-						<tr class="hover:bg-slate-50/70 transition-colors">
+						<tr class="hover:bg-slate-50/70 transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)]">
 							<th
 								scope="row"
 								class="sticky left-0 z-10 bg-white px-2.5 sm:px-4 py-2 text-left border-r border-slate-200/80 min-w-[116px] max-w-[128px] sm:min-w-[180px] sm:max-w-[200px]"
@@ -403,7 +427,7 @@
 								<p class="text-[10px] text-slate-600 truncate font-normal">{row.department}</p>
 							</th>
 
-							{#each row.days as cell (cell.day)}
+							{#each row.days as cell, idx (cell.day)}
 								{@const cellKey = `${row.email}:${cell.day}`}
 								{@const isInspectable =
 									cell.status === 'leave' ||
@@ -411,19 +435,23 @@
 									cell.status === 'handover' ||
 									cell.status === 'holiday'}
 								{@const isSelected = selectedCell?.key === cellKey}
+								{@const isSick = isSickLeaveCell(cell)}
+								{@const isToday = Boolean(dayHeaders[idx]?.isToday)}
 								<td
 									title="{row.name} • {cell.date} • {cell.status.toUpperCase()}{cell.detail ? `: ${cell.detail}` : ''}"
-									class="px-0.5 py-1.5 text-center border-r border-slate-100/80 tabular-nums select-none {isSelected ? 'ring-2 ring-inset ring-slate-900' : ''} {cell.status === 'weekend'
-										? 'bg-slate-100/70 text-slate-500'
+									class="px-0.5 py-0.5 text-center min-w-[44px] sm:min-w-[34px] border-r border-slate-100/80 tabular-nums select-none {isToday ? 'shadow-[inset_1px_0_0_#2b6b2f]' : ''} {isSelected ? 'outline-2 -outline-offset-2 outline-slate-900' : ''} {cell.status === 'weekend'
+										? 'bg-slate-100/85 text-slate-600'
 										: cell.status === 'holiday'
 											? 'bg-amber-100/80 text-amber-900'
-											: cell.status === 'leave'
-												? 'bg-[#2b6b2f] text-white font-bold'
-												: cell.status === 'pending'
-													? 'bg-amber-400 text-amber-950 font-bold'
-													: cell.status === 'handover'
-														? 'bg-[#1073af]/12 text-[#1073af] font-semibold'
-														: 'bg-white text-emerald-800/45'}"
+											: isSick
+												? 'wallchart-sick-hatch text-rose-900 border border-rose-300 font-bold'
+												: cell.status === 'leave'
+													? 'bg-[#2b6b2f] text-white font-bold'
+													: cell.status === 'pending'
+														? 'bg-amber-50 border border-dashed border-amber-700 text-amber-950 font-bold'
+														: cell.status === 'handover'
+															? 'bg-[#1073af]/12 text-[#0a4c75] font-semibold'
+															: 'bg-white'}"
 								>
 									{#if isInspectable}
 										<button
@@ -437,7 +465,7 @@
 													cell.detail || cell.code || cell.status
 												)}
 											aria-pressed={isSelected}
-											class="w-full min-h-[28px] flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-slate-900 rounded-xs"
+											class="w-full min-h-[44px] flex items-center justify-center cursor-pointer transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-slate-900 rounded-xs"
 										>
 											{#if cell.status === 'holiday'}
 												<i class="fa-solid fa-flag text-[10px]" aria-hidden="true"></i>
@@ -454,10 +482,10 @@
 											{/if}
 										</button>
 									{:else if cell.status === 'weekend'}
-										<span aria-hidden="true">•</span>
+										<span class="inline-flex items-center justify-center min-h-[44px]" aria-hidden="true">•</span>
 										<span class="sr-only">Weekend ({cell.date})</span>
 									{:else}
-										<span aria-hidden="true">✓</span>
+										<span class="inline-block min-h-[44px]" aria-hidden="true"></span>
 										<span class="sr-only">Available</span>
 									{/if}
 								</td>
@@ -482,7 +510,7 @@
 									title={conflicts
 										? `Scheduling Conflict: ${conflicts.map((c) => `${c.department} (${c.count} away)`).join(', ')}`
 										: ''}
-									class="px-0.5 py-1.5 text-center border-r border-rose-100 {isOverlapSelected ? 'ring-2 ring-inset ring-rose-800' : ''}"
+									class="px-0.5 py-0.5 text-center min-w-[44px] sm:min-w-[34px] border-r border-rose-100 {dh.isToday ? 'shadow-[inset_1px_0_0_#2b6b2f]' : ''} {isOverlapSelected ? 'outline-2 -outline-offset-2 outline-rose-800' : ''}"
 								>
 									{#if conflicts}
 										<button
@@ -496,7 +524,7 @@
 													conflicts.map((c) => `${c.department} (${c.count} away)`).join(', ')
 												)}
 											aria-pressed={isOverlapSelected}
-											class="inline-flex items-center justify-center w-6 h-6 rounded-full cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-rose-800"
+											class="w-full min-w-[44px] sm:min-w-0 min-h-[44px] inline-flex items-center justify-center rounded-md cursor-pointer transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-rose-800"
 										>
 											<span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-rose-600 text-white font-bold text-[10px]" aria-hidden="true">
 												!
@@ -523,7 +551,7 @@
 				<div class="min-w-0 space-y-0.5">
 					<div class="flex flex-wrap items-center gap-2">
 						<span class="font-bold text-slate-900">{selectedCell.staffName}</span>
-						<span class="text-slate-500 tabular-nums">{selectedCell.date}</span>
+						<span class="text-slate-600 tabular-nums">{selectedCell.date}</span>
 						<span class="px-2 py-0.5 rounded-full text-[10px] font-bold {selectedStatusBadgeClass(selectedCell.status)}">
 							{selectedStatusLabel(selectedCell.status)}
 						</span>
@@ -536,7 +564,7 @@
 					type="button"
 					onclick={() => (selectedCell = null)}
 					aria-label="Dismiss cell details"
-					class="min-w-[44px] min-h-[44px] -mr-2 rounded-xl flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-200/70 shrink-0 cursor-pointer transition-[background-color,color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
+					class="min-w-[44px] min-h-[44px] -mr-2 rounded-xl flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 shrink-0 cursor-pointer transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
 				>
 					<i class="fa-solid fa-xmark" aria-hidden="true"></i>
 				</button>
@@ -551,11 +579,15 @@
 					Approved Leave
 				</span>
 				<span class="inline-flex items-center gap-1.5">
-					<span class="w-4 h-4 rounded bg-amber-400 text-amber-950 text-[9px] font-bold inline-flex items-center justify-center">?</span>
+					<span class="w-4 h-4 rounded wallchart-sick-hatch border border-rose-300 text-rose-900 text-[9px] font-bold inline-flex items-center justify-center">SK</span>
+					Sick Leave
+				</span>
+				<span class="inline-flex items-center gap-1.5">
+					<span class="w-4 h-4 rounded bg-amber-50 border border-dashed border-amber-700 text-amber-950 text-[9px] font-bold inline-flex items-center justify-center">?</span>
 					Pending Review
 				</span>
 				<span class="inline-flex items-center gap-1.5">
-					<span class="w-4 h-4 rounded bg-[#1073af]/12 text-[#1073af] text-[9px] inline-flex items-center justify-center">
+					<span class="w-4 h-4 rounded bg-[#1073af]/12 text-[#0a4c75] text-[9px] inline-flex items-center justify-center">
 						<i class="fa-solid fa-handshake" aria-hidden="true"></i>
 					</span>
 					Handover Cover
@@ -567,7 +599,7 @@
 					Public Holiday
 				</span>
 				<span class="inline-flex items-center gap-1.5">
-					<span class="w-4 h-4 rounded bg-slate-200 text-slate-700 text-[9px] inline-flex items-center justify-center">•</span>
+					<span class="w-4 h-4 rounded bg-slate-100/85 border border-slate-200/80 text-slate-600 text-[9px] inline-flex items-center justify-center">•</span>
 					Weekend
 				</span>
 				<span class="inline-flex items-center gap-1.5">

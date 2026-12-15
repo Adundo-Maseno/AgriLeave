@@ -6,6 +6,7 @@
 	import { appState, getInitialViewFromUrl, navigateToApplyLeave, setActiveView, type ViewId } from '$lib/nav.svelte';
 	import { getInitials } from '$lib/format';
 	import { toastState, dismissToast, notifySuccess } from '$lib/toast.svelte';
+	import { focusTrap } from '$lib/actions/focusTrap';
 	import AiAssistantWidget from '$lib/components/AiAssistantWidget.svelte';
 
 	let { children } = $props();
@@ -133,6 +134,18 @@
 
 	let initializing = false;
 	let initError = $state('');
+	let isDesktop = $state(true);
+
+	$effect(() => {
+		if (typeof window === 'undefined') return;
+		const mq = window.matchMedia('(min-width: 1024px)');
+		isDesktop = mq.matches;
+		const onChange = (e: MediaQueryListEvent) => {
+			isDesktop = e.matches;
+		};
+		mq.addEventListener('change', onChange);
+		return () => mq.removeEventListener('change', onChange);
+	});
 
 	let showCommandPalette = $state(false);
 	let paletteQuery = $state('');
@@ -461,6 +474,7 @@
 
 		<!-- Sidebar -->
 		<aside
+			inert={!isDesktop && !appState.sidebarOpen}
 			class="fixed inset-y-0 left-0 z-40 w-72 max-w-[85vw] h-dvh pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] glass-sidebar text-[#0b1f1c] flex flex-col transition-transform duration-200 ease-out lg:relative lg:h-auto lg:pt-0 lg:pb-0 lg:w-68 lg:translate-x-0 overflow-hidden print:hidden {appState.sidebarOpen
 				? 'translate-x-0'
 				: '-translate-x-full'}"
@@ -493,7 +507,7 @@
 					class="lg:hidden w-11 h-11 rounded-xl flex items-center justify-center text-[#0b1f1c]/70 hover:text-[#0b1f1c] hover:bg-slate-200/60 transition-ui cursor-pointer"
 					aria-label="Close menu"
 				>
-					<i class="fa-solid fa-xmark"></i>
+					<i class="fa-solid fa-xmark" aria-hidden="true"></i>
 				</button>
 			</div>
 
@@ -512,19 +526,13 @@
 									onclick={() => setActiveView(item.id)}
 									aria-current={isActive ? 'page' : undefined}
 									class="group w-full min-h-[44px] flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-ui pressable cursor-pointer {isActive
-										? 'bg-[#2b6b2f] text-white border border-[#215325] shadow-xs'
+										? 'bg-[#f1f9f1] text-[#215325] border border-[#b9e5bc] font-semibold'
 										: 'text-[#0b1f1c]/80 border border-transparent hover:bg-brand-green-950/[0.05] hover:text-[#0b1f1c] hover:translate-x-0.5'}"
 								>
 									<span class="flex items-center gap-3 min-w-0">
-										<span
-											class="w-1 h-4 rounded-full shrink-0 transition-ui {isActive
-												? 'bg-white/90'
-												: 'bg-transparent group-hover:bg-[#4ca850]/45'}"
-											aria-hidden="true"
-										></span>
 										<i
 											class="fa-solid {item.icon} w-4 text-center text-xs shrink-0 {isActive
-												? 'text-white'
+												? 'text-[#2b6b2f]'
 												: 'text-[#2b6b2f]/80 group-hover:text-[#2b6b2f]'}"
 											aria-hidden="true"
 										></i>
@@ -564,8 +572,8 @@
 							aria-valuemax={100}
 						>
 							<div
-								class="h-full rounded-full bg-gradient-to-r from-[#2b6b2f] via-[#4ca850] to-[#1073af] transition-[width] duration-500 ease-out"
-								style="width: {pct}%"
+								class="h-full w-full origin-left rounded-full bg-gradient-to-r from-[#2b6b2f] via-[#4ca850] to-[#1073af] transition-transform duration-200 ease-[var(--ease-out-expo)]"
+								style="transform: scaleX({Math.min(100, Math.max(0, pct)) / 100})"
 							></div>
 						</div>
 					</div>
@@ -610,11 +618,6 @@
 						<i class="fa-solid fa-bars" aria-hidden="true"></i>
 					</button>
 					<div class="min-w-0">
-						{#if activeNavItem}
-							<p class="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#2b6b2f] leading-none mb-1 hidden sm:block">
-								{activeNavItem.section}
-							</p>
-						{/if}
 						<p class="text-sm sm:text-base font-bold text-[#0b1f1c] tracking-tight truncate leading-tight">
 							{activeNavItem?.label || 'AgriLeave'}
 						</p>
@@ -654,7 +657,7 @@
 							<span class="text-[11px] font-semibold uppercase tracking-wider text-[#1073af]">
 								{user.role}
 							</span>
-							<i class="fa-solid fa-chevron-down text-[9px] text-slate-500" aria-hidden="true"></i>
+							<i class="fa-solid fa-chevron-down text-[9px] text-slate-600" aria-hidden="true"></i>
 						</button>
 					</div>
 				{/if}
@@ -767,6 +770,7 @@
 	<!-- Global Command Palette Modal -->
 	{#if showCommandPalette && user}
 		<div
+			use:focusTrap
 			class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs p-0 sm:p-4 animate-fade-in print:hidden"
 			role="dialog"
 			aria-modal="true"
@@ -780,11 +784,14 @@
 			<div class="glass-modal rounded-t-2xl sm:rounded-2xl max-w-lg w-full max-h-[85dvh] sm:max-h-[78vh] overflow-hidden flex flex-col animate-modal-pop">
 				<div class="h-[2px] w-full brand-accent-bar shrink-0" aria-hidden="true"></div>
 
-				<div class="px-4 py-3 border-b border-slate-200/80 bg-white/85 flex items-center gap-2.5 shrink-0">
+				<div class="px-4 py-3 border-b border-slate-200/80 bg-white/85 flex items-center gap-2.5 shrink-0 focus-within:ring-2 focus-within:ring-inset focus-within:ring-[#2b6b2f]">
 					<i class="fa-solid fa-magnifying-glass text-sm text-[#2b6b2f] shrink-0" aria-hidden="true"></i>
 					<input
 						bind:this={paletteInputEl}
 						type="text"
+						role="combobox"
+						aria-expanded="true"
+						aria-activedescendant={filteredPaletteEntries.length > 0 ? `cmd-opt-${paletteIndex}` : undefined}
 						bind:value={paletteQuery}
 						oninput={() => {
 							paletteIndex = 0;
@@ -793,7 +800,7 @@
 						aria-label="Search navigation and quick actions"
 						aria-controls="command-palette-list"
 						autocomplete="off"
-						class="min-h-[40px] flex-1 min-w-0 bg-transparent text-base sm:text-sm text-[#0b1f1c] placeholder:text-slate-500 focus:outline-none"
+						class="min-h-[40px] flex-1 min-w-0 bg-transparent text-base sm:text-sm text-[#0b1f1c] placeholder:text-slate-600 focus:outline-none"
 					/>
 					{#if paletteQuery}
 						<button
@@ -803,7 +810,7 @@
 								paletteIndex = 0;
 								paletteInputEl?.focus();
 							}}
-							class="min-w-[36px] min-h-[36px] rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2b6b2f]"
+							class="min-w-[44px] min-h-[44px] rounded-lg text-slate-600 hover:text-slate-800 hover:bg-slate-100 flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2b6b2f]"
 							aria-label="Clear search"
 						>
 							<i class="fa-solid fa-delete-left text-xs" aria-hidden="true"></i>
@@ -812,7 +819,7 @@
 					<button
 						type="button"
 						onclick={closeCommandPalette}
-						class="min-w-[44px] min-h-[44px] -mr-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2b6b2f]"
+						class="min-w-[44px] min-h-[44px] -mr-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2b6b2f]"
 						aria-label="Close command palette"
 					>
 						<i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
@@ -834,6 +841,7 @@
 						{#each filteredPaletteEntries as entry, idx (entry.id)}
 							{@const isSelected = idx === paletteIndex}
 							<button
+								id="cmd-opt-{idx}"
 								type="button"
 								role="option"
 								aria-selected={isSelected}
@@ -859,7 +867,7 @@
 									</span>
 									<span class="min-w-0">
 										<span class="block text-sm font-semibold truncate">{entry.label}</span>
-										<span class="block text-[11px] text-slate-500 truncate">{entry.section}</span>
+										<span class="block text-[11px] text-slate-600 truncate">{entry.section}</span>
 									</span>
 								</span>
 								<span class="flex items-center gap-2 shrink-0">
@@ -903,6 +911,7 @@
 	<!-- Account Profile & Self-Service Change Password Modal -->
 	{#if accountModalOpen && user}
 		<div
+			use:focusTrap
 			class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs p-0 sm:p-4 animate-fade-in print:hidden"
 			role="dialog"
 			aria-modal="true"
@@ -940,32 +949,32 @@
 
 				<div class="p-4 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-6 text-sm">
 					<!-- Account Summary -->
-					<section aria-label="Account summary" class="space-y-2.5">
+					<section aria-label="Account summary" class="space-y-2">
 						<h3 class="text-xs font-semibold uppercase tracking-wider text-slate-600">Account Summary</h3>
-						<dl class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-							<div class="p-3 rounded-xl bg-slate-50/85 border border-slate-200/75">
+						<dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 text-xs">
+							<div class="py-2.5 border-b border-slate-200/60">
 								<dt class="text-slate-600 mb-0.5">Full Name</dt>
 								<dd class="font-semibold text-[#0b1f1c] truncate">{user.name}</dd>
 							</div>
-							<div class="p-3 rounded-xl bg-slate-50/85 border border-slate-200/75">
+							<div class="py-2.5 border-b border-slate-200/60">
 								<dt class="text-slate-600 mb-0.5">Email Address</dt>
 								<dd class="font-semibold text-[#0b1f1c] truncate">{user.email}</dd>
 							</div>
-							<div class="p-3 rounded-xl bg-slate-50/85 border border-slate-200/75">
+							<div class="py-2.5 border-b border-slate-200/60">
 								<dt class="text-slate-600 mb-0.5">Role</dt>
 								<dd class="font-semibold uppercase tracking-wide text-[#1073af]">{user.role}</dd>
 							</div>
-							<div class="p-3 rounded-xl bg-slate-50/85 border border-slate-200/75">
+							<div class="py-2.5 border-b border-slate-200/60">
 								<dt class="text-slate-600 mb-0.5">Department</dt>
 								<dd class="font-semibold text-[#0b1f1c] truncate">{user.department || 'Unassigned'}</dd>
 							</div>
-							<div class="p-3 rounded-xl bg-slate-50/85 border border-slate-200/75">
+							<div class="py-2.5 border-b border-slate-200/60">
 								<dt class="text-slate-600 mb-0.5">Supervisor</dt>
 								<dd class="font-semibold text-[#0b1f1c] truncate">
 									{user.supervisorName || user.supervisorEmail || 'Not assigned'}
 								</dd>
 							</div>
-							<div class="p-3 rounded-xl bg-slate-50/85 border border-slate-200/75">
+							<div class="py-2.5 border-b border-slate-200/60">
 								<dt class="text-slate-600 mb-0.5">Working Schedule</dt>
 								<dd class="font-semibold text-[#0b1f1c] tabular-nums">{user.workingHoursPerDay} hrs/day</dd>
 							</div>

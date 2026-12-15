@@ -5,6 +5,7 @@
 	import { DEPARTMENTS, formatDate } from '$lib/format';
 	import { notifySuccess, notifyError } from '$lib/toast.svelte';
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
+	import { focusTrap } from '$lib/actions/focusTrap';
 
 	type AdminTab = 'operations' | 'holidays' | 'blackouts' | 'config' | 'audit';
 
@@ -188,6 +189,23 @@
 			{ id: 'audit', label: 'Audit Logs' }
 		]
 	);
+
+	function handleAdminTabKeydown(e: KeyboardEvent) {
+		const tabs = visibleTabs;
+		const idx = tabs.findIndex((t) => t.id === activeTab);
+		if (idx === -1) return;
+		let nextIdx = -1;
+		if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
+		else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabs.length) % tabs.length;
+		else if (e.key === 'Home') nextIdx = 0;
+		else if (e.key === 'End') nextIdx = tabs.length - 1;
+		if (nextIdx === -1) return;
+		e.preventDefault();
+		const nextId = tabs[nextIdx].id;
+		activeTab = nextId;
+		const btn = document.getElementById(`admin-tab-${nextId}`);
+		btn?.focus();
+	}
 	let health = $state<SystemHealth | null>(null);
 	let checkingHealth = $state(false);
 
@@ -553,7 +571,7 @@
 	<!-- Page Header -->
 	<section
 		aria-labelledby="sys-admin-heading"
-		class="relative overflow-hidden glass-panel shade-card-emerald rounded-2xl p-4 sm:p-6 flex items-start gap-3"
+		class="relative overflow-hidden glass-panel rounded-2xl p-4 sm:p-6 flex items-start gap-3"
 	>
 		<div class="brand-accent-bar absolute inset-x-0 top-0 h-[2px]" aria-hidden="true"></div>
 		<span class="mt-0.5 text-emerald-700 bg-transparent shrink-0" aria-hidden="true">
@@ -573,13 +591,18 @@
 	<div
 		role="tablist"
 		aria-label="System Administration Sections"
+		tabindex="-1"
+		onkeydown={handleAdminTabKeydown}
 		class="flex w-full sm:w-auto sm:inline-flex overflow-x-auto flex-nowrap no-scrollbar p-1 rounded-xl glass-pill gap-1"
 	>
 		{#each visibleTabs as tab (tab.id)}
 			<button
+				id="admin-tab-{tab.id}"
 				type="button"
 				role="tab"
 				aria-selected={activeTab === tab.id}
+				aria-controls="admin-panel-{tab.id}"
+				tabindex={activeTab === tab.id ? 0 : -1}
 				onclick={() => (activeTab = tab.id)}
 				class="shrink-0 whitespace-nowrap min-h-[44px] px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-[background-color,color,box-shadow] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 {activeTab === tab.id
 					? 'bg-white text-slate-900 shadow-xs border border-slate-200/70'
@@ -591,8 +614,17 @@
 	</div>
 
 	{#if loading}
-		<div class="glass-panel rounded-2xl p-12 text-center text-sm text-slate-600" role="status" aria-live="polite">
-			<i class="fa-solid fa-circle-notch fa-spin mr-2 text-emerald-700" aria-hidden="true"></i>Loading administration controls...
+		<div class="glass-panel rounded-2xl p-4 sm:p-6 divide-y divide-slate-200/60 animate-pulse" role="status" aria-live="polite">
+			<span class="sr-only">Loading administration controls...</span>
+			{#each Array(5) as _, i (i)}
+				<div class="py-4 first:pt-1 last:pb-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+					<div class="space-y-2 flex-1">
+						<div class="h-4 w-48 rounded bg-slate-200/80"></div>
+						<div class="h-3 w-72 max-w-full rounded bg-slate-100"></div>
+					</div>
+					<div class="h-10 w-36 rounded-xl bg-slate-200/70 shrink-0"></div>
+				</div>
+			{/each}
 		</div>
 	{:else if loadError}
 		<div role="alert" class="glass-panel rounded-2xl border-rose-200/90 p-10 text-center text-sm text-slate-600 space-y-3">
@@ -610,11 +642,16 @@
 			</button>
 		</div>
 	{:else if activeTab === 'operations'}
-		<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+		<div
+			id="admin-panel-operations"
+			role="tabpanel"
+			aria-labelledby="admin-tab-operations"
+			class="grid grid-cols-1 md:grid-cols-2 gap-6"
+		>
 			<!-- Monthly Leave Accrual -->
 			<section
 				aria-labelledby="accrual-heading"
-				class="glass-card shade-card-emerald rounded-2xl p-4 sm:p-6 flex flex-col justify-between gap-5"
+				class="glass-card rounded-2xl p-4 sm:p-6 flex flex-col justify-between gap-5"
 			>
 				<div class="space-y-2.5">
 					<div class="flex items-center gap-2.5">
@@ -644,7 +681,7 @@
 			<!-- Year-End Rollover Engine -->
 			<section
 				aria-labelledby="rollover-heading"
-				class="glass-card shade-card-blue rounded-2xl p-4 sm:p-6 flex flex-col justify-between gap-5"
+				class="glass-card rounded-2xl p-4 sm:p-6 flex flex-col justify-between gap-5"
 			>
 				<div class="space-y-2.5">
 					<div class="flex items-center gap-2.5">
@@ -681,7 +718,7 @@
 			<!-- Daily Heartbeat -->
 			<section
 				aria-labelledby="heartbeat-heading"
-				class="md:col-span-2 glass-panel shade-card-slate rounded-2xl p-4 sm:p-6 space-y-4"
+				class="md:col-span-2 glass-panel rounded-2xl p-4 sm:p-6 space-y-4"
 			>
 				<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
 					<div class="flex items-start gap-2.5">
@@ -709,20 +746,20 @@
 				</div>
 
 				{#if heartbeatResult}
-					<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-						<div class="p-3.5 rounded-xl border border-slate-200/80 bg-slate-50/70">
-							<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 block">Run Date</span>
-							<div class="mt-1 font-bold text-slate-900 tabular-nums">{heartbeatResult.date}</div>
+					<dl class="divide-y divide-slate-200/60 border-t border-slate-200/60 text-xs">
+						<div class="py-2.5 flex items-center justify-between gap-3">
+							<dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Run Date</dt>
+							<dd class="font-bold text-slate-900 tabular-nums">{heartbeatResult.date}</dd>
 						</div>
-						<div class="p-3.5 rounded-xl border border-[#1073af]/25 bg-[#1073af]/8">
-							<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 block">Away Today</span>
-							<div class="mt-1 text-base font-extrabold text-[#1073af] tabular-nums">{heartbeatResult.awayTodayCount}</div>
+						<div class="py-2.5 flex items-center justify-between gap-3">
+							<dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Away Today</dt>
+							<dd class="text-sm font-extrabold text-[#1073af] tabular-nums">{heartbeatResult.awayTodayCount}</dd>
 						</div>
-						<div class="p-3.5 rounded-xl border border-amber-200/80 bg-amber-50/50">
-							<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 block">Expired BFW Updated</span>
-							<div class="mt-1 text-base font-extrabold text-amber-800 tabular-nums">{heartbeatResult.expiredBfwUpdated}</div>
+						<div class="py-2.5 flex items-center justify-between gap-3">
+							<dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Expired BFW Updated</dt>
+							<dd class="text-sm font-extrabold text-amber-800 tabular-nums">{heartbeatResult.expiredBfwUpdated}</dd>
 						</div>
-					</div>
+					</dl>
 					{#if heartbeatResult.message}
 						<p class="text-xs text-slate-600 text-pretty">{heartbeatResult.message}</p>
 					{/if}
@@ -732,7 +769,7 @@
 			<!-- System Diagnostics -->
 			<section
 				aria-labelledby="diagnostics-heading"
-				class="md:col-span-2 glass-panel shade-card-slate rounded-2xl p-4 sm:p-6 space-y-4"
+				class="md:col-span-2 glass-panel rounded-2xl p-4 sm:p-6 space-y-4"
 			>
 				<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
 					<div class="flex items-start gap-2.5">
@@ -760,36 +797,34 @@
 				</div>
 
 				{#if health}
-					<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-						<div class="p-4 rounded-xl border {health.dbConnected ? 'shade-card-emerald bg-emerald-50/50 border-emerald-200/80' : 'shade-card-rose bg-rose-50/50 border-rose-200/80'}">
-							<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 block">Database</span>
-							<div class="mt-1.5 flex items-center gap-1.5 font-bold {health.dbConnected ? 'text-emerald-800' : 'text-rose-800'}">
+					<dl class="divide-y divide-slate-200/60 border-t border-slate-200/60 text-xs">
+						<div class="py-2.5 flex items-center justify-between gap-3">
+							<dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Database</dt>
+							<dd class="flex items-center gap-1.5 font-bold {health.dbConnected ? 'text-emerald-800' : 'text-rose-800'}">
 								<i class="fa-solid {health.dbConnected ? 'fa-circle-check' : 'fa-circle-xmark'}" aria-hidden="true"></i>
 								<span>{health.dbConnected ? 'Connected' : 'Disconnected'}</span>
-							</div>
+							</dd>
 						</div>
-						<div class="p-4 rounded-xl border {health.hasStaffTable && health.hasSessionsTable ? 'shade-card-emerald bg-emerald-50/50 border-emerald-200/80' : 'shade-card-amber bg-amber-50/50 border-amber-200/80'}">
-							<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 block">Tables Status</span>
-							<div class="mt-1.5 font-bold text-slate-900 tabular-nums">
+						<div class="py-2.5 flex items-center justify-between gap-3">
+							<dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Tables Status</dt>
+							<dd class="text-right font-bold text-slate-900 tabular-nums">
 								{health.tablesCount ?? 0} tables
-								<span class="font-normal text-slate-600 block text-[11px] mt-0.5">
-									staff: {health.hasStaffTable ? 'OK' : 'Missing'} • sessions: {health.hasSessionsTable ? 'OK' : 'Missing'}
+								<span class="font-normal text-slate-600 ml-1.5 text-[11px]">
+									(staff: {health.hasStaffTable ? 'OK' : 'Missing'} • sessions: {health.hasSessionsTable ? 'OK' : 'Missing'})
 								</span>
-							</div>
+							</dd>
 						</div>
-						<div class="p-4 rounded-xl border border-slate-200/80 bg-slate-50/70">
-							<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 block">Active Admins</span>
-							<div class="mt-1.5 text-base font-extrabold text-slate-900 tabular-nums">
-								{health.activeAdminsCount ?? 0}
-							</div>
+						<div class="py-2.5 flex items-center justify-between gap-3">
+							<dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Active Admins</dt>
+							<dd class="text-sm font-extrabold text-slate-900 tabular-nums">{health.activeAdminsCount ?? 0}</dd>
 						</div>
-						<div class="p-4 rounded-xl border {health.googleOAuthConfigured ? 'shade-card-emerald bg-emerald-50/50 border-emerald-200/80' : 'shade-card-amber bg-amber-50/50 border-amber-200/80'}">
-							<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 block">Google OAuth</span>
-							<div class="mt-1.5 font-bold {health.googleOAuthConfigured ? 'text-emerald-800' : 'text-amber-800'}">
+						<div class="py-2.5 flex items-center justify-between gap-3">
+							<dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Google OAuth</dt>
+							<dd class="font-bold {health.googleOAuthConfigured ? 'text-emerald-800' : 'text-amber-800'}">
 								{health.googleOAuthConfigured ? 'Configured' : 'Not Configured'}
-							</div>
+							</dd>
 						</div>
-					</div>
+					</dl>
 					{#if health.error}
 						<div role="alert" class="p-3.5 rounded-xl bg-rose-50 border border-rose-200/80 text-rose-800 text-xs">
 							{health.errorCode ? `[${health.errorCode}] ` : ''}{health.error}
@@ -803,7 +838,7 @@
 			<!-- Legacy JSON Import -->
 			<section
 				aria-labelledby="json-import-heading"
-				class="md:col-span-2 glass-panel shade-card-amber rounded-2xl p-4 sm:p-6 space-y-4"
+				class="md:col-span-2 glass-panel rounded-2xl p-4 sm:p-6 space-y-4"
 			>
 				<div class="flex items-start gap-2.5">
 					<span class="mt-0.5 bg-transparent text-amber-700 shrink-0" aria-hidden="true">
@@ -819,7 +854,7 @@
 					</div>
 				</div>
 				<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-					<div class="p-4 rounded-xl border border-dashed border-slate-300/90 bg-slate-50/70">
+					<div class="p-4 rounded-xl border border-slate-200/80 bg-white">
 						<label for="import-staff-json" class="block text-xs font-semibold text-slate-800 mb-2">
 							Staff Data (<code class="font-mono">staff_data.json</code>)
 						</label>
@@ -836,7 +871,7 @@
 							</p>
 						{/if}
 					</div>
-					<div class="p-4 rounded-xl border border-dashed border-slate-300/90 bg-slate-50/70">
+					<div class="p-4 rounded-xl border border-slate-200/80 bg-white">
 						<label for="import-apps-json" class="block text-xs font-semibold text-slate-800 mb-2">
 							Leave Applications (<code class="font-mono">leave_applications.json</code>)
 						</label>
@@ -868,7 +903,7 @@
 			<!-- Danger Zone: Clear All Data Except Super Admin -->
 			<section
 				aria-labelledby="danger-clear-data-heading"
-				class="md:col-span-2 glass-panel shade-card-rose rounded-2xl border-rose-200/90 p-4 sm:p-6 space-y-4"
+				class="md:col-span-2 glass-panel rounded-2xl border-rose-200/90 p-4 sm:p-6 space-y-4"
 			>
 				<div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
 					<div class="flex items-start gap-2.5">
@@ -914,8 +949,13 @@
 			</section>
 		</div>
 	{:else if activeTab === 'holidays'}
-		<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-			<section aria-labelledby="add-holiday-heading" class="glass-panel shade-card-emerald rounded-2xl p-4 sm:p-6">
+		<div
+			id="admin-panel-holidays"
+			role="tabpanel"
+			aria-labelledby="admin-tab-holidays"
+			class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start"
+		>
+			<section aria-labelledby="add-holiday-heading" class="glass-panel rounded-2xl p-4 sm:p-6">
 				<form onsubmit={addHoliday} class="space-y-4">
 					<h2 id="add-holiday-heading" class="text-sm font-bold text-slate-900 text-balance">Add Gazetted Holiday</h2>
 					<div>
@@ -964,7 +1004,7 @@
 			</section>
 
 			<section aria-labelledby="holidays-list-heading" class="lg:col-span-2 glass-panel rounded-2xl overflow-hidden">
-				<div class="shade-card-slate px-4 sm:px-6 py-4 border-b border-slate-200/70 flex flex-wrap items-center justify-between gap-3">
+				<div class="px-4 sm:px-6 py-4 border-b border-slate-200/70 flex flex-wrap items-center justify-between gap-3">
 					<div class="flex items-center gap-2">
 						<h2 id="holidays-list-heading" class="text-sm font-bold text-slate-900 text-balance">Gazetted Holidays</h2>
 						<span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200/80 text-[11px] font-bold text-slate-700 tabular-nums">
@@ -1013,8 +1053,13 @@
 			</section>
 		</div>
 	{:else if activeTab === 'blackouts' && blackoutsEnabled}
-		<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-			<section aria-labelledby="add-blackout-heading" class="glass-panel shade-card-amber rounded-2xl p-4 sm:p-6">
+		<div
+			id="admin-panel-blackouts"
+			role="tabpanel"
+			aria-labelledby="admin-tab-blackouts"
+			class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start"
+		>
+			<section aria-labelledby="add-blackout-heading" class="glass-panel rounded-2xl p-4 sm:p-6">
 				<form onsubmit={saveBlackout} class="space-y-3.5">
 					<h2 id="add-blackout-heading" class="text-sm font-bold text-slate-900 text-balance">Add Blackout Period</h2>
 					<div>
@@ -1108,7 +1153,7 @@
 			</section>
 
 			<section aria-labelledby="blackouts-list-heading" class="lg:col-span-2 glass-panel rounded-2xl overflow-hidden">
-				<div class="shade-card-slate px-4 sm:px-6 py-4 border-b border-slate-200/70 flex items-center justify-between gap-2">
+				<div class="px-4 sm:px-6 py-4 border-b border-slate-200/70 flex items-center justify-between gap-2">
 					<h2 id="blackouts-list-heading" class="text-sm font-bold text-slate-900 text-balance">Configured Blackout Periods</h2>
 					<span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200/80 text-[11px] font-bold text-slate-700 tabular-nums shrink-0">
 						{blackouts.length}
@@ -1149,10 +1194,15 @@
 			</section>
 		</div>
 	{:else if activeTab === 'config'}
-		<div class="space-y-6 max-w-4xl">
+		<div
+			id="admin-panel-config"
+			role="tabpanel"
+			aria-labelledby="admin-tab-config"
+			class="space-y-6 max-w-4xl"
+		>
 			<form onsubmit={saveConfig} class="space-y-6">
 				<!-- Governance Feature & Email Alert Toggles -->
-				<section aria-labelledby="governance-toggles-heading" class="glass-panel shade-card-emerald rounded-2xl p-4 sm:p-6 space-y-5">
+				<section aria-labelledby="governance-toggles-heading" class="glass-panel rounded-2xl p-4 sm:p-6 space-y-5">
 					<div class="flex items-start gap-2.5">
 						<span class="mt-0.5 bg-transparent text-emerald-700 shrink-0" aria-hidden="true">
 							<i class="fa-solid fa-toggle-on text-base"></i>
@@ -1172,7 +1222,7 @@
 							<h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Feature Flags</h3>
 							<div class="space-y-2">
 								{#each FEATURE_TOGGLES as toggle (toggle.key)}
-									<label class="flex items-center justify-between gap-3 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-slate-100/70 cursor-pointer transition-[background-color] duration-150 ease-out">
+									<label class="flex items-center justify-between gap-3 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 cursor-pointer transition-[background-color] duration-150 ease-out">
 										<span class="min-w-0">
 											<span class="block text-xs font-semibold text-slate-900">{toggle.label}</span>
 											<span class="block text-[11px] font-mono text-slate-600 truncate">{toggle.key}</span>
@@ -1192,7 +1242,7 @@
 							<h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Email Alert Toggles</h3>
 							<div class="space-y-2">
 								{#each ALERT_TOGGLES as toggle (toggle.key)}
-									<label class="flex items-center justify-between gap-3 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-slate-100/70 cursor-pointer transition-[background-color] duration-150 ease-out">
+									<label class="flex items-center justify-between gap-3 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 cursor-pointer transition-[background-color] duration-150 ease-out">
 										<span class="min-w-0">
 											<span class="block text-xs font-semibold text-slate-900">{toggle.label}</span>
 											<span class="block text-[11px] font-mono text-slate-600 truncate">{toggle.key}</span>
@@ -1221,7 +1271,7 @@
 				</section>
 
 				<!-- General System Configuration -->
-				<section aria-labelledby="sys-config-heading" class="glass-panel shade-card-slate rounded-2xl p-4 sm:p-6 space-y-4">
+				<section aria-labelledby="sys-config-heading" class="glass-panel rounded-2xl p-4 sm:p-6 space-y-4">
 					<h2 id="sys-config-heading" class="text-sm font-bold text-slate-900 text-balance">System Configuration Keys</h2>
 					{#if generalConfigKeys.length === 0}
 						<p class="text-xs text-slate-600">No additional configuration keys returned.</p>
@@ -1251,7 +1301,7 @@
 			</form>
 
 			<!-- Add Config Key Inline Form -->
-			<section aria-labelledby="add-config-key-heading" class="glass-panel shade-card-blue rounded-2xl p-4 sm:p-6 space-y-4">
+			<section aria-labelledby="add-config-key-heading" class="glass-panel rounded-2xl p-4 sm:p-6 space-y-4">
 				<h2 id="add-config-key-heading" class="text-sm font-bold text-slate-900 text-balance">Add Config Key</h2>
 				<form onsubmit={addConfigKey} class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3 items-end">
 					<div>
@@ -1286,8 +1336,13 @@
 			</section>
 		</div>
 	{:else}
-		<section aria-labelledby="audit-logs-heading" class="glass-panel rounded-2xl overflow-hidden">
-			<div class="shade-card-slate px-4 sm:px-6 py-4 border-b border-slate-200/70 space-y-3">
+		<div
+			id="admin-panel-audit"
+			role="tabpanel"
+			aria-labelledby="admin-tab-audit"
+			class="glass-panel rounded-2xl overflow-hidden"
+		>
+			<div class="px-4 sm:px-6 py-4 border-b border-slate-200/70 space-y-3">
 				<div class="flex items-center justify-between gap-2">
 					<h2 id="audit-logs-heading" class="text-sm font-bold text-slate-900 text-balance">Recent Audit Logs</h2>
 					<span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200/80 text-[11px] font-bold text-slate-700 tabular-nums shrink-0">
@@ -1296,7 +1351,7 @@
 				</div>
 				<div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
 					<div class="relative flex-1">
-						<i class="fa-solid fa-magnifying-glass text-slate-500 text-xs absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
+						<i class="fa-solid fa-magnifying-glass text-slate-600 text-xs absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
 						<label for="audit-search" class="sr-only">Filter audit logs by keyword</label>
 						<input
 							id="audit-search"
@@ -1368,7 +1423,7 @@
 					{/each}
 				{/if}
 			</div>
-		</section>
+		</div>
 	{/if}
 </div>
 
@@ -1387,6 +1442,7 @@
 
 {#if showClearDataModal}
 	<div
+		use:focusTrap
 		role="dialog"
 		aria-modal="true"
 		aria-labelledby="clear-data-modal-title"
@@ -1400,11 +1456,11 @@
 		class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/65 backdrop-blur-xs p-0 sm:p-4 animate-fade-in"
 	>
 		<div class="glass-modal rounded-t-2xl sm:rounded-2xl max-w-lg w-full max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto pb-[env(safe-area-inset-bottom)] sm:pb-0 animate-modal-pop">
-			<div class="h-1 w-full bg-gradient-to-r from-rose-600 via-rose-500 to-amber-500" aria-hidden="true"></div>
+			<div class="h-[2px] w-full bg-rose-700" aria-hidden="true"></div>
 			<header class="sticky top-0 z-10 bg-rose-50/95 backdrop-blur-md px-4 sm:px-6 py-4 border-b border-rose-200/80 flex items-start justify-between gap-3">
 				<div class="flex items-start gap-2.5 min-w-0">
-					<span class="w-8 h-8 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0 mt-0.5" aria-hidden="true">
-						<i class="fa-solid fa-triangle-exclamation text-sm"></i>
+					<span class="text-rose-700 shrink-0 mt-0.5" aria-hidden="true">
+						<i class="fa-solid fa-triangle-exclamation text-base"></i>
 					</span>
 					<div class="min-w-0">
 						<h3 id="clear-data-modal-title" class="text-base font-bold text-rose-950">
@@ -1419,7 +1475,7 @@
 					type="button"
 					disabled={clearingData}
 					onclick={() => (showClearDataModal = false)}
-					class="min-w-[44px] min-h-[44px] -mr-2 rounded-xl flex items-center justify-center text-rose-700 hover:text-rose-950 hover:bg-rose-100/80 cursor-pointer transition-colors"
+					class="min-w-[44px] min-h-[44px] -mr-2 rounded-xl flex items-center justify-center text-rose-700 hover:text-rose-950 hover:bg-rose-100/80 cursor-pointer transition-[background-color,color] duration-150"
 					aria-label="Close clear system data modal"
 				>
 					<i class="fa-solid fa-xmark" aria-hidden="true"></i>
@@ -1491,7 +1547,7 @@
 						type="button"
 						disabled={clearingData}
 						onclick={() => (showClearDataModal = false)}
-						class="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-xl border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer transition-colors"
+						class="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-xl border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer transition-[background-color,color] duration-150"
 					>
 						Cancel
 					</button>

@@ -281,8 +281,7 @@
 <section class="max-w-5xl mx-auto space-y-6 animate-fade-in" aria-label="Apply for Leave">
 	<header class="glass-panel shade-card-slate rounded-2xl p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
 		<div>
-			<div class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Leave Request</div>
-			<h1 class="font-display text-2xl sm:text-3xl font-bold text-[#0b1f1c] mt-1 tracking-tight">Apply for Leave</h1>
+			<h1 class="font-display text-2xl sm:text-3xl font-bold text-[#0b1f1c] tracking-tight">Apply for Leave</h1>
 			<p class="text-sm text-slate-600 mt-1">
 				Weekends and Kenya Gazetted Holidays are automatically excluded from your business day count.
 			</p>
@@ -411,7 +410,7 @@
 					<select
 						id="leave-type"
 						bind:value={leaveType}
-						class="min-h-[44px] w-full px-3.5 py-2.5 rounded-xl border border-slate-200/80 text-base sm:text-sm text-slate-900 bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus-visible:border-emerald-600 transition-[border-color,box-shadow] duration-150"
+						class="min-h-[44px] w-full px-3.5 py-2.5 rounded-xl border border-slate-200/80 text-base sm:text-sm text-slate-900 bg-white caret-[#2b6b2f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
 					>
 						{#each availableLeaveTypes as type}
 							<option value={type}>{type}</option>
@@ -431,7 +430,7 @@
 								bind:value={startDate}
 								min={leaveType !== 'Sick Leave' ? todayIso : undefined}
 								required
-								class="min-h-[44px] w-full min-w-0 max-w-full px-3.5 py-2.5 rounded-xl border border-slate-200/80 text-base sm:text-sm text-slate-900 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus-visible:border-emerald-600 transition-[border-color,box-shadow] duration-150"
+								class="min-h-[44px] w-full min-w-0 max-w-full px-3.5 py-2.5 rounded-xl border border-slate-200/80 text-base sm:text-sm text-slate-900 bg-white caret-[#2b6b2f] tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
 							/>
 						</div>
 						<div>
@@ -444,7 +443,7 @@
 								bind:value={endDate}
 								min={startDate || (leaveType !== 'Sick Leave' ? todayIso : undefined)}
 								required
-								class="min-h-[44px] w-full min-w-0 max-w-full px-3.5 py-2.5 rounded-xl border border-slate-200/80 text-base sm:text-sm text-slate-900 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus-visible:border-emerald-600 transition-[border-color,box-shadow] duration-150"
+								class="min-h-[44px] w-full min-w-0 max-w-full px-3.5 py-2.5 rounded-xl border border-slate-200/80 text-base sm:text-sm text-slate-900 bg-white caret-[#2b6b2f] tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
 							/>
 						</div>
 					</div>
@@ -460,7 +459,7 @@
 								bind:value={startDate}
 								min={leaveType !== 'Sick Leave' ? todayIso : undefined}
 								required
-								class="min-h-[44px] w-full min-w-0 max-w-full px-3.5 py-2.5 rounded-xl border border-slate-200/80 text-base sm:text-sm text-slate-900 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus-visible:border-emerald-600 transition-[border-color,box-shadow] duration-150"
+								class="min-h-[44px] w-full min-w-0 max-w-full px-3.5 py-2.5 rounded-xl border border-slate-200/80 text-base sm:text-sm text-slate-900 bg-white caret-[#2b6b2f] tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
 							/>
 						</div>
 						<div>
@@ -475,7 +474,7 @@
 								step="0.5"
 								bind:value={hours}
 								required
-								class="min-h-[44px] w-full px-3.5 py-2.5 rounded-xl border border-slate-200/80 text-base sm:text-sm text-slate-900 tabular-nums focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus-visible:border-emerald-600 transition-[border-color,box-shadow] duration-150"
+								class="min-h-[44px] w-full px-3.5 py-2.5 rounded-xl border border-slate-200/80 text-base sm:text-sm text-slate-900 bg-white caret-[#2b6b2f] tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
 							/>
 						</div>
 					</div>
@@ -497,7 +496,7 @@
 						required
 						minlength="10"
 						placeholder="Briefly describe your leave request (at least 10 characters)..."
-						class="min-h-[44px] w-full px-3.5 py-2.5 rounded-xl border border-slate-200/80 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus-visible:border-emerald-600 transition-[border-color,box-shadow] duration-150"
+						class="min-h-[44px] w-full px-3.5 py-2.5 rounded-xl border border-slate-200/80 text-base sm:text-sm text-slate-900 bg-white caret-[#2b6b2f] placeholder:text-slate-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
 					></textarea>
 				</div>
 			</section>
@@ -529,7 +528,10 @@
 						</button>
 					</div>
 				{:else}
-					<div class="flex flex-col sm:flex-row sm:items-center gap-3 p-4 rounded-xl border border-dashed border-slate-300 bg-slate-50/50 hover:border-emerald-500/60 hover:bg-emerald-50/20 transition-colors duration-150">
+					<label
+						for="supporting-doc"
+						class="flex flex-col sm:flex-row sm:items-center gap-3 p-4 rounded-xl border border-dashed border-slate-300 bg-slate-50/50 hover:border-emerald-500/60 hover:bg-emerald-50/20 transition-colors duration-150 cursor-pointer"
+					>
 						<span class="w-9 h-9 rounded-full bg-transparent ring-1 ring-emerald-600/20 text-emerald-700 flex items-center justify-center shrink-0">
 							<i class="fa-solid fa-cloud-arrow-up text-sm" aria-hidden="true"></i>
 						</span>
@@ -539,14 +541,15 @@
 							accept=".pdf,.jpg,.jpeg,.png"
 							disabled={uploadingFile}
 							onchange={handleFileSelect}
-							class="block w-full min-w-0 overflow-hidden text-xs text-slate-700 file:mr-3 file:min-h-[44px] file:py-2 file:px-3.5 file:rounded-lg file:border file:border-slate-200/80 file:text-xs file:font-semibold file:bg-white file:text-slate-700 hover:file:bg-slate-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 rounded-lg"
+							class="block w-full min-w-0 overflow-hidden text-xs text-slate-700 file:mr-3 file:min-h-[44px] file:py-2 file:px-3.5 file:rounded-lg file:border file:border-slate-200/80 file:text-xs file:font-semibold file:bg-white file:text-slate-700 hover:file:bg-slate-100 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] rounded-lg"
 						/>
 						{#if uploadingFile}
-							<span role="status" aria-live="polite" class="text-xs text-emerald-700 font-medium shrink-0 flex items-center gap-1.5">
-								<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> Uploading...
+							<span role="status" aria-live="polite" class="text-xs text-[#2b6b2f] font-medium shrink-0 inline-flex items-center gap-2">
+								<span class="h-2 w-16 rounded-full bg-[#2b6b2f]/25 animate-pulse" aria-hidden="true"></span>
+								<span>Uploading...</span>
 							</span>
 						{/if}
-					</div>
+					</label>
 				{/if}
 			</section>
 
@@ -564,7 +567,7 @@
 						<select
 							id="handover-colleague"
 							bind:value={handoverEmail}
-							class="min-h-[44px] w-full px-3.5 py-2.5 rounded-xl border border-slate-200/80 text-base sm:text-sm text-slate-900 bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus-visible:border-emerald-600 transition-[border-color,box-shadow] duration-150"
+							class="min-h-[44px] w-full px-3.5 py-2.5 rounded-xl border border-slate-200/80 text-base sm:text-sm text-slate-900 bg-white caret-[#2b6b2f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
 						>
 							<option value="">None selected</option>
 							{#each colleagues as col (col.email)}
@@ -581,7 +584,7 @@
 							type="text"
 							bind:value={handoverNotes}
 							placeholder="Key contacts or urgent notes..."
-							class="min-h-[44px] w-full px-3.5 py-2.5 rounded-xl border border-slate-200/80 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus-visible:border-emerald-600 transition-[border-color,box-shadow] duration-150"
+							class="min-h-[44px] w-full px-3.5 py-2.5 rounded-xl border border-slate-200/80 text-base sm:text-sm text-slate-900 bg-white caret-[#2b6b2f] placeholder:text-slate-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
 						/>
 					</div>
 				</div>
@@ -601,12 +604,12 @@
 										addTask();
 									}
 								}}
-								class="min-h-[44px] min-w-0 flex-1 px-3.5 py-2 rounded-xl border border-slate-200/80 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus-visible:border-emerald-600 transition-[border-color,box-shadow] duration-150"
+								class="min-h-[44px] min-w-0 flex-1 px-3.5 py-2 rounded-xl border border-slate-200/80 text-base sm:text-sm text-slate-900 bg-white caret-[#2b6b2f] placeholder:text-slate-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
 							/>
 							<button
 								type="button"
 								onclick={addTask}
-								class="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-[0.98] text-slate-700 border border-slate-200/80 text-xs font-semibold transition-[background-color,transform] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-1"
+								class="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-[0.98] text-slate-700 border border-slate-200/80 text-xs font-semibold transition-[background-color,transform] duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f]"
 							>
 								Add
 							</button>
@@ -619,8 +622,8 @@
 										<button
 											type="button"
 											onclick={() => removeTask(idx)}
-											class="min-w-[44px] min-h-[44px] -mr-1.5 rounded-lg text-rose-600 hover:text-rose-800 hover:bg-rose-50 flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600"
-											aria-label="Remove task"
+											class="min-w-[44px] min-h-[44px] -mr-1.5 rounded-lg text-rose-600 hover:text-rose-800 hover:bg-rose-50 flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600"
+											aria-label="Remove task: {task.title}"
 										>
 											<i class="fa-solid fa-trash-can" aria-hidden="true"></i>
 										</button>
@@ -635,9 +638,13 @@
 			{#if checking || previewError || preview}
 				<div class="lg:hidden" aria-live="polite">
 					{#if checking}
-						<div role="status" class="p-3.5 rounded-xl bg-slate-50/90 border border-slate-200/80 text-xs text-slate-600 flex items-center gap-2">
-							<i class="fa-solid fa-circle-notch fa-spin text-emerald-700 shrink-0" aria-hidden="true"></i>
-							<span>Calculating business days &amp; deduction preview...</span>
+						<div role="status" class="p-3.5 rounded-xl bg-slate-50/90 border border-slate-200/80 space-y-2 animate-pulse">
+							<span class="sr-only">Calculating business days and deduction preview...</span>
+							<div class="flex items-center justify-between gap-3" aria-hidden="true">
+								<div class="h-3.5 w-28 rounded bg-slate-200/80"></div>
+								<div class="h-3.5 w-24 rounded bg-slate-200/80"></div>
+							</div>
+							<div class="h-3 w-48 rounded bg-slate-200/60" aria-hidden="true"></div>
 						</div>
 					{:else if previewError}
 						<div role="alert" class="p-3.5 rounded-xl bg-rose-50/90 border border-rose-200/80 text-rose-800 text-xs flex items-start gap-2">
@@ -724,38 +731,56 @@
 				</header>
 
 				{#if checking}
-					<div role="status" aria-live="polite" class="py-6 text-center text-xs text-slate-600">
-						<i class="fa-solid fa-circle-notch fa-spin mr-1.5 text-emerald-700" aria-hidden="true"></i>Calculating business days...
+					<div role="status" aria-live="polite" class="space-y-4 py-1 animate-pulse">
+						<span class="sr-only">Calculating business days...</span>
+						<div class="grid grid-cols-2 divide-x divide-slate-200/60 border-b border-slate-200/60 pb-3" aria-hidden="true">
+							<div class="pr-3 space-y-1.5">
+								<div class="h-3 w-20 rounded bg-slate-200/70"></div>
+								<div class="h-6 w-12 rounded bg-slate-200/90"></div>
+							</div>
+							<div class="pl-3 space-y-1.5">
+								<div class="h-3 w-20 rounded bg-slate-200/70"></div>
+								<div class="h-6 w-12 rounded bg-slate-200/90"></div>
+							</div>
+						</div>
+						<div class="divide-y divide-slate-200/60" aria-hidden="true">
+							{#each [0, 1, 2, 3] as row (row)}
+								<div class="py-2 flex items-center justify-between">
+									<div class="h-3 w-28 rounded bg-slate-200/70"></div>
+									<div class="h-3 w-10 rounded bg-slate-200/80"></div>
+								</div>
+							{/each}
+						</div>
 					</div>
 				{:else if previewError}
 					<div class="p-3 rounded-xl bg-rose-50/80 border border-rose-200/80 text-rose-800 text-xs" role="alert">
 						{previewError}
 					</div>
 				{:else if preview}
-					<div class="grid grid-cols-2 gap-2.5">
-						<div class="p-3 rounded-xl bg-white/80 border border-slate-200/80">
+					<div class="grid grid-cols-2 divide-x divide-slate-200/60 border-b border-slate-200/60 pb-3">
+						<div class="pr-3">
 							<span class="text-[11px] text-slate-600 block">Business Days</span>
-							<strong class="text-xl font-extrabold text-slate-900 tabular-nums">
+							<strong class="text-xl font-extrabold text-[#0b1f1c] tabular-nums">
 								{formatDays(preview.businessDays)}
 							</strong>
 						</div>
-						<div class="p-3 rounded-xl bg-white/80 border border-slate-200/80">
+						<div class="pl-3">
 							<span class="text-[11px] text-slate-600 block">Calendar Days</span>
-							<strong class="text-xl font-extrabold text-slate-900 tabular-nums">
+							<strong class="text-xl font-extrabold text-[#0b1f1c] tabular-nums">
 								{formatDays(preview.calendarDays)}
 							</strong>
 						</div>
 					</div>
 
 					{#if preview.holidaysExcluded && preview.holidaysExcluded.length > 0}
-						<div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/80 text-xs text-emerald-950 space-y-2">
+						<div class="py-2.5 border-b border-slate-200/60 text-xs text-emerald-950 space-y-2">
 							<p class="font-semibold flex items-center gap-1.5">
 								<i class="fa-solid fa-flag text-emerald-700 text-[11px]" aria-hidden="true"></i>
 								<span>Gazetted Holidays Excluded</span>
 							</p>
 							<div class="flex flex-wrap gap-1.5">
 								{#each preview.holidaysExcluded as h}
-									<span class="px-2 py-0.5 rounded-md bg-white border border-emerald-200/80 text-[11px] font-medium text-emerald-900">
+									<span class="px-2 py-0.5 rounded-md bg-white/80 border border-emerald-200/80 text-[11px] font-medium text-emerald-900">
 										{h}
 									</span>
 								{/each}
@@ -763,56 +788,64 @@
 						</div>
 					{/if}
 
-					<div class="space-y-2.5 pt-2 border-t border-slate-200/70">
+					<div class="space-y-1.5">
 						<p class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">
 							4-Tier Deduction Waterfall
 						</p>
-						<div class="space-y-2 text-xs">
+						<div class="divide-y divide-slate-200/60 text-xs">
 							{#if allowCompensationLeave}
-								<div class="flex justify-between items-center">
+								<div class="py-2 flex justify-between items-center">
 									<span class="text-slate-600">1. Compensation (TOIL)</span>
-									<strong class="tabular-nums text-slate-900">{formatDays(preview.deductions.compensation)} d</strong>
+									<strong class="tabular-nums {preview.deductions.compensation > 0 ? 'text-[#0b1f1c]' : 'text-slate-500 font-medium'}">
+										{preview.deductions.compensation > 0 ? `${formatDays(preview.deductions.compensation)} d` : '—'}
+									</strong>
 								</div>
 							{/if}
-							<div class="flex justify-between items-center">
+							<div class="py-2 flex justify-between items-center">
 								<span class="text-slate-600">2. Brought Forward</span>
-								<strong class="tabular-nums text-slate-900">{formatDays(preview.deductions.broughtForward)} d</strong>
+								<strong class="tabular-nums {preview.deductions.broughtForward > 0 ? 'text-[#0b1f1c]' : 'text-slate-500 font-medium'}">
+									{preview.deductions.broughtForward > 0 ? `${formatDays(preview.deductions.broughtForward)} d` : '—'}
+								</strong>
 							</div>
-							<div class="flex justify-between items-center">
+							<div class="py-2 flex justify-between items-center">
 								<span class="text-slate-600">3. Annual Pool</span>
-								<strong class="tabular-nums text-slate-900">{formatDays(preview.deductions.annual)} d</strong>
+								<strong class="tabular-nums {preview.deductions.annual > 0 ? 'text-[#0b1f1c]' : 'text-slate-500 font-medium'}">
+									{preview.deductions.annual > 0 ? `${formatDays(preview.deductions.annual)} d` : '—'}
+								</strong>
 							</div>
 							{#if preview.deductions.sick > 0}
-								<div class="flex justify-between items-center">
+								<div class="py-2 flex justify-between items-center">
 									<span class="text-slate-600">Sick Entitlement</span>
-									<strong class="tabular-nums text-slate-900">{formatDays(preview.deductions.sick)} d</strong>
+									<strong class="tabular-nums text-[#0b1f1c]">{formatDays(preview.deductions.sick)} d</strong>
 								</div>
 							{/if}
-							<div class="flex justify-between items-center pt-1.5 border-t border-slate-200/70 {preview.willBorrow > 0 ? 'text-rose-700 font-semibold' : 'text-slate-700'}">
+							<div class="py-2 flex justify-between items-center {preview.willBorrow > 0 ? 'text-rose-700 font-semibold' : 'text-slate-700'}">
 								<span>4. Advance / Deficit</span>
-								<strong class="tabular-nums">{formatDays(preview.willBorrow)} d</strong>
+								<strong class="tabular-nums {preview.willBorrow > 0 ? '' : 'text-slate-500 font-medium'}">
+									{preview.willBorrow > 0 ? `${formatDays(preview.willBorrow)} d` : '—'}
+								</strong>
 							</div>
 						</div>
 					</div>
 
 					{#if preview.willBorrow > 0}
-						<div class="p-3 rounded-xl bg-amber-50/90 border border-amber-200/80 text-amber-950 text-xs tabular-nums" role="status">
-							<i class="fa-solid fa-triangle-exclamation mr-1.5 text-amber-700" aria-hidden="true"></i>
-							{preview.warning || `Borrowing ${formatDays(preview.willBorrow)} day(s) ahead of accrual.`}
+						<div class="pt-3 border-t border-slate-200/60 text-amber-950 text-xs tabular-nums flex items-start gap-1.5" role="status">
+							<i class="fa-solid fa-triangle-exclamation mt-0.5 text-amber-700 shrink-0" aria-hidden="true"></i>
+							<span>{preview.warning || `Borrowing ${formatDays(preview.willBorrow)} day(s) ahead of accrual.`}</span>
 						</div>
 					{/if}
 
 					{#if teamClashes.length > 0}
-						<div class="p-3 rounded-xl bg-sky-50/85 border border-sky-200/80 text-xs text-[#083b5c] space-y-2" role="status">
+						<div class="pt-3 border-t border-slate-200/60 text-xs text-[#083b5c] space-y-1.5" role="status">
 							<p class="font-semibold flex items-center gap-1.5 text-[#0a4c75]">
 								<i class="fa-solid fa-users text-[#1073af] text-[11px]" aria-hidden="true"></i>
 								<span>
 									Team Overlap ({teamClashes.length} {teamClashes.length === 1 ? 'colleague' : 'colleagues'})
 								</span>
 							</p>
-							<ul class="space-y-1.5">
+							<ul class="divide-y divide-slate-200/60">
 								{#each teamClashes as clash (clash.id)}
-									<li class="flex flex-col gap-0.5 px-2.5 py-1.5 rounded-lg bg-white/80 border border-sky-200/70">
+									<li class="py-1.5 flex flex-col gap-0.5">
 										<span class="font-semibold text-[#0b1f1c] truncate">{clash.name}</span>
 										<span class="text-[11px] text-slate-600 tabular-nums">
 											{clash.leaveType} &bull; {formatDate(clash.startDate)}{clash.startDate !== clash.endDate ? ` – ${formatDate(clash.endDate)}` : ''}

@@ -28,6 +28,12 @@
 		year: 'numeric'
 	});
 
+	function formatRoleLabel(role?: string): string {
+		const raw = (role || 'staff').trim().toLowerCase();
+		if (raw === 'hr') return 'HR';
+		return raw.charAt(0).toUpperCase() + raw.slice(1);
+	}
+
 	function displayStatusLabel(app: LeaveApplication): string {
 		const stage = (app.approvalStage || '').toLowerCase();
 		const s = (app.status || '').toLowerCase();
@@ -215,22 +221,18 @@
 </script>
 
 <section class="space-y-6 animate-fade-in" aria-label="Employee Leave Dashboard">
-	<header class="relative overflow-hidden glass-panel shade-card-slate rounded-2xl p-4 sm:p-6 lg:p-7 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
-		<div class="absolute inset-x-0 top-0 h-[3px] brand-accent-bar" aria-hidden="true"></div>
+	<header class="glass-panel shade-card-slate rounded-2xl p-4 sm:p-6 lg:p-7 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
 		<div class="min-w-0">
-			<div class="flex flex-wrap items-center gap-2.5 text-xs font-semibold uppercase tracking-wider text-emerald-700">
-				<span class="inline-flex items-center gap-1.5">
-					<span class="w-1.5 h-1.5 rounded-full bg-emerald-600" aria-hidden="true"></span>
-					<span>{user?.department || 'Agri Experience'}</span>
-				</span>
-				<span class="text-slate-300" aria-hidden="true">•</span>
-				<span class="text-slate-600">{(user?.role || 'staff').toUpperCase()}</span>
-				<span class="text-slate-300 hidden sm:inline" aria-hidden="true">•</span>
-				<span class="text-slate-600 font-medium normal-case tracking-normal tabular-nums hidden sm:inline">{todayFormatted}</span>
-			</div>
-			<h1 class="font-display text-2xl sm:text-3xl font-bold text-slate-900 mt-2 tracking-tight">
+			<h1 class="font-display text-2xl sm:text-3xl font-bold text-[#0b1f1c] tracking-tight">
 				Welcome back, {user?.name || 'Team Member'}
 			</h1>
+			<p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium text-slate-600 tabular-nums">
+				<span class="text-[#2b6b2f] font-semibold">{user?.department || 'Agri Experience'}</span>
+				<span class="text-slate-300" aria-hidden="true">•</span>
+				<span>{formatRoleLabel(user?.role)}</span>
+				<span class="text-slate-300 hidden sm:inline" aria-hidden="true">•</span>
+				<span class="hidden sm:inline">{todayFormatted}</span>
+			</p>
 			<p class="text-sm text-slate-600 mt-1.5 max-w-2xl">
 				Overview of your statutory leave entitlements, upcoming Kenya gazetted holidays, and recent requests.
 			</p>
@@ -292,9 +294,10 @@
 	{/if}
 
 	{#if isSupervisorOrAbove && pendingApprovalsCount > 0}
-		<aside
+		<div
+			role="region"
+			aria-label="Pending team approvals"
 			class="glass-card shade-card-amber border-amber-200/80 rounded-2xl p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5"
-			role="alert"
 		>
 			<div class="flex items-center gap-3.5">
 				<span class="w-9 h-9 rounded-full bg-transparent ring-1 ring-amber-300/80 text-amber-800 flex items-center justify-center shrink-0">
@@ -318,13 +321,14 @@
 				<span>Review Team Approvals</span>
 				<i class="fa-solid fa-arrow-right text-[11px]" aria-hidden="true"></i>
 			</button>
-		</aside>
+		</div>
 	{/if}
 
 	{#if (balances?.broughtForward?.available ?? 0) > 0 && !balances?.broughtForward?.isExpired && balances?.broughtForward?.expiryDate}
-		<aside
+		<div
+			role="region"
+			aria-label="Brought-forward leave expiry notice"
 			class="glass-card shade-card-amber border-amber-200/80 rounded-2xl p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5"
-			role="status"
 		>
 			<div class="flex items-center gap-3.5">
 				<span class="w-9 h-9 rounded-full bg-transparent ring-1 ring-amber-300/80 text-amber-800 flex items-center justify-center shrink-0">
@@ -347,7 +351,7 @@
 				<i class="fa-solid fa-calendar-plus" aria-hidden="true"></i>
 				<span>Use Brought-Forward Days</span>
 			</button>
-		</aside>
+		</div>
 	{/if}
 
 	{#if balances}
@@ -358,14 +362,9 @@
 			<!-- Annual Leave -->
 			<article class="glass-card shade-card-emerald rounded-2xl p-4 sm:p-5 flex flex-col justify-between card-lift stagger-1">
 				<div>
-					<div class="flex items-center justify-between gap-2">
-						<span class="text-xs font-semibold uppercase tracking-wider text-slate-600">Annual Leave</span>
-						<span class="w-8 h-8 rounded-full bg-transparent ring-1 ring-emerald-600/20 text-emerald-700 flex items-center justify-center shrink-0">
-							<i class="fa-solid fa-umbrella-beach text-xs" aria-hidden="true"></i>
-						</span>
-					</div>
-					<div class="mt-3 flex items-baseline gap-1.5">
-						<span class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums tracking-tight">
+					<span class="text-xs font-semibold uppercase tracking-wider text-slate-600 block">Annual Leave</span>
+					<div class="mt-2.5 flex items-baseline gap-1.5">
+						<span class="text-2xl sm:text-3xl font-extrabold text-[#0b1f1c] tabular-nums tracking-tight">
 							{formatDays(balances.annual.available)}
 						</span>
 						<span class="text-xs font-medium text-slate-600">days</span>
@@ -381,15 +380,15 @@
 						aria-valuemax={100}
 					>
 						<div
-							class="h-full rounded-full bg-gradient-to-r from-[#2b6b2f] to-[#4ca850] transition-[width] duration-300 ease-out"
-							style="width: {annualUtilizationPct(balances)}%"
+							class="w-full h-full rounded-full bg-[#2b6b2f] origin-left transition-transform duration-200 ease-[var(--ease-out-expo)]"
+							style="transform: scaleX({Math.min(100, Math.max(0, annualUtilizationPct(balances))) / 100})"
 						></div>
 					</div>
 					<p class="text-xs text-slate-600 tabular-nums">
 						Accrued: <strong class="text-slate-800">{formatDays(balances.annual.accrued)}</strong> • Used:
 						<strong class="text-slate-800">{formatDays(balances.annual.used)}</strong>
 					</p>
-					<div class="pt-1">
+					<div>
 						<button
 							type="button"
 							onclick={() =>
@@ -399,7 +398,7 @@
 									reason: '',
 									leaveType: 'Annual Leave'
 								})}
-							class="inline-flex items-center gap-1 text-xs font-semibold text-[#2b6b2f] hover:text-[#215325] py-1 -my-0.5 rounded-md transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2b6b2f] focus-visible:ring-offset-1"
+							class="min-h-[44px] px-2.5 -mx-2.5 inline-flex items-center gap-1 text-xs font-semibold text-[#2b6b2f] hover:text-[#215325] rounded-md transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f]"
 						>
 							<span>Apply &rarr;</span>
 						</button>
@@ -410,14 +409,9 @@
 			<!-- Brought Forward -->
 			<article class="glass-card shade-card-blue rounded-2xl p-4 sm:p-5 flex flex-col justify-between card-lift stagger-2">
 				<div>
-					<div class="flex items-center justify-between gap-2">
-						<span class="text-xs font-semibold uppercase tracking-wider text-slate-600">Brought Forward</span>
-						<span class="w-8 h-8 rounded-full bg-transparent ring-1 ring-[#1073af]/20 text-[#1073af] flex items-center justify-center shrink-0">
-							<i class="fa-solid fa-forward text-xs" aria-hidden="true"></i>
-						</span>
-					</div>
-					<div class="mt-3 flex items-baseline gap-1.5">
-						<span class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums tracking-tight">
+					<span class="text-xs font-semibold uppercase tracking-wider text-slate-600 block">Brought Forward</span>
+					<div class="mt-2.5 flex items-baseline gap-1.5">
+						<span class="text-2xl sm:text-3xl font-extrabold text-[#0b1f1c] tabular-nums tracking-tight">
 							{formatDays(balances.broughtForward.available)}
 						</span>
 						<span class="text-xs font-medium text-slate-600">days</span>
@@ -438,14 +432,9 @@
 				<!-- Compensation / TOIL -->
 				<article class="glass-card shade-card-slate rounded-2xl p-4 sm:p-5 flex flex-col justify-between card-lift stagger-3">
 					<div>
-						<div class="flex items-center justify-between gap-2">
-							<span class="text-xs font-semibold uppercase tracking-wider text-slate-600">Compensation (TOIL)</span>
-							<span class="w-8 h-8 rounded-full bg-transparent ring-1 ring-slate-900/15 text-slate-700 flex items-center justify-center shrink-0">
-								<i class="fa-solid fa-clock-rotate-left text-xs" aria-hidden="true"></i>
-							</span>
-						</div>
-						<div class="mt-3 flex items-baseline gap-1.5">
-							<span class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums tracking-tight">
+						<span class="text-xs font-semibold uppercase tracking-wider text-slate-600 block">Compensation (TOIL)</span>
+						<div class="mt-2.5 flex items-baseline gap-1.5">
+							<span class="text-2xl sm:text-3xl font-extrabold text-[#0b1f1c] tabular-nums tracking-tight">
 								{formatDays(balances.compensation.balance)}
 							</span>
 							<span class="text-xs font-medium text-slate-600">days</span>
@@ -456,7 +445,7 @@
 							Earned YTD: <strong class="text-slate-800">{formatDays(balances.compensation.earnedYtd)}</strong> • Never expires
 						</p>
 						{#if balances.compensation.balance > 0}
-							<div class="pt-1">
+							<div>
 								<button
 									type="button"
 									onclick={() =>
@@ -466,7 +455,7 @@
 											reason: '',
 											leaveType: 'Compensation Leave'
 										})}
-									class="inline-flex items-center gap-1 text-xs font-semibold text-[#1073af] hover:text-[#0d5f92] py-1 -my-0.5 rounded-md transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1073af] focus-visible:ring-offset-1"
+									class="min-h-[44px] px-2.5 -mx-2.5 inline-flex items-center gap-1 text-xs font-semibold text-[#1073af] hover:text-[#0d5f92] rounded-md transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1073af]"
 								>
 									<span>Use TOIL &rarr;</span>
 								</button>
@@ -479,14 +468,9 @@
 			<!-- Sick Leave -->
 			<article class="glass-card shade-card-amber rounded-2xl p-4 sm:p-5 flex flex-col justify-between card-lift stagger-4">
 				<div>
-					<div class="flex items-center justify-between gap-2">
-						<span class="text-xs font-semibold uppercase tracking-wider text-slate-600">Sick Leave</span>
-						<span class="w-8 h-8 rounded-full bg-transparent ring-1 ring-amber-600/25 text-amber-700 flex items-center justify-center shrink-0">
-							<i class="fa-solid fa-kit-medical text-xs" aria-hidden="true"></i>
-						</span>
-					</div>
-					<div class="mt-3 flex items-baseline gap-1.5">
-						<span class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums tracking-tight">
+					<span class="text-xs font-semibold uppercase tracking-wider text-slate-600 block">Sick Leave</span>
+					<div class="mt-2.5 flex items-baseline gap-1.5">
+						<span class="text-2xl sm:text-3xl font-extrabold text-[#0b1f1c] tabular-nums tracking-tight">
 							{formatDays(balances.sick.available)}
 						</span>
 						<span class="text-xs font-medium text-slate-600">left</span>
@@ -502,14 +486,14 @@
 						aria-valuemax={100}
 					>
 						<div
-							class="h-full rounded-full bg-amber-600 transition-[width] duration-300 ease-out"
-							style="width: {sickUtilizationPct(balances)}%"
+							class="w-full h-full rounded-full bg-amber-600 origin-left transition-transform duration-200 ease-[var(--ease-out-expo)]"
+							style="transform: scaleX({Math.min(100, Math.max(0, sickUtilizationPct(balances))) / 100})"
 						></div>
 					</div>
 					<p class="text-xs text-slate-600 tabular-nums">
 						Used: <strong class="text-slate-800">{formatDays(balances.sick.used)}</strong> / {formatDays(balances.sick.allocation)} days
 					</p>
-					<div class="pt-1">
+					<div>
 						<button
 							type="button"
 							onclick={() =>
@@ -519,7 +503,7 @@
 									reason: '',
 									leaveType: 'Sick Leave'
 								})}
-							class="inline-flex items-center gap-1 text-xs font-semibold text-amber-800 hover:text-amber-950 py-1 -my-0.5 rounded-md transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700 focus-visible:ring-offset-1"
+							class="min-h-[44px] px-2.5 -mx-2.5 inline-flex items-center gap-1 text-xs font-semibold text-amber-800 hover:text-amber-950 rounded-md transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
 						>
 							<span>Log Sick &rarr;</span>
 						</button>
@@ -534,23 +518,14 @@
 					: 'shade-card-emerald border-emerald-200/80'}"
 			>
 				<div>
-					<div class="flex items-center justify-between gap-2">
-						<span
-							class="text-xs font-semibold uppercase tracking-wider {balances.annual.deficit > 0
-								? 'text-rose-700'
-								: 'text-emerald-800'}"
-						>
-							Leave Deficit
-						</span>
-						<span
-							class="w-8 h-8 rounded-full bg-transparent ring-1 flex items-center justify-center shrink-0 {balances.annual.deficit > 0
-								? 'ring-rose-600/25 text-rose-700'
-								: 'ring-emerald-600/25 text-emerald-700'}"
-						>
-							<i class="fa-solid {balances.annual.deficit > 0 ? 'fa-triangle-exclamation' : 'fa-circle-check'} text-xs" aria-hidden="true"></i>
-						</span>
-					</div>
-					<div class="mt-3 flex items-baseline gap-1.5">
+					<span
+						class="text-xs font-semibold uppercase tracking-wider block {balances.annual.deficit > 0
+							? 'text-rose-700'
+							: 'text-emerald-800'}"
+					>
+						Leave Deficit
+					</span>
+					<div class="mt-2.5 flex items-baseline gap-1.5">
 						<span
 							class="text-2xl sm:text-3xl font-extrabold tabular-nums tracking-tight {balances.annual.deficit > 0
 								? 'text-rose-700'
@@ -588,8 +563,20 @@
 			</header>
 
 			{#if loading && recentApplications.length === 0}
-				<div role="status" aria-live="polite" class="p-8 text-center text-sm text-slate-600">
-					<i class="fa-solid fa-circle-notch fa-spin mr-2 text-emerald-700" aria-hidden="true"></i>Loading applications...
+				<div role="status" aria-live="polite" class="divide-y divide-slate-100">
+					<span class="sr-only">Loading applications...</span>
+					{#each [0, 1, 2, 3] as row (row)}
+						<div class="px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 animate-pulse" aria-hidden="true">
+							<div class="space-y-2 flex-1">
+								<div class="flex items-center gap-2">
+									<div class="h-4 w-28 rounded bg-slate-200/80"></div>
+									<div class="h-4 w-12 rounded bg-slate-200/60"></div>
+								</div>
+								<div class="h-3 w-48 rounded bg-slate-200/70"></div>
+							</div>
+							<div class="h-6 w-20 rounded-full bg-slate-200/80 shrink-0"></div>
+						</div>
+					{/each}
 				</div>
 			{:else if recentApplications.length === 0}
 				<div class="p-10 text-center">
@@ -749,9 +736,9 @@
 				<div class="flex overflow-x-auto snap-x snap-mandatory gap-3 pb-2 -mx-1 px-1 no-scrollbar sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-5 sm:overflow-visible items-stretch sm:items-start">
 					{#each plannedHolidays as h, idx (h.id)}
 						<article
-							class="min-w-[240px] sm:min-w-0 snap-start glass-card rounded-xl p-3 flex flex-col gap-2 card-lift stagger-{Math.min(5, idx + 1)} {h.bridgeKind !== 'standard'
-								? 'border-[#1073af]/25 border-l-[3px] border-l-[#1073af] shade-card-blue'
-								: 'border-slate-200/80 border-l-[3px] border-l-[#4ca850]'}"
+							class="min-w-[240px] sm:min-w-0 snap-start glass-card rounded-xl p-3 flex flex-col gap-2 card-lift stagger-{Math.min(5, idx + 1)} border {h.bridgeKind !== 'standard'
+								? 'border-[#1073af]/25'
+								: 'border-slate-200/80'}"
 						>
 							<div class="flex items-center justify-between gap-1.5">
 								<span
@@ -772,7 +759,7 @@
 
 							<div class="space-y-1.5 pt-1.5 border-t border-slate-200/60">
 								{#if h.bridgeTip}
-									<p class="text-[11px] font-medium text-[#1073af] bg-[#1073af]/[0.06] border border-[#1073af]/20 rounded-lg px-2 py-1 flex items-start gap-1.5">
+									<p class="text-[11px] font-medium text-[#1073af] py-0.5 flex items-start gap-1.5">
 										<i class="fa-solid fa-calendar-check text-[#1073af] text-[10px] shrink-0 mt-0.5" aria-hidden="true"></i>
 										<span class="line-clamp-2">{h.bridgeTip}</span>
 									</p>

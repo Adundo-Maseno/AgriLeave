@@ -5,6 +5,7 @@
 	import { DEPARTMENTS, formatDays } from '$lib/format';
 	import { notifySuccess, notifyError } from '$lib/toast.svelte';
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
+	import { focusTrap } from '$lib/actions/focusTrap';
 
 	let staffList = $state<StaffMember[]>([]);
 	let loading = $state(true);
@@ -286,7 +287,7 @@
 	<!-- Header -->
 	<section
 		aria-labelledby="staff-mgmt-heading"
-		class="relative overflow-hidden glass-panel shade-card-emerald rounded-2xl p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+		class="relative overflow-hidden glass-panel rounded-2xl p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
 	>
 		<div class="brand-accent-bar absolute inset-x-0 top-0 h-[2px]" aria-hidden="true"></div>
 		<div class="flex items-start gap-3">
@@ -332,7 +333,7 @@
 		class="glass-panel rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center gap-3"
 	>
 		<div class="relative flex-1">
-			<i class="fa-solid fa-magnifying-glass text-slate-500 text-xs absolute left-3 sm:left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
+			<i class="fa-solid fa-magnifying-glass text-slate-600 text-xs absolute left-3 sm:left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
 			<label for="staff-search" class="sr-only">Search staff by name or email</label>
 			<input
 				id="staff-search"
@@ -369,8 +370,21 @@
 	<!-- Directory Table -->
 	<section aria-label="Staff Directory" class="glass-panel rounded-2xl overflow-hidden">
 		{#if loading}
-			<div class="p-12 text-center text-sm text-slate-600" role="status" aria-live="polite">
-				<i class="fa-solid fa-circle-notch fa-spin mr-2 text-emerald-700" aria-hidden="true"></i>Loading staff directory...
+			<div class="p-4 sm:p-6 divide-y divide-slate-200/60 animate-pulse" role="status" aria-live="polite">
+				<span class="sr-only">Loading staff directory...</span>
+				{#each Array(6) as _, i (i)}
+					<div class="py-3.5 first:pt-1 last:pb-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+						<div class="space-y-1.5 flex-1">
+							<div class="h-4 w-40 rounded bg-slate-200/80"></div>
+							<div class="h-3 w-52 max-w-full rounded bg-slate-100"></div>
+						</div>
+						<div class="flex items-center gap-3 shrink-0">
+							<div class="h-4 w-12 rounded bg-slate-100"></div>
+							<div class="h-4 w-12 rounded bg-slate-100"></div>
+							<div class="h-9 w-24 rounded-lg bg-slate-200/70"></div>
+						</div>
+					</div>
+				{/each}
 			</div>
 		{:else if loadError}
 			<div role="alert" class="p-12 text-center text-sm text-slate-600 space-y-3">
@@ -388,9 +402,23 @@
 				</button>
 			</div>
 		{:else if filtered.length === 0}
-			<div class="p-12 text-center text-sm text-slate-600 space-y-1">
-				<p class="font-semibold text-slate-800">No staff members match your filters</p>
-				<p class="text-xs text-slate-600">Try clearing the search query or changing the department filter.</p>
+			<div class="p-12 text-center text-sm text-slate-600 space-y-3">
+				<div class="space-y-1">
+					<p class="font-semibold text-slate-800">No staff members match your filters</p>
+					<p class="text-xs text-slate-600">Try clearing the search query or changing the department filter.</p>
+				</div>
+				{#if search.trim() || deptFilter !== 'All'}
+					<button
+						type="button"
+						onclick={() => {
+							search = '';
+							deptFilter = 'All';
+						}}
+						class="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200/80 text-slate-800 text-xs font-semibold cursor-pointer transition-[background-color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
+					>
+						Reset filters
+					</button>
+				{/if}
 			</div>
 		{:else}
 			<!-- Mobile Card List -->
@@ -418,22 +446,22 @@
 							</p>
 						</div>
 
-						<div class="grid {compensationEnabled ? 'grid-cols-3' : 'grid-cols-2'} gap-2 text-xs">
-							<div class="p-2.5 rounded-xl bg-slate-50/80 border border-slate-200/70">
-								<span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500">Annual</span>
-								<span class="block mt-0.5 font-bold text-slate-900 tabular-nums">{formatDays(s.balances?.annual?.available)} d</span>
+						<dl class="divide-y divide-slate-200/60 border-t border-slate-200/60 text-xs">
+							<div class="py-1.5 flex items-center justify-between gap-2">
+								<dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Annual</dt>
+								<dd class="font-bold text-slate-900 tabular-nums">{formatDays(s.balances?.annual?.available)} d</dd>
 							</div>
-							<div class="p-2.5 rounded-xl bg-slate-50/80 border border-slate-200/70">
-								<span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500">BFW</span>
-								<span class="block mt-0.5 font-semibold text-slate-800 tabular-nums">{formatDays(s.balances?.broughtForward?.available)} d</span>
+							<div class="py-1.5 flex items-center justify-between gap-2">
+								<dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">BFW</dt>
+								<dd class="font-semibold text-slate-800 tabular-nums">{formatDays(s.balances?.broughtForward?.available)} d</dd>
 							</div>
 							{#if compensationEnabled}
-								<div class="p-2.5 rounded-xl bg-slate-50/80 border border-slate-200/70">
-									<span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500">TOIL</span>
-									<span class="block mt-0.5 font-semibold text-[#1073af] tabular-nums">{formatDays(s.balances?.compensation?.balance)} d</span>
+								<div class="py-1.5 flex items-center justify-between gap-2">
+									<dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">TOIL</dt>
+									<dd class="font-semibold text-[#1073af] tabular-nums">{formatDays(s.balances?.compensation?.balance)} d</dd>
 								</div>
 							{/if}
-						</div>
+						</dl>
 
 						<div class="flex flex-wrap items-center gap-2 text-xs">
 							{#if compensationEnabled}
@@ -597,6 +625,7 @@
 <!-- Add / Edit Staff Modal -->
 {#if showStaffModal}
 	<div
+		use:focusTrap
 		role="dialog"
 		aria-modal="true"
 		aria-labelledby="staff-modal-title"
@@ -606,14 +635,14 @@
 		class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs p-0 sm:p-4 animate-fade-in"
 	>
 		<div class="glass-modal rounded-t-2xl sm:rounded-2xl max-w-lg w-full max-h-[92dvh] sm:max-h-[90vh] pb-[env(safe-area-inset-bottom)] overflow-y-auto animate-modal-pop">
-			<div class="sticky top-0 z-10 bg-white/95 backdrop-blur-md shade-card-slate px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200/70 flex items-center justify-between">
+			<div class="sticky top-0 z-10 bg-white/95 backdrop-blur-md px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200/70 flex items-center justify-between">
 				<h3 id="staff-modal-title" class="text-base font-bold text-slate-900 text-balance">
 					{editingEmail ? `Edit ${formName}` : 'Add Staff Member'}
 				</h3>
 				<button
 					type="button"
 					onclick={() => (showStaffModal = false)}
-					class="min-w-[44px] min-h-[44px] -mr-2 rounded-xl flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 cursor-pointer transition-[background-color,color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
+					class="min-w-[44px] min-h-[44px] -mr-2 rounded-xl flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-100 cursor-pointer transition-[background-color,color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
 					aria-label="Close staff modal"
 				>
 					<i class="fa-solid fa-xmark" aria-hidden="true"></i>
@@ -746,6 +775,7 @@
 <!-- Award / Adjust TOIL Modal -->
 {#if compensationEnabled && awardTarget}
 	<div
+		use:focusTrap
 		role="dialog"
 		aria-modal="true"
 		aria-labelledby="toil-modal-title"
@@ -755,14 +785,14 @@
 		class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs p-0 sm:p-4 animate-fade-in"
 	>
 		<div class="glass-modal rounded-t-2xl sm:rounded-2xl max-w-md w-full max-h-[92dvh] sm:max-h-[90vh] pb-[env(safe-area-inset-bottom)] overflow-y-auto animate-modal-pop">
-			<div class="sticky top-0 z-10 bg-white/95 backdrop-blur-md shade-card-blue px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200/70 flex items-center justify-between">
+			<div class="sticky top-0 z-10 bg-white/95 backdrop-blur-md px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200/70 flex items-center justify-between">
 				<h3 id="toil-modal-title" class="text-base font-bold text-slate-900 text-balance">
 					Award / Adjust TOIL — {awardTarget.name}
 				</h3>
 				<button
 					type="button"
 					onclick={() => (awardTarget = null)}
-					class="min-w-[44px] min-h-[44px] -mr-2 rounded-xl flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 cursor-pointer transition-[background-color,color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
+					class="min-w-[44px] min-h-[44px] -mr-2 rounded-xl flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-100 cursor-pointer transition-[background-color,color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
 					aria-label="Close TOIL modal"
 				>
 					<i class="fa-solid fa-xmark" aria-hidden="true"></i>
@@ -828,6 +858,7 @@
 <!-- Reset Temporary Password Modal -->
 {#if resetPwTarget}
 	<div
+		use:focusTrap
 		role="dialog"
 		aria-modal="true"
 		aria-labelledby="reset-pw-modal-title"
@@ -838,7 +869,7 @@
 	>
 		<div class="relative glass-modal rounded-t-2xl sm:rounded-2xl max-w-md w-full max-h-[92dvh] sm:max-h-[90vh] pb-[env(safe-area-inset-bottom)] overflow-y-auto animate-modal-pop">
 			<div class="brand-accent-bar absolute inset-x-0 top-0 h-[2px] z-20" aria-hidden="true"></div>
-			<div class="sticky top-0 z-10 bg-white/95 backdrop-blur-md shade-card-blue px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200/70 flex items-center justify-between gap-2">
+			<div class="sticky top-0 z-10 bg-white/95 backdrop-blur-md px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200/70 flex items-center justify-between gap-2">
 				<div class="flex items-center gap-2.5 min-w-0">
 					<span class="text-[#1073af] shrink-0" aria-hidden="true">
 						<i class="fa-solid fa-key text-base"></i>
@@ -851,7 +882,7 @@
 					type="button"
 					onclick={closeResetPw}
 					disabled={resettingPw}
-					class="min-w-[44px] min-h-[44px] -mr-2 rounded-xl flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100 disabled:opacity-50 cursor-pointer transition-[background-color,color,opacity] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
+					class="min-w-[44px] min-h-[44px] -mr-2 rounded-xl flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-100 disabled:opacity-50 cursor-pointer transition-[background-color,color,opacity] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
 					aria-label="Close reset password modal"
 				>
 					<i class="fa-solid fa-xmark" aria-hidden="true"></i>

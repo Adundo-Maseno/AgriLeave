@@ -264,8 +264,28 @@
 		</div>
 
 		{#if loading}
-			<div class="p-12 text-center text-sm text-slate-600" role="status" aria-live="polite">
-				<i class="fa-solid fa-circle-notch fa-spin mr-2 text-emerald-700" aria-hidden="true"></i>Loading pending approvals...
+			<div role="status" aria-live="polite" class="divide-y divide-slate-200/60">
+				<span class="sr-only">Loading pending approvals...</span>
+				{#each [0, 1, 2] as card (card)}
+					<div class="p-4 sm:p-6 space-y-4 animate-pulse" aria-hidden="true">
+						<div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+							<div class="space-y-2.5 flex-1">
+								<div class="flex items-center gap-2">
+									<div class="h-4 w-32 rounded bg-slate-200/80"></div>
+									<div class="h-3.5 w-20 rounded bg-slate-200/60"></div>
+									<div class="h-5 w-16 rounded-full bg-slate-200/70"></div>
+								</div>
+								<div class="h-4 w-64 rounded bg-slate-200/75"></div>
+								<div class="h-10 w-full max-w-lg rounded-lg bg-slate-200/60"></div>
+							</div>
+							<div class="flex items-center gap-2 shrink-0">
+								<div class="h-11 w-28 rounded-xl bg-slate-200/70"></div>
+								<div class="h-11 w-24 rounded-xl bg-slate-200/80"></div>
+								<div class="h-11 w-24 rounded-xl bg-slate-200/70"></div>
+							</div>
+						</div>
+					</div>
+				{/each}
 			</div>
 		{:else if loadError}
 			<div role="alert" class="p-12 text-center text-sm text-slate-600 space-y-3">
@@ -336,8 +356,8 @@
 										<span class="text-slate-400 mx-1.5" aria-hidden="true">•</span>
 										<strong class="text-slate-900">{formatDays(app.duration)} day(s)</strong>
 									</p>
-									<p class="text-xs text-slate-700 border-l-2 border-[#0b1f1c]/15 pl-3 py-0.5 italic text-pretty">
-										"{app.reason}"
+									<p class="text-xs bg-slate-50/75 rounded-lg px-3 py-2 text-slate-700 text-pretty">
+										{app.reason}
 									</p>
 									{#if app.handoverName}
 										<div class="flex flex-wrap items-center gap-2 text-xs text-slate-700">
@@ -410,7 +430,7 @@
 									type="text"
 									bind:value={comments[app.id]}
 									placeholder="Optional supervisor comment..."
-									class="flex-1 min-w-0 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-xs text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+									class="flex-1 min-w-0 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-xs text-slate-900 placeholder:text-slate-500 bg-white caret-[#2b6b2f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
 								/>
 							</div>
 							<div class="flex flex-wrap gap-1.5" aria-label="Quick comment chips">
@@ -430,9 +450,9 @@
 							<div
 								role="status"
 								aria-live="polite"
-								class="sm:ml-9 p-4 rounded-xl text-xs border {clashResults[app.id].length > 0
-									? 'shade-card-amber bg-amber-50/80 border-amber-300/80 text-amber-950'
-									: 'shade-card-emerald bg-emerald-50/70 border-emerald-200/80 text-emerald-900'}"
+								class="sm:ml-9 border-t border-slate-200/70 pt-3 text-xs {clashResults[app.id].length > 0
+									? 'text-amber-950'
+									: 'text-emerald-900'}"
 							>
 								{#if clashResults[app.id].length === 0}
 									<div class="flex items-center gap-2 font-semibold">
@@ -440,7 +460,7 @@
 										<span>No overlapping approved/pending leaves in {app.department}.</span>
 									</div>
 								{:else}
-									<p class="font-bold mb-2 flex items-center gap-2">
+									<p class="font-bold mb-1.5 flex items-center gap-2">
 										<i class="fa-solid fa-triangle-exclamation text-amber-700 bg-transparent" aria-hidden="true"></i>
 										<span class="tabular-nums">{clashResults[app.id].length} overlapping leave(s) in {app.department}:</span>
 									</p>
@@ -493,7 +513,7 @@
 				<select
 					id="acting-email"
 					bind:value={actingEmail}
-					class="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+					class="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white caret-[#2b6b2f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
 				>
 					<option value="">Select colleague...</option>
 					{#each colleagues as col (col.email)}
@@ -509,7 +529,7 @@
 					id="acting-start"
 					type="date"
 					bind:value={actingStartDate}
-					class="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+					class="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white caret-[#2b6b2f] tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
 				/>
 			</div>
 			<div>
@@ -521,7 +541,7 @@
 					type="date"
 					bind:value={actingEndDate}
 					min={actingStartDate}
-					class="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+					class="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white caret-[#2b6b2f] tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
 				/>
 			</div>
 		</div>
@@ -534,7 +554,7 @@
 					type="text"
 					bind:value={actingNotes}
 					placeholder="Delegation notes (optional)..."
-					class="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+					class="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white caret-[#2b6b2f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
 				/>
 			</div>
 			<div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto shrink-0">

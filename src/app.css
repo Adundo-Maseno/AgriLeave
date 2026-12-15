@@ -118,6 +118,23 @@
 		font-family: var(--font-sans);
 		-webkit-font-smoothing: antialiased;
 		-moz-osx-font-smoothing: grayscale;
+		scrollbar-width: thin;
+		scrollbar-color: rgba(11, 31, 28, 0.22) transparent;
+	}
+
+	::selection {
+		background-color: rgba(76, 168, 80, 0.22);
+		color: #0b1f1c;
+	}
+
+	input,
+	textarea,
+	select {
+		caret-color: #2b6b2f;
+	}
+
+	a {
+		text-underline-offset: 0.2em;
 	}
 
 	body {
@@ -419,8 +436,8 @@
 
 .transition-ui {
 	transition-property: transform, background-color, border-color, color, box-shadow, opacity;
-	transition-duration: 150ms;
-	transition-timing-function: ease-out;
+	transition-duration: 180ms;
+	transition-timing-function: var(--ease-out-expo);
 }
 
 .pressable:active:not(:disabled) {
@@ -580,7 +597,7 @@
 }
 
 .animate-slide-up {
-	animation: slideUp 280ms var(--ease-out-expo) both;
+	animation: slideUp 220ms var(--ease-out-expo) both;
 }
 
 .animate-modal-pop {
@@ -645,19 +662,19 @@
 
 /* Staggered card entrance delays */
 .stagger-1 {
-	animation: slideUp 320ms var(--ease-out-expo) 20ms both;
+	animation: slideUp 220ms var(--ease-out-expo) 0ms both;
 }
 .stagger-2 {
-	animation: slideUp 320ms var(--ease-out-expo) 70ms both;
+	animation: slideUp 220ms var(--ease-out-expo) 30ms both;
 }
 .stagger-3 {
-	animation: slideUp 320ms var(--ease-out-expo) 120ms both;
+	animation: slideUp 220ms var(--ease-out-expo) 60ms both;
 }
 .stagger-4 {
-	animation: slideUp 320ms var(--ease-out-expo) 170ms both;
+	animation: slideUp 220ms var(--ease-out-expo) 90ms both;
 }
 .stagger-5 {
-	animation: slideUp 320ms var(--ease-out-expo) 220ms both;
+	animation: slideUp 220ms var(--ease-out-expo) 120ms both;
 }
 
 /* Hover-lift corporate cards */
@@ -695,7 +712,7 @@
 	align-items: center;
 	gap: 0.35rem;
 	padding: 0.35rem 0.75rem;
-	min-height: 40px;
+	min-height: 44px;
 	border-radius: 9999px;
 	font-size: 0.75rem;
 	font-weight: 500;
@@ -779,6 +796,16 @@
 	}
 }
 
+.wallchart-sick-hatch {
+	background-image: repeating-linear-gradient(
+		-45deg,
+		rgba(190, 18, 60, 0.14),
+		rgba(190, 18, 60, 0.14) 3px,
+		rgba(255, 241, 242, 0.92) 3px,
+		rgba(255, 241, 242, 0.92) 7px
+	);
+}
+
 /* Custom subtle scrollbars */
 ::-webkit-scrollbar {
 	width: 6px;
@@ -790,12 +817,12 @@
 }
 
 ::-webkit-scrollbar-thumb {
-	background: #cbd5e1;
+	background: rgba(11, 31, 28, 0.20);
 	border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-	background: #94a3b8;
+	background: rgba(43, 107, 47, 0.45);
 }
 
 /* ==========================================================================

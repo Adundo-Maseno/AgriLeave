@@ -190,19 +190,24 @@
 			</div>
 
 			{#if loading}
-				<div class="p-10 text-center text-sm text-slate-600" role="status" aria-live="polite">
-					<i class="fa-solid fa-circle-notch fa-spin mr-2 text-emerald-700" aria-hidden="true"></i>Loading handovers...
+				<div role="status" aria-live="polite" class="divide-y divide-slate-200/60">
+					<span class="sr-only">Loading handovers...</span>
+					{#each [0, 1, 2] as row (row)}
+						<div class="p-4 sm:p-5 space-y-2.5 animate-pulse" aria-hidden="true">
+							<div class="flex items-start justify-between gap-3">
+								<div class="space-y-2 flex-1">
+									<div class="h-4 w-40 rounded bg-slate-200/80"></div>
+									<div class="h-3 w-52 rounded bg-slate-200/60"></div>
+								</div>
+								<div class="h-6 w-20 rounded-full bg-slate-200/75"></div>
+							</div>
+							<div class="h-3 w-3/4 rounded bg-slate-200/60"></div>
+						</div>
+					{/each}
 				</div>
 			{:else if loadError}
-				<div class="p-10 text-center text-sm text-slate-600 space-y-3">
-					<p class="font-semibold text-rose-800">Failed to load incoming handovers.</p>
-					<button
-						type="button"
-						onclick={loadData}
-						class="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200/80 text-slate-800 text-xs font-semibold cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
-					>
-						Retry
-					</button>
+				<div class="p-8 text-center text-xs text-slate-600">
+					Incoming coverage requests could not be loaded. Use Retry above to try again.
 				</div>
 			{:else if handovers.length === 0}
 				<div class="p-10 text-center text-sm text-slate-600">
@@ -246,7 +251,7 @@
 													onchange={(e) => toggleTask(h.id, task.id, e.currentTarget.checked)}
 													class="w-4 h-4 rounded border-slate-300 text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 cursor-pointer"
 												/>
-												<span class="transition-[color] duration-150 ease-out {task.completed ? 'line-through text-slate-500' : 'text-slate-800'}">{task.title}</span>
+												<span class="transition-[color] duration-150 ease-out {task.completed ? 'line-through text-slate-600' : 'text-slate-800'}">{task.title}</span>
 											</label>
 										{/each}
 									</div>
@@ -302,7 +307,7 @@
 						</div>
 					</div>
 					<span class="px-3 py-1.5 rounded-xl bg-sky-50 text-[#1073af] border border-sky-200/80 text-xs font-bold tabular-nums shrink-0 self-start">
-						+{formatDays(estimatedDays, 3)} Day(s)
+						{estimatedDays <= 0 ? '—' : `+${formatDays(estimatedDays, 3)} ${estimatedDays === 1 ? 'Day' : 'Days'}`}
 					</span>
 				</div>
 
@@ -317,7 +322,7 @@
 								type="date"
 								bind:value={dateWorked}
 								required
-								class="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+								class="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white caret-[#2b6b2f] tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
 							/>
 						</div>
 						<div>
@@ -332,7 +337,7 @@
 								step="0.5"
 								bind:value={hoursWorked}
 								required
-								class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+								class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white caret-[#2b6b2f] tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
 							/>
 						</div>
 					</div>
@@ -345,7 +350,7 @@
 							type="text"
 							bind:value={location}
 							placeholder="e.g. Field Site / Nairobi Office"
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white caret-[#2b6b2f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
 						/>
 					</div>
 					<div>
@@ -358,7 +363,7 @@
 							bind:value={reason}
 							required
 							placeholder="Describe the overtime or weekend duty..."
-							class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white caret-[#2b6b2f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f] focus-visible:border-[#2b6b2f] transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
 						></textarea>
 					</div>
 					<button
@@ -381,15 +386,32 @@
 							<span class="text-[#1073af] bg-transparent shrink-0" aria-hidden="true">
 								<i class="fa-solid fa-user-check text-sm"></i>
 							</span>
-							<h3 id="team-toil-claims-heading" class="text-sm font-bold text-slate-900 text-balance">
+							<h2 id="team-toil-claims-heading" class="text-sm font-bold text-slate-900 text-balance">
 								Team Pending TOIL Claims
-							</h3>
+							</h2>
 						</div>
 						<span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200/80 text-[11px] font-bold text-slate-700 tabular-nums">
 							{pendingTeamClaims.length}
 						</span>
 					</div>
-					{#if pendingTeamClaims.length === 0}
+					{#if loading}
+						<div role="status" aria-live="polite" class="divide-y divide-slate-200/60">
+							<span class="sr-only">Loading pending team TOIL claims...</span>
+							{#each [0, 1] as row (row)}
+								<div class="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 animate-pulse" aria-hidden="true">
+									<div class="space-y-1.5 flex-1">
+										<div class="h-3.5 w-44 rounded bg-slate-200/80"></div>
+										<div class="h-3 w-56 rounded bg-slate-200/60"></div>
+									</div>
+									<div class="h-8 w-24 rounded-lg bg-slate-200/70"></div>
+								</div>
+							{/each}
+						</div>
+					{:else if loadError}
+						<div class="p-8 text-center text-xs text-slate-600">
+							Team TOIL claims could not be loaded. Use Retry above to try again.
+						</div>
+					{:else if pendingTeamClaims.length === 0}
 						<div class="p-8 text-center text-xs text-slate-600">No pending team TOIL claims awaiting review.</div>
 					{:else}
 						<div class="divide-y divide-slate-200/60 max-h-96 overflow-y-auto">
@@ -440,12 +462,29 @@
 				class="glass-panel rounded-2xl overflow-hidden"
 			>
 				<div class="shade-card-slate px-4 sm:px-6 py-4 border-b border-slate-200/70 flex items-center justify-between">
-					<h3 id="toil-claims-heading" class="text-sm font-bold text-slate-900 text-balance">My TOIL Claims</h3>
+					<h2 id="toil-claims-heading" class="text-sm font-bold text-slate-900 text-balance">My TOIL Claims</h2>
 					<span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200/80 text-[11px] font-bold text-slate-700 tabular-nums">
 						{claims.length}
 					</span>
 				</div>
-				{#if claims.length === 0}
+				{#if loading}
+					<div role="status" aria-live="polite" class="divide-y divide-slate-200/60">
+						<span class="sr-only">Loading your TOIL claims...</span>
+						{#each [0, 1] as row (row)}
+							<div class="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 animate-pulse" aria-hidden="true">
+								<div class="space-y-1.5 flex-1">
+									<div class="h-3.5 w-40 rounded bg-slate-200/80"></div>
+									<div class="h-3 w-52 rounded bg-slate-200/60"></div>
+								</div>
+								<div class="h-6 w-16 rounded-full bg-slate-200/75"></div>
+							</div>
+						{/each}
+					</div>
+				{:else if loadError}
+					<div class="p-8 text-center text-xs text-slate-600">
+						Your TOIL claims could not be loaded. Use Retry above to try again.
+					</div>
+				{:else if claims.length === 0}
 					<div class="p-8 text-center text-xs text-slate-600">No compensation claims submitted yet.</div>
 				{:else}
 					<div class="divide-y divide-slate-200/60 max-h-96 overflow-y-auto">

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { focusTrap } from '$lib/actions/focusTrap';
+
 	let {
 		open = false,
 		title,
@@ -23,20 +25,6 @@
 
 	let dialogEl = $state<HTMLDivElement | null>(null);
 
-	$effect(() => {
-		if (open && dialogEl) {
-			dialogEl.focus();
-		}
-	});
-
-	function handleWindowKeydown(e: KeyboardEvent) {
-		if (!open || busy) return;
-		if (e.key === 'Escape') {
-			e.preventDefault();
-			onCancel();
-		}
-	}
-
 	function handleBackdropClick(e: MouseEvent) {
 		if (e.target === e.currentTarget && !busy) {
 			onCancel();
@@ -46,7 +34,6 @@
 	const toneConfig = $derived.by(() => {
 		if (tone === 'danger') {
 			return {
-				headerShade: 'shade-card-rose',
 				icon: 'fa-triangle-exclamation',
 				iconClass: 'text-rose-700',
 				confirmBtn:
@@ -55,7 +42,6 @@
 		}
 		if (tone === 'blue') {
 			return {
-				headerShade: 'shade-card-blue',
 				icon: 'fa-circle-info',
 				iconClass: 'text-[#1073af]',
 				confirmBtn:
@@ -63,7 +49,6 @@
 			};
 		}
 		return {
-			headerShade: 'shade-card-emerald',
 			icon: 'fa-circle-check',
 			iconClass: 'text-[#2b6b2f]',
 			confirmBtn:
@@ -72,11 +57,10 @@
 	});
 </script>
 
-<svelte:window onkeydown={handleWindowKeydown} />
-
 {#if open}
 	<div
 		bind:this={dialogEl}
+		use:focusTrap
 		role="dialog"
 		aria-modal="true"
 		aria-labelledby="confirm-dialog-title"
@@ -86,6 +70,7 @@
 		onkeydown={(e) => {
 			if (e.key === 'Escape' && !busy) {
 				e.preventDefault();
+				e.stopPropagation();
 				onCancel();
 			}
 		}}
@@ -97,25 +82,25 @@
 			<div class="brand-accent-bar absolute inset-x-0 top-0 h-[2px]" aria-hidden="true"></div>
 
 			<div
-				class="{toneConfig.headerShade} px-4 sm:px-6 pt-5 pb-4 border-b border-slate-200/70 flex items-start justify-between gap-3"
+				class="bg-white/95 border-b border-slate-200/75 px-4 sm:px-6 pt-5 pb-4 flex items-start justify-between gap-3"
 			>
 				<div class="flex items-start gap-3 min-w-0">
 					<span class="mt-0.5 bg-transparent shrink-0 {toneConfig.iconClass}" aria-hidden="true">
 						<i class="fa-solid {toneConfig.icon} text-lg"></i>
 					</span>
-					<h3
+					<h2
 						id="confirm-dialog-title"
 						class="font-display text-base sm:text-lg font-bold text-[#0b1f1c] text-balance leading-snug"
 					>
 						{title}
-					</h3>
+					</h2>
 				</div>
 				<button
 					type="button"
 					disabled={busy}
 					onclick={onCancel}
 					aria-label="Close confirmation dialog"
-					class="min-w-[44px] min-h-[44px] -mr-2 -mt-2 rounded-xl flex items-center justify-center text-slate-500 hover:text-slate-800 hover:bg-slate-100/80 disabled:opacity-40 cursor-pointer transition-[background-color,color,opacity] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700 shrink-0"
+					class="min-w-[44px] min-h-[44px] -mr-2 -mt-2 rounded-xl flex items-center justify-center text-slate-600 hover:text-slate-800 hover:bg-slate-100/80 disabled:opacity-40 cursor-pointer transition-[background-color,color,opacity] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700 shrink-0"
 				>
 					<i class="fa-solid fa-xmark" aria-hidden="true"></i>
 				</button>
