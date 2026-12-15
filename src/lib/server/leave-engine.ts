@@ -1052,28 +1052,36 @@ export async function submitLeaveApplication(
 			projectedDeficit: number;
 		};
 
-		// Supervisor routing & self-supervision guard
-		let supervisorEmail = staff.supervisorEmail || '';
-		let supervisorName = staff.supervisorName || '';
-		if (supervisorEmail) {
-			const sLower = supervisorEmail.toLowerCase().trim();
-			if (sLower === staff.email.toLowerCase().trim() || sLower === staff.name.toLowerCase().trim()) {
-				const escalated = await resolveEscalationSupervisor(tx, staff.email);
-				supervisorEmail = escalated?.email || '';
-				supervisorName = escalated?.name || '';
-			} else if (!supervisorName) {
-				const supRows = await tx
-					.select({ name: staffTable.name })
-					.from(staffTable)
-					.where(sql`LOWER(${staffTable.email}) = LOWER(${supervisorEmail})`)
-					.limit(1);
-				supervisorName = supRows[0]?.name ? String(supRows[0].name) : '';
-			}
+		// Supervisor routing, missing-supervisor escalation & self-supervision guard
+		let supervisorEmail = (staff.supervisorEmail || '').trim();
+		let supervisorName = (staff.supervisorName || '').trim();
+		const sLower = supervisorEmail.toLowerCase();
+		const isSelfSupervised =
+			Boolean(sLower) &&
+			(sLower === staff.email.toLowerCase().trim() || sLower === staff.name.toLowerCase().trim());
+
+		if (!supervisorEmail || isSelfSupervised) {
+			const escalated = await resolveEscalationSupervisor(tx, staff.email);
+			supervisorEmail = escalated?.email || '';
+			supervisorName = escalated?.name || '';
+		} else if (!supervisorName) {
+			const supRows = await tx
+				.select({ name: staffTable.name })
+				.from(staffTable)
+				.where(sql`LOWER(${staffTable.email}) = LOWER(${supervisorEmail})`)
+				.limit(1);
+			supervisorName = supRows[0]?.name ? String(supRows[0].name) : '';
 		}
 
 		// Handover details
 		const handoverEnabled = isFeatureEnabled(cfg, 'feature_handover_tasks');
 		const handoverEmail = handoverEnabled ? (payload.handoverEmail || '').trim() : '';
+		if (handoverEmail && handoverEmail.toLowerCase() === staff.email.toLowerCase().trim()) {
+			return {
+				success: false,
+				error: 'You cannot nominate yourself as your own handover colleague'
+			};
+		}
 		let handoverName = handoverEnabled ? (payload.handoverName || '').trim() : '';
 		const handoverNotes = handoverEnabled ? (payload.handoverNotes || '').trim() : '';
 		if (handoverEmail && !handoverName) {
@@ -1461,6 +1469,13 @@ export async function processApplicationDecision(
 			};
 		}
 
+		if (decision === 'decline' && comment.trim().length < 5) {
+			return {
+				success: false,
+				error: 'Please provide a brief reason (minimum 5 characters) when declining a leave application'
+			};
+		}
+
 		const cfg = await getConfigMap(tx);
 		const isSpecialized = (
 			[LEAVE_TYPES.STUDY, LEAVE_TYPES.MATERNITY, LEAVE_TYPES.PATERNITY] as string[]
@@ -1569,6 +1584,14 @@ export async function processApplicationDecision(
 			};
 		}
 
+		const trimmedComment = comment.trim();
+		const finalComment =
+			app.approvalStage === 'pending_hr' && app.comment
+				? [app.comment, trimmedComment ? `HR ${newStatus}: ${trimmedComment}` : '']
+						.filter(Boolean)
+						.join(' | ')
+				: trimmedComment || app.comment || '';
+
 		await tx
 			.update(leaveApplications)
 			.set({
@@ -1576,7 +1599,7 @@ export async function processApplicationDecision(
 				approvalStage: newStage,
 				processedDate: new Date(),
 				processedBy,
-				comment: comment || '',
+				comment: finalComment,
 				hrApprovalJson: hrApproval,
 				...(newStatus === LEAVE_STATUS.APPROVED
 					? {

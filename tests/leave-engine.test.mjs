@@ -869,6 +869,76 @@ describe('Leave Engine: 4-tier waterfall, approvals, amend, cancel, accrual, rol
 		assert.equal(annualPastHr.success, true);
 	});
 
+	test('Submission & approval guards: blocks self-handover, escalates blank supervisor, requires decline reason, preserves stage-1 comment', async () => {
+		const hr = seedStaff({
+			email: 'hr-guard@agri-experience.com',
+			name: 'HR Guard',
+			role: 'hr'
+		});
+		const sup = seedStaff({
+			email: 'sup-guard@agri-experience.com',
+			name: 'Sup Guard',
+			role: 'supervisor'
+		});
+		const orphanEmp = seedStaff({
+			email: 'orphan@agri-experience.com',
+			name: 'Orphan Staff',
+			role: 'staff',
+			supervisorEmail: null,
+			supervisorName: null
+		});
+		const emp = seedStaff({
+			email: 'emp-guard@agri-experience.com',
+			name: 'Emp Guard',
+			role: 'staff',
+			supervisorEmail: sup.email,
+			supervisorName: sup.name
+		});
+
+		// 1. Self-handover must be blocked
+		const selfHo = await submitLeaveApplication(toSessionUser(emp), {
+			leaveType: LEAVE_TYPES.ANNUAL,
+			startDate: '2027-08-02',
+			endDate: '2027-08-03',
+			reason: 'Self handover test reason',
+			handoverEmail: emp.email
+		});
+		assert.equal(selfHo.success, false);
+		assert.match(selfHo.error, /cannot nominate yourself/i);
+
+		// 2. Blank supervisorEmail must escalate to active HR/Admin
+		const orphanSub = await submitLeaveApplication(toSessionUser(orphanEmp), {
+			leaveType: LEAVE_TYPES.ANNUAL,
+			startDate: '2027-08-02',
+			endDate: '2027-08-03',
+			reason: 'Testing blank supervisor escalation fallback'
+		});
+		assert.equal(orphanSub.success, true);
+		const orphanRow = store.leaveApplications.find((a) => a.appId === orphanSub.data.applicationId);
+		assert.equal(orphanRow.supervisorEmail, hr.email);
+
+		// 3. Declining without a reason (<5 chars) must be rejected
+		const dualSub = await submitLeaveApplication(toSessionUser(emp), {
+			leaveType: LEAVE_TYPES.ANNUAL,
+			startDate: '2027-08-09',
+			endDate: '2027-08-18', // > 5 days -> dual-tier
+			reason: 'Dual tier comment preservation test'
+		});
+		assert.equal(dualSub.success, true);
+		const emptyDecline = await processApplicationDecision(toSessionUser(sup), dualSub.data.applicationId, 'decline', 'no');
+		assert.equal(emptyDecline.success, false);
+		assert.match(emptyDecline.error, /minimum 5 characters/i);
+
+		// 4. HR Stage-2 decision must preserve Supervisor Stage-1 endorsement comment
+		const st1 = await processApplicationDecision(toSessionUser(sup), dualSub.data.applicationId, 'approve', 'Coverage verified');
+		assert.equal(st1.success, true);
+		const st2 = await processApplicationDecision(toSessionUser(hr), dualSub.data.applicationId, 'approve', 'Policy checked');
+		assert.equal(st2.success, true);
+		const finalRow = store.leaveApplications.find((a) => a.appId === dualSub.data.applicationId);
+		assert.match(finalRow.comment, /Supervisor Approved: Coverage verified/);
+		assert.match(finalRow.comment, /HR Approved: Policy checked/);
+	});
+
 	test('checkLeaveBalance enforces 6-month borrowing cap and skips expired BFW', async () => {
 		seedStaff({
 			email: 'cap@agri-experience.com',

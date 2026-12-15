@@ -129,9 +129,14 @@
 
 	async function endorse(appId: string, decision: 'Approved' | 'Declined') {
 		if (endorsingId) return;
+		const trimmed = (hrComments[appId] || '').trim();
+		if (decision === 'Declined' && trimmed.length < 5) {
+			notifyError('Please enter a brief reason (at least 5 characters) before declining.');
+			return;
+		}
 		endorsingId = appId;
 		try {
-			const comment = hrComments[appId]?.trim() || 'HR Tier-2 Review';
+			const comment = trimmed || 'HR Tier-2 Review';
 			const res = await api.processDecision(appId, decision, comment);
 			notifySuccess(res.message || `Application ${decision.toLowerCase()}.`);
 			delete hrComments[appId];

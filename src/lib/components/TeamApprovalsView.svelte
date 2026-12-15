@@ -95,9 +95,14 @@
 	}
 
 	async function handleSingleDecision(appId: string, decision: 'Approved' | 'Declined') {
+		const trimmed = (comments[appId] || '').trim();
+		if (decision === 'Declined' && trimmed.length < 5) {
+			notifyError('Please enter a brief reason (at least 5 characters) before declining.');
+			return;
+		}
 		processing = true;
 		try {
-			const res = await api.processDecision(appId, decision, comments[appId] || '');
+			const res = await api.processDecision(appId, decision, trimmed);
 			notifySuccess(res.message || `Application ${decision.toLowerCase()}.`);
 			await Promise.all([loadTeam(true), refreshBootstrap()]);
 		} catch (err) {
