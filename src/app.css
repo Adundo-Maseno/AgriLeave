@@ -116,9 +116,9 @@
 	--glass-bg-subtle: rgba(255, 255, 255, 0.76);
 	--glass-border-light: rgba(255, 255, 255, 0.88);
 	--glass-border-outer: var(--color-agri-border);
-	--glass-shadow: 0 10px 28px -14px rgba(20, 38, 28, 0.1), 0 2px 6px -2px rgba(20, 38, 28, 0.04);
-	--glass-shadow-hover: 0 16px 34px -12px rgba(20, 38, 28, 0.14), 0 4px 12px -4px rgba(75, 155, 62, 0.12);
-	--glass-shadow-elevated: 0 24px 56px -14px rgba(20, 38, 28, 0.2), 0 6px 18px -4px rgba(20, 38, 28, 0.08);
+	--glass-shadow: 0 1px 2px rgba(20, 38, 28, 0.04), 0 4px 12px -4px rgba(20, 38, 28, 0.05);
+	--glass-shadow-hover: 0 4px 14px -4px rgba(20, 38, 28, 0.08), 0 2px 4px -2px rgba(20, 38, 28, 0.04);
+	--glass-shadow-elevated: 0 20px 48px -12px rgba(20, 38, 28, 0.18), 0 4px 14px -4px rgba(20, 38, 28, 0.06);
 	--glass-blur: 12px;
 	--glass-blur-strong: 16px;
 
@@ -316,10 +316,7 @@
 
 .glass-canvas {
 	background-color: var(--color-agri-bg);
-	background-image:
-		radial-gradient(62% 52% at 6% 4%, rgba(75, 155, 62, 0.08) 0%, rgba(75, 155, 62, 0) 68%),
-		radial-gradient(56% 48% at 94% 12%, rgba(9, 105, 162, 0.08) 0%, rgba(9, 105, 162, 0) 66%),
-		radial-gradient(50% 46% at 52% 96%, rgba(75, 155, 62, 0.06) 0%, rgba(75, 155, 62, 0) 70%);
+	background-image: linear-gradient(180deg, rgba(232, 243, 230, 0.35) 0%, rgba(246, 248, 247, 0) 260px);
 	background-attachment: scroll;
 }
 

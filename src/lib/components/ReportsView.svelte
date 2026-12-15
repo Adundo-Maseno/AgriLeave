@@ -552,7 +552,7 @@
 
 	<!-- Summary KPIs -->
 	<section aria-label="Report Summary Metrics" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-		<article class="glass-card rounded-2xl p-4 sm:p-5 card-lift stagger-1">
+		<article class="glass-card rounded-2xl p-4 sm:p-5">
 			<div class="flex items-center justify-between gap-2">
 				<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Active Staff</span>
 				<span class="bg-transparent text-brand-blue text-sm shrink-0" aria-hidden="true">
@@ -562,7 +562,7 @@
 			<p class="text-2xl sm:text-3xl font-extrabold text-agri-ink mt-2.5 tabular-nums tracking-tight">{summaryKpis.activeStaff}</p>
 		</article>
 
-		<article class="glass-card rounded-2xl p-4 sm:p-5 card-lift stagger-2">
+		<article class="glass-card rounded-2xl p-4 sm:p-5">
 			<div class="flex items-center justify-between gap-2">
 				<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 tabular-nums">
 					Approved Days ({selectedYear})
@@ -577,7 +577,7 @@
 			<p class="text-xs text-slate-600 mt-1 tabular-nums">{summaryKpis.approvedCount} approved applications</p>
 		</article>
 
-		<article class="glass-card rounded-2xl p-4 sm:p-5 card-lift stagger-3">
+		<article class="glass-card rounded-2xl p-4 sm:p-5">
 			<div class="flex items-center justify-between gap-2">
 				<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Pending Requests</span>
 				<span class="bg-transparent text-amber-700 text-sm shrink-0" aria-hidden="true">
@@ -588,7 +588,7 @@
 		</article>
 
 		<article
-			class="glass-card {summaryKpis.deficitCount > 0 ? 'border-rose-200/90' : ''} rounded-2xl p-4 sm:p-5 card-lift stagger-4"
+			class="glass-card {summaryKpis.deficitCount > 0 ? 'border-rose-200/90' : ''} rounded-2xl p-4 sm:p-5"
 		>
 			<div class="flex items-center justify-between gap-2">
 				<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Staff in Deficit</span>
@@ -667,7 +667,7 @@
 							aria-valuemax={100}
 						>
 							<div
-								class="w-full origin-left bg-gradient-to-r from-brand-green-dark to-brand-green h-full rounded-full transition-transform duration-200 ease-[var(--ease-out-expo)]"
+								class="w-full origin-left bg-brand-green-dark h-full rounded-full transition-transform duration-200 ease-[var(--ease-out-expo)]"
 								style="transform: scaleX({Math.min(100, Math.max(0, row.pct)) / 100})"
 							></div>
 						</div>

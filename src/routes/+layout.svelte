@@ -564,7 +564,7 @@
 							aria-valuemax={100}
 						>
 							<div
-								class="h-full w-full origin-left rounded-full bg-gradient-to-r from-brand-green-dark via-brand-green to-brand-blue transition-transform duration-200 ease-[var(--ease-out-expo)]"
+								class="h-full w-full origin-left rounded-full bg-brand-green-dark transition-transform duration-200 ease-[var(--ease-out-expo)]"
 								style="transform: scaleX({Math.min(100, Math.max(0, pct)) / 100})"
 							></div>
 						</div>

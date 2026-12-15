@@ -189,7 +189,7 @@
 	<!-- Executive KPI Summary & Leave-Types Bento -->
 	<section aria-label="HR Key Performance Indicators" class="grid grid-cols-1 xl:grid-cols-12 gap-3 sm:gap-4">
 		<div class="xl:col-span-8 grid grid-cols-2 gap-3 sm:gap-4">
-			<article class="rounded-2xl p-4 sm:p-5 bg-brand-green-soft border border-brand-green/25 card-lift stagger-1 flex flex-col justify-between gap-2.5">
+			<article class="rounded-2xl p-4 sm:p-5 bg-brand-green-soft border border-brand-green/25 flex flex-col justify-between gap-2.5">
 				<div class="flex items-start justify-between gap-2">
 					<span class="text-[11px] font-semibold uppercase tracking-wider text-status-approved-text">Upcoming Approved</span>
 					{#if uniqueUpcomingPeople.length > 0}
@@ -221,7 +221,7 @@
 				</div>
 			</article>
 
-			<article class="glass-card rounded-2xl p-4 sm:p-5 card-lift stagger-2 flex flex-col justify-between gap-2.5">
+			<article class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-2.5">
 				<div class="flex items-center justify-between gap-2">
 					<span class="text-[11px] font-semibold uppercase tracking-wider text-agri-muted">HR Endorsement Queue</span>
 					<span class="bg-transparent text-status-pending-text flex items-center justify-center text-sm shrink-0" aria-hidden="true">
@@ -231,7 +231,7 @@
 				<p class="text-2xl sm:text-3xl font-extrabold text-agri-ink tabular-nums tracking-tight">{tier2Queue.length}</p>
 			</article>
 
-			<article class="glass-card rounded-2xl p-4 sm:p-5 card-lift stagger-3 flex flex-col justify-between gap-2.5">
+			<article class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-2.5">
 				<div class="flex items-center justify-between gap-2">
 					<span class="text-[11px] font-semibold uppercase tracking-wider text-agri-muted">Active Staff</span>
 					<span class="bg-transparent text-brand-blue flex items-center justify-center text-sm shrink-0" aria-hidden="true">
@@ -241,7 +241,7 @@
 				<p class="text-2xl sm:text-3xl font-extrabold text-agri-ink tabular-nums tracking-tight">{activeStaffCount}</p>
 			</article>
 
-			<article class="glass-card rounded-2xl p-4 sm:p-5 card-lift stagger-4 flex flex-col justify-between gap-2.5">
+			<article class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-2.5">
 				<div class="flex items-center justify-between gap-2">
 					<span class="text-[11px] font-semibold uppercase tracking-wider text-agri-muted">Total Liability Pool</span>
 					<span class="bg-transparent text-agri-ink flex items-center justify-center text-sm shrink-0" aria-hidden="true">
