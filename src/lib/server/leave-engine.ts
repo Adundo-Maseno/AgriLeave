@@ -2910,9 +2910,18 @@ export async function updateStaff(
 		supervisorEmail?: string | null;
 		supervisorName?: string | null;
 		workingHoursPerDay?: number;
+		joinDate?: string | null;
 		eligibleForLeave?: boolean;
 		active?: boolean;
 		monthlyAccrualRate?: number;
+		accruedYearToDate?: number;
+		usedYearToDate?: number;
+		bfwDays?: number;
+		bfwExpiryDate?: string | null;
+		sickUsed?: number;
+		compBalance?: number;
+		annualDeficitAmount?: number;
+		balanceAdjustmentReason?: string;
 	}
 ): Promise<EngineResult> {
 	if (!isAdminOrHR(actor)) return { success: false, error: 'Admin or HR access required' };
@@ -2930,6 +2939,25 @@ export async function updateStaff(
 		}
 	}
 
+	const nonNegFields: Array<[string, number | undefined]> = [
+		['Accrued YTD', payload.accruedYearToDate],
+		['Used YTD', payload.usedYearToDate],
+		['Brought Forward (BFW)', payload.bfwDays],
+		['Sick Used', payload.sickUsed],
+		['TOIL Balance', payload.compBalance]
+	];
+	for (const [label, val] of nonNegFields) {
+		if (val !== undefined && (!Number.isFinite(Number(val)) || Number(val) < 0 || Number(val) > 365)) {
+			return { success: false, error: `${label} must be a valid number between 0 and 365` };
+		}
+	}
+	if (payload.annualDeficitAmount !== undefined) {
+		const def = Number(payload.annualDeficitAmount);
+		if (!Number.isFinite(def) || def > 0 || def < -60) {
+			return { success: false, error: 'Annual deficit must be 0 or a negative number (down to -60 days)' };
+		}
+	}
+
 	const rows = await db
 		.select()
 		.from(staffTable)
@@ -2937,6 +2965,72 @@ export async function updateStaff(
 		.limit(1);
 	const staff = rows[0];
 	if (!staff) return { success: false, error: 'Staff member not found' };
+
+	if (payload.active === false && actor.email.toLowerCase() === staff.email.toLowerCase()) {
+		return { success: false, error: 'You cannot deactivate your own account' };
+	}
+
+	const curAccrued = round3(Number(staff.accruedYearToDate || 0));
+	const curUsed = round3(Number(staff.usedYearToDate || 0));
+	const curBfw = round3(Number(staff.bfwDays || 0));
+	const curBfwExpiry = staff.bfwExpiryDate ? formatLocalDate(staff.bfwExpiryDate) : null;
+	const curSickUsed = round3(Number(staff.sickUsed || 0));
+	const curComp = round3(Number(staff.compBalance || 0));
+	const curPriorDeficit =
+		staff.annualDeficitFromYear != null
+			? round3(Number(staff.annualDeficitInitialCarried || staff.annualDeficitAmount || 0))
+			: 0;
+
+	const nextAccrued = payload.accruedYearToDate !== undefined ? round3(Number(payload.accruedYearToDate)) : curAccrued;
+	const nextUsed = payload.usedYearToDate !== undefined ? round3(Number(payload.usedYearToDate)) : curUsed;
+	const nextBfw = payload.bfwDays !== undefined ? round3(Number(payload.bfwDays)) : curBfw;
+	const nextBfwExpiry =
+		payload.bfwExpiryDate !== undefined
+			? payload.bfwExpiryDate
+				? formatLocalDate(payload.bfwExpiryDate)
+				: null
+			: curBfwExpiry;
+	const nextSickUsed = payload.sickUsed !== undefined ? round3(Number(payload.sickUsed)) : curSickUsed;
+	const nextComp = payload.compBalance !== undefined ? round3(Number(payload.compBalance)) : curComp;
+	const nextPriorDeficit =
+		payload.annualDeficitAmount !== undefined ? round3(Number(payload.annualDeficitAmount)) : curPriorDeficit;
+
+	const balancesChanged =
+		nextAccrued !== curAccrued ||
+		nextUsed !== curUsed ||
+		nextBfw !== curBfw ||
+		nextBfwExpiry !== curBfwExpiry ||
+		nextSickUsed !== curSickUsed ||
+		nextComp !== curComp ||
+		nextPriorDeficit !== curPriorDeficit;
+
+	const reason = (payload.balanceAdjustmentReason || '').trim();
+	if (balancesChanged && reason.length < 5) {
+		return {
+			success: false,
+			error: 'Please provide a calibration reason (minimum 5 characters) when modifying leave balances'
+		};
+	}
+
+	const nextEligible =
+		payload.eligibleForLeave !== undefined ? payload.eligibleForLeave : staff.eligibleForLeave;
+	const netAnnualAfter = round3(nextAccrued - nextUsed + nextPriorDeficit);
+	const availableAfter = nextEligible ? Math.max(0, netAnnualAfter) : 0;
+	const deficitAfter = Math.min(0, netAnnualAfter);
+
+	const nextJoinDate =
+		payload.joinDate !== undefined
+			? payload.joinDate
+				? formatLocalDate(payload.joinDate)
+				: null
+			: staff.joinDate;
+
+	const nextBfwIsExpired =
+		nextBfw > 0 && nextBfwExpiry
+			? parseLocalDate(nextBfwExpiry)! < parseLocalDate(new Date())!
+			: nextBfw > 0
+				? false
+				: staff.bfwIsExpired;
 
 	await db
 		.update(staffTable)
@@ -2950,18 +3044,70 @@ export async function updateStaff(
 				payload.workingHoursPerDay !== undefined
 					? Number(payload.workingHoursPerDay).toFixed(3)
 					: staff.workingHoursPerDay,
-			eligibleForLeave:
-				payload.eligibleForLeave !== undefined ? payload.eligibleForLeave : staff.eligibleForLeave,
+			joinDate: nextJoinDate,
+			eligibleForLeave: nextEligible,
 			active: payload.active !== undefined ? payload.active : staff.active,
 			monthlyAccrualRate:
 				payload.monthlyAccrualRate !== undefined
 					? Number(payload.monthlyAccrualRate).toFixed(3)
-					: staff.monthlyAccrualRate
+					: staff.monthlyAccrualRate,
+			...(balancesChanged
+				? {
+						accruedYearToDate: nextAccrued.toFixed(3),
+						usedYearToDate: nextUsed.toFixed(3),
+						availableBalance: availableAfter.toFixed(3),
+						annualDeficitAmount: deficitAfter.toFixed(3),
+						annualDeficitInitialCarried: nextPriorDeficit.toFixed(3),
+						annualDeficitFromYear:
+							nextPriorDeficit < 0
+								? staff.annualDeficitFromYear ?? new Date().getFullYear() - 1
+								: null,
+						bfwDays: nextBfw.toFixed(3),
+						bfwExpiryDate: nextBfwExpiry,
+						bfwIsExpired: nextBfwIsExpired,
+						sickUsed: nextSickUsed.toFixed(3),
+						compBalance: nextComp.toFixed(3)
+					}
+				: {})
 		})
 		.where(eq(staffTable.id, staff.id));
 
-	await insertAuditLog('UPDATE_STAFF', actor.email, { targetEmail, updates: payload });
-	return { success: true, data: { email: staff.email }, message: 'Staff record updated' };
+	if (balancesChanged) {
+		await insertAuditLog('CALIBRATE_STAFF_BALANCES', actor.email, {
+			targetEmail: staff.email,
+			reason,
+			before: {
+				accruedYearToDate: curAccrued,
+				usedYearToDate: curUsed,
+				bfwDays: curBfw,
+				bfwExpiryDate: curBfwExpiry,
+				sickUsed: curSickUsed,
+				compBalance: curComp,
+				annualDeficit: curPriorDeficit
+			},
+			after: {
+				accruedYearToDate: nextAccrued,
+				usedYearToDate: nextUsed,
+				availableBalance: availableAfter,
+				bfwDays: nextBfw,
+				bfwExpiryDate: nextBfwExpiry,
+				sickUsed: nextSickUsed,
+				compBalance: nextComp,
+				annualDeficit: nextPriorDeficit
+			}
+		});
+	}
+
+	await insertAuditLog('UPDATE_STAFF', actor.email, {
+		targetEmail: staff.email,
+		balancesCalibrated: balancesChanged,
+		reason: balancesChanged ? reason : undefined
+	});
+	return {
+		success: true,
+		data: { email: staff.email, balancesCalibrated: balancesChanged },
+		message: balancesChanged ? 'Staff profile and balances updated' : 'Staff record updated'
+	};
 }
 
 export async function deactivateStaff(actor: SessionUser, targetEmail: string): Promise<EngineResult> {

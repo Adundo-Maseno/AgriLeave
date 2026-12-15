@@ -497,6 +497,7 @@ export const api = {
 		department: string;
 		supervisorEmail?: string | null;
 		supervisorName?: string | null;
+		joinDate?: string | null;
 		monthlyAccrualRate?: number;
 		workingHoursPerDay?: number;
 		password?: string;
@@ -513,12 +514,22 @@ export const api = {
 			department?: string;
 			supervisorEmail?: string | null;
 			supervisorName?: string | null;
+			joinDate?: string | null;
+			eligibleForLeave?: boolean;
 			monthlyAccrualRate?: number;
 			workingHoursPerDay?: number;
 			active?: boolean;
+			accruedYearToDate?: number;
+			usedYearToDate?: number;
+			bfwDays?: number;
+			bfwExpiryDate?: string | null;
+			sickUsed?: number;
+			compBalance?: number;
+			annualDeficitAmount?: number;
+			balanceAdjustmentReason?: string;
 		}
 	) =>
-		apiFetch<{ ok?: boolean }>(`/api/staff/${encodeURIComponent(email)}`, {
+		apiFetch<{ ok?: boolean; email?: string; balancesCalibrated?: boolean }>(`/api/staff/${encodeURIComponent(email)}`, {
 			method: 'PATCH',
 			body: JSON.stringify(payload)
 		}),

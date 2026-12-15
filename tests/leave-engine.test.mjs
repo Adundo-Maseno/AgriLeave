@@ -939,6 +939,55 @@ describe('Leave Engine: 4-tier waterfall, approvals, amend, cancel, accrual, rol
 		assert.match(finalRow.comment, /HR Approved: Policy checked/);
 	});
 
+	test('updateStaff supports joinDate, eligibleForLeave, and audit-logged balance calibration with mandatory reason', async () => {
+		const hr = seedStaff({
+			email: 'hr-cal2@agri-experience.com',
+			name: 'HR Calibrator',
+			role: 'hr'
+		});
+		const emp = seedStaff({
+			email: 'emp-cal2@agri-experience.com',
+			name: 'Emp Calibrate',
+			role: 'staff',
+			accruedYearToDate: '5.250',
+			usedYearToDate: '1.000',
+			sickUsed: '0.000',
+			bfwDays: '0.000',
+			compBalance: '0.000'
+		});
+
+		// Balance change without reason must fail
+		const noReason = await updateStaff(toSessionUser(hr), emp.email, {
+			sickUsed: 2
+		});
+		assert.equal(noReason.success, false);
+		assert.match(noReason.error, /calibration reason/i);
+
+		// Balance change with reason succeeds, updates balances + joinDate, and writes CALIBRATE_STAFF_BALANCES audit log
+		const ok = await updateStaff(toSessionUser(hr), emp.email, {
+			joinDate: '2025-03-01',
+			eligibleForLeave: true,
+			accruedYearToDate: 10.5,
+			usedYearToDate: 2,
+			sickUsed: 2,
+			bfwDays: 3,
+			bfwExpiryDate: '2027-03-28',
+			compBalance: 1.5,
+			balanceAdjustmentReason: 'Mid-year onboarding balance migration'
+		});
+		assert.equal(ok.success, true);
+		const updated = store.staff.find((s) => s.email === emp.email);
+		assert.equal(updated.joinDate, '2025-03-01');
+		assert.equal(Number(updated.accruedYearToDate), 10.5);
+		assert.equal(Number(updated.availableBalance), 8.5);
+		assert.equal(Number(updated.sickUsed), 2);
+		assert.equal(Number(updated.bfwDays), 3);
+		assert.equal(Number(updated.compBalance), 1.5);
+		const calLog = store.auditLogs.find((l) => l.action === 'CALIBRATE_STAFF_BALANCES');
+		assert.ok(calLog);
+		assert.equal(calLog.detailsJson.reason, 'Mid-year onboarding balance migration');
+	});
+
 	test('checkLeaveBalance enforces 6-month borrowing cap and skips expired BFW', async () => {
 		seedStaff({
 			email: 'cap@agri-experience.com',

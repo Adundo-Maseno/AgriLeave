@@ -56,6 +56,11 @@ export const PATCH: RequestHandler = async (event) => {
 		return fail('monthlyAccrualRate must be a finite number greater than 0', 400);
 	}
 
+	const parseOptionalNumber = (val: unknown): number | undefined => {
+		if (val === undefined || val === null || val === '') return undefined;
+		return Number(val);
+	};
+
 	const res = await updateStaff(auth.user, targetEmail, {
 		name: body.name != null ? String(body.name) : undefined,
 		role: requestedRole,
@@ -73,6 +78,12 @@ export const PATCH: RequestHandler = async (event) => {
 					? (body.supervisor_name as string | null)
 					: undefined,
 		workingHoursPerDay,
+		joinDate:
+			body.joinDate !== undefined
+				? (body.joinDate as string | null)
+				: body.join_date !== undefined
+					? (body.join_date as string | null)
+					: undefined,
 		eligibleForLeave:
 			body.eligibleForLeave !== undefined
 				? Boolean(body.eligibleForLeave)
@@ -80,7 +91,21 @@ export const PATCH: RequestHandler = async (event) => {
 					? Boolean(body.eligible_for_leave)
 					: undefined,
 		active: body.active !== undefined ? Boolean(body.active) : undefined,
-		monthlyAccrualRate
+		monthlyAccrualRate,
+		accruedYearToDate: parseOptionalNumber(body.accruedYearToDate ?? body.accrued_year_to_date),
+		usedYearToDate: parseOptionalNumber(body.usedYearToDate ?? body.used_year_to_date),
+		bfwDays: parseOptionalNumber(body.bfwDays ?? body.bfw_days),
+		bfwExpiryDate:
+			body.bfwExpiryDate !== undefined
+				? (body.bfwExpiryDate as string | null)
+				: body.bfw_expiry_date !== undefined
+					? (body.bfw_expiry_date as string | null)
+					: undefined,
+		sickUsed: parseOptionalNumber(body.sickUsed ?? body.sick_used),
+		compBalance: parseOptionalNumber(body.compBalance ?? body.comp_balance),
+		annualDeficitAmount: parseOptionalNumber(body.annualDeficitAmount ?? body.annual_deficit_amount),
+		balanceAdjustmentReason:
+			body.balanceAdjustmentReason != null ? String(body.balanceAdjustmentReason) : undefined
 	});
 	return fromEngineResult(res);
 };

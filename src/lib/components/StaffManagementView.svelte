@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { api, ApiError, type StaffMember } from '$lib/api';
 	import { appState } from '$lib/nav.svelte';
-	import { DEPARTMENTS, formatDays } from '$lib/format';
+	import { DEPARTMENTS, formatDate, formatDays } from '$lib/format';
 	import { notifySuccess, notifyError } from '$lib/toast.svelte';
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
 	import { focusTrap } from '$lib/actions/focusTrap';
@@ -19,6 +19,10 @@
 	const compensationEnabled = $derived(
 		appState.bootstrap?.dashboard?.config?.feature_compensation_leave !== 'false'
 	);
+	const currentUserEmail = $derived((appState.bootstrap?.user?.email || '').toLowerCase());
+	const defaultSickAllocation = $derived(
+		Number(appState.bootstrap?.dashboard?.config?.sick_leave_allocation || 7)
+	);
 
 	let showStaffModal = $state(false);
 	let editingEmail = $state<string | null>(null);
@@ -28,10 +32,52 @@
 	let formRole = $state('staff');
 	let formDepartment = $state('Operations');
 	let formSupervisorEmail = $state('');
+	let formJoinDate = $state('');
+	let formEligibleForLeave = $state(true);
 	let formAccrualRate = $state(1.75);
 	let formWorkingHours = $state(8);
 	let formPassword = $state('');
+
+	// Balance calibration fields (when editing existing staff)
+	let formAccruedYtd = $state(0);
+	let formUsedYtd = $state(0);
+	let formBfwDays = $state(0);
+	let formBfwExpiryDate = $state('');
+	let formSickUsed = $state(0);
+	let formSickAllocation = $state(7);
+	let formCompBalance = $state(0);
+	let formDeficitAmount = $state(0);
+	let formBalanceReason = $state('');
+	let originalBalances = $state<{
+		accrued: number;
+		used: number;
+		bfw: number;
+		bfwExpiry: string;
+		sickUsed: number;
+		comp: number;
+		deficit: number;
+	} | null>(null);
 	let savingStaff = $state(false);
+
+	const balancesModified = $derived.by(() => {
+		if (!editingEmail || !originalBalances) return false;
+		return (
+			Number(formAccruedYtd) !== originalBalances.accrued ||
+			Number(formUsedYtd) !== originalBalances.used ||
+			Number(formBfwDays) !== originalBalances.bfw ||
+			(formBfwExpiryDate || '') !== originalBalances.bfwExpiry ||
+			Number(formSickUsed) !== originalBalances.sickUsed ||
+			Number(formCompBalance) !== originalBalances.comp ||
+			Number(formDeficitAmount) !== originalBalances.deficit
+		);
+	});
+
+	const previewNetAnnual = $derived(
+		Math.round((Number(formAccruedYtd || 0) - Number(formUsedYtd || 0) + Number(formDeficitAmount || 0)) * 1000) / 1000
+	);
+	const previewSickRemaining = $derived(
+		Math.max(0, Math.round((Number(formSickAllocation || defaultSickAllocation) - Number(formSickUsed || 0)) * 1000) / 1000)
+	);
 
 	let awardTarget = $state<StaffMember | null>(null);
 	let awardDays = $state(1);
@@ -112,14 +158,18 @@
 	function openAdd() {
 		editingEmail = null;
 		editingOriginalDepartment = null;
+		originalBalances = null;
 		formEmail = '';
 		formName = '';
 		formRole = 'staff';
 		formDepartment = 'Operations';
 		formSupervisorEmail = '';
+		formJoinDate = new Date().toISOString().slice(0, 10);
+		formEligibleForLeave = true;
 		formAccrualRate = 1.75;
 		formWorkingHours = 8;
 		formPassword = '';
+		formBalanceReason = '';
 		showStaffModal = true;
 	}
 
@@ -131,14 +181,48 @@
 		formRole = s.role;
 		formDepartment = s.department;
 		formSupervisorEmail = s.supervisorEmail || '';
+		formJoinDate = s.joinDate ? s.joinDate.slice(0, 10) : '';
+		formEligibleForLeave = Boolean(s.eligibleForLeave);
 		formAccrualRate = Number(s.balances?.annual?.monthlyRate || 1.75);
 		formWorkingHours = Number(s.workingHoursPerDay || 8);
 		formPassword = '';
+
+		const accrued = Number(s.balances?.annual?.accrued || 0);
+		const used = Number(s.balances?.annual?.used || 0);
+		const bfw = Number(s.balances?.broughtForward?.available || 0);
+		const bfwExpiry = s.balances?.broughtForward?.expiryDate ? s.balances.broughtForward.expiryDate.slice(0, 10) : '';
+		const sickUsed = Number(s.balances?.sick?.used || 0);
+		const sickAlloc = Number(s.balances?.sick?.allocation || defaultSickAllocation);
+		const comp = Number(s.balances?.compensation?.balance || 0);
+		const def = Number(s.balances?.annual?.deficit || 0) > 0 ? -Math.abs(Number(s.balances?.annual?.deficit || 0)) : 0;
+
+		formAccruedYtd = accrued;
+		formUsedYtd = used;
+		formBfwDays = bfw;
+		formBfwExpiryDate = bfwExpiry;
+		formSickUsed = sickUsed;
+		formSickAllocation = sickAlloc;
+		formCompBalance = comp;
+		formDeficitAmount = def;
+		formBalanceReason = '';
+		originalBalances = {
+			accrued,
+			used,
+			bfw,
+			bfwExpiry,
+			sickUsed,
+			comp,
+			deficit: def
+		};
 		showStaffModal = true;
 	}
 
 	async function saveStaff(e: SubmitEvent) {
 		e.preventDefault();
+		if (editingEmail && balancesModified && formBalanceReason.trim().length < 5) {
+			notifyError('Please provide a calibration reason (at least 5 characters) when modifying leave balances.');
+			return;
+		}
 		savingStaff = true;
 		try {
 			const sup = staffList.find((x) => x.email === formSupervisorEmail);
@@ -149,10 +233,24 @@
 					department: formDepartment,
 					supervisorEmail: formSupervisorEmail || null,
 					supervisorName: sup?.name || null,
+					joinDate: formJoinDate || null,
+					eligibleForLeave: formEligibleForLeave,
 					monthlyAccrualRate: formAccrualRate,
-					workingHoursPerDay: formWorkingHours
+					workingHoursPerDay: formWorkingHours,
+					...(balancesModified
+						? {
+								accruedYearToDate: Number(formAccruedYtd),
+								usedYearToDate: Number(formUsedYtd),
+								bfwDays: Number(formBfwDays),
+								bfwExpiryDate: formBfwExpiryDate || null,
+								sickUsed: Number(formSickUsed),
+								compBalance: Number(formCompBalance),
+								annualDeficitAmount: Number(formDeficitAmount),
+								balanceAdjustmentReason: formBalanceReason.trim()
+							}
+						: {})
 				});
-				notifySuccess('Staff member updated.');
+				notifySuccess(balancesModified ? 'Staff profile and leave balances calibrated.' : 'Staff member updated.');
 			} else {
 				await api.createStaff({
 					email: formEmail.trim().toLowerCase(),
@@ -161,6 +259,7 @@
 					department: formDepartment,
 					supervisorEmail: formSupervisorEmail || null,
 					supervisorName: sup?.name || null,
+					joinDate: formJoinDate || null,
 					monthlyAccrualRate: formAccrualRate,
 					workingHoursPerDay: formWorkingHours,
 					password: formPassword || undefined
@@ -424,36 +523,61 @@
 			<!-- Mobile Card List -->
 			<div class="md:hidden divide-y divide-agri-border/75">
 				{#each filtered as s (s.email)}
+					{@const isSelf = s.email.toLowerCase() === currentUserEmail}
+					{@const annualDeficit = Number(s.balances?.annual?.deficit || 0)}
+					{@const sickAvail = Number(s.balances?.sick?.available ?? defaultSickAllocation)}
+					{@const sickAlloc = Number(s.balances?.sick?.allocation ?? defaultSickAllocation)}
 					<article class="p-4 space-y-3 {!s.active ? 'opacity-65' : ''}">
 						<div class="space-y-1 min-w-0">
 							<div class="flex flex-wrap items-center gap-2">
 								<span class="font-bold text-sm text-agri-ink">{s.name}</span>
 								{#if !s.active}
-									<span class="px-1.5 py-0.5 rounded-md bg-slate-200/80 text-slate-700 text-[10px] font-semibold uppercase tracking-wider">
+									<span class="px-1.5 py-0.5 rounded-md bg-agri-bg border border-agri-border text-agri-muted text-[10px] font-semibold uppercase tracking-wider">
 										Inactive
+									</span>
+								{/if}
+								{#if !s.eligibleForLeave}
+									<span class="px-1.5 py-0.5 rounded-md bg-status-pending-bg text-status-pending-text text-[10px] font-semibold uppercase tracking-wider">
+										Ineligible
 									</span>
 								{/if}
 							</div>
 							<p class="text-xs text-agri-muted break-all">{s.email}</p>
 							<div class="flex flex-wrap items-center gap-2 pt-1 text-xs">
-								<span class="px-2 py-0.5 rounded-md bg-slate-100 border border-agri-border text-slate-800 font-semibold uppercase text-[10px] tracking-wider">
+								<span class="px-2 py-0.5 rounded-md bg-agri-bg border border-agri-border text-agri-ink font-semibold uppercase text-[10px] tracking-wider">
 									{s.role}
 								</span>
-								<span class="text-slate-700 font-medium">{s.department}</span>
+								<span class="text-agri-ink font-medium">{s.department}</span>
+								{#if s.joinDate}
+									<span class="text-agri-muted text-[11px] tabular-nums">· Joined {formatDate(s.joinDate)}</span>
+								{/if}
 							</div>
 							<p class="text-[11px] text-agri-muted">
-								Supervisor: <span class="font-medium text-slate-800">{s.supervisorName || s.supervisorEmail || '—'}</span>
+								Supervisor: <span class="font-medium text-agri-ink">{s.supervisorName || s.supervisorEmail || '—'}</span>
 							</p>
 						</div>
 
 						<dl class="divide-y divide-agri-border/75 border-t border-agri-border text-xs">
 							<div class="py-1.5 flex items-center justify-between gap-2">
 								<dt class="text-[11px] font-semibold uppercase tracking-wider text-agri-muted">Annual</dt>
-								<dd class="font-bold text-agri-ink tabular-nums">{formatDays(s.balances?.annual?.available)} d</dd>
+								<dd class="flex items-center gap-1.5 font-bold text-agri-ink tabular-nums">
+									<span>{formatDays(s.balances?.annual?.available)} d</span>
+									{#if annualDeficit > 0}
+										<span class="px-1.5 py-0.5 rounded bg-status-rejected-bg text-status-rejected-text text-[10px] font-bold">
+											Deficit -{formatDays(annualDeficit)}d
+										</span>
+									{/if}
+								</dd>
+							</div>
+							<div class="py-1.5 flex items-center justify-between gap-2">
+								<dt class="text-[11px] font-semibold uppercase tracking-wider text-agri-muted">Sick Leave</dt>
+								<dd class="font-semibold tabular-nums {sickAvail <= 0 ? 'text-status-rejected-text' : sickAvail <= 2 ? 'text-status-pending-text' : 'text-agri-ink'}">
+									{formatDays(sickAvail)}/{formatDays(sickAlloc)} d
+								</dd>
 							</div>
 							<div class="py-1.5 flex items-center justify-between gap-2">
 								<dt class="text-[11px] font-semibold uppercase tracking-wider text-agri-muted">BFW</dt>
-								<dd class="font-semibold text-slate-800 tabular-nums">{formatDays(s.balances?.broughtForward?.available)} d</dd>
+								<dd class="font-semibold text-agri-ink tabular-nums">{formatDays(s.balances?.broughtForward?.available)} d</dd>
 							</div>
 							{#if compensationEnabled}
 								<div class="py-1.5 flex items-center justify-between gap-2">
@@ -473,7 +597,7 @@
 										awardMode = 'award';
 										awardReason = '';
 									}}
-									class="flex-1 justify-center inline-flex items-center min-h-[44px] px-3 py-1.5 rounded-xl bg-brand-blue/10 hover:bg-brand-blue/15 border border-brand-blue/25 text-brand-blue-dark font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
+									class="flex-1 justify-center inline-flex items-center min-h-[44px] px-3 py-1.5 rounded-xl bg-brand-blue-soft hover:bg-brand-blue/15 border border-brand-blue/25 text-brand-blue font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 								>
 									TOIL
 								</button>
@@ -481,7 +605,7 @@
 							<button
 								type="button"
 								onclick={() => openEdit(s)}
-								class="flex-1 justify-center inline-flex items-center min-h-[44px] px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-agri-border text-slate-800 font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
+								class="flex-1 justify-center inline-flex items-center min-h-[44px] px-3 py-1.5 rounded-xl bg-agri-bg hover:bg-brand-blue-soft hover:text-brand-blue border border-agri-border text-agri-ink font-semibold cursor-pointer transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 							>
 								Edit
 							</button>
@@ -489,26 +613,26 @@
 								type="button"
 								onclick={() => openResetPw(s)}
 								aria-label="Reset password for {s.name}"
-								class="flex-1 justify-center inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-brand-blue-dark border border-sky-200/80 font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
+								class="flex-1 justify-center inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-xl bg-brand-blue-soft hover:bg-brand-blue/15 text-brand-blue border border-brand-blue/25 font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 							>
 								<i class="fa-solid fa-key text-[10px]" aria-hidden="true"></i>
 								<span>Reset PW</span>
 							</button>
-							{#if s.active}
+							{#if s.active && !isSelf}
 								<button
 									type="button"
 									disabled={togglingEmail === s.email}
 									onclick={() => requestDeactivate(s.email, s.name)}
-									class="flex-1 justify-center inline-flex items-center min-h-[44px] px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 disabled:opacity-50 border border-rose-200/80 text-rose-800 font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
+									class="flex-1 justify-center inline-flex items-center min-h-[44px] px-3 py-1.5 rounded-xl bg-status-rejected-bg hover:opacity-90 disabled:opacity-50 border border-status-rejected-text/25 text-status-rejected-text font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 								>
 									{togglingEmail === s.email ? 'Saving...' : 'Deactivate'}
 								</button>
-							{:else}
+							{:else if !s.active}
 								<button
 									type="button"
 									disabled={togglingEmail === s.email}
 									onclick={() => reactivate(s.email, s.name)}
-									class="flex-1 justify-center inline-flex items-center min-h-[44px] px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 disabled:opacity-50 border border-emerald-200/80 text-emerald-800 font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
+									class="flex-1 justify-center inline-flex items-center min-h-[44px] px-3 py-1.5 rounded-xl bg-status-approved-bg hover:opacity-90 disabled:opacity-50 border border-brand-green/25 text-status-approved-text font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 								>
 									{togglingEmail === s.email ? 'Saving...' : 'Reactivate'}
 								</button>
@@ -524,41 +648,70 @@
 					<thead>
 						<tr class="bg-agri-bg/90 border-b border-agri-border text-[11px] font-semibold uppercase tracking-wider text-agri-muted">
 							<th scope="col" class="px-5 py-3.5">Staff Member</th>
-							<th scope="col" class="px-5 py-3.5">Role &amp; Dept</th>
-							<th scope="col" class="px-5 py-3.5">Supervisor</th>
-							<th scope="col" class="px-4 py-3.5 text-right tabular-nums">Annual</th>
-							<th scope="col" class="px-4 py-3.5 text-right tabular-nums">BFW</th>
+							<th scope="col" class="px-4 py-3.5">Role &amp; Dept</th>
+							<th scope="col" class="px-4 py-3.5">Supervisor</th>
+							<th scope="col" class="px-3.5 py-3.5 text-right tabular-nums">Annual</th>
+							<th scope="col" class="px-3.5 py-3.5 text-right tabular-nums">Sick</th>
+							<th scope="col" class="px-3.5 py-3.5 text-right tabular-nums">BFW</th>
 							{#if compensationEnabled}
-								<th scope="col" class="px-4 py-3.5 text-right tabular-nums">TOIL</th>
+								<th scope="col" class="px-3.5 py-3.5 text-right tabular-nums">TOIL</th>
 							{/if}
 							<th scope="col" class="px-5 py-3.5 text-right">Actions</th>
 						</tr>
 					</thead>
 					<tbody class="divide-y divide-agri-border/75">
 						{#each filtered as s (s.email)}
+							{@const isSelf = s.email.toLowerCase() === currentUserEmail}
+							{@const annualDeficit = Number(s.balances?.annual?.deficit || 0)}
+							{@const sickAvail = Number(s.balances?.sick?.available ?? defaultSickAllocation)}
+							{@const sickAlloc = Number(s.balances?.sick?.allocation ?? defaultSickAllocation)}
 							<tr class="hover:bg-agri-bg/80 transition-[background-color] duration-150 ease-out {!s.active ? 'opacity-65' : ''}">
 								<td class="px-5 py-3.5">
-									<div class="flex items-center gap-2">
+									<div class="flex flex-wrap items-center gap-1.5">
 										<span class="font-bold text-agri-ink">{s.name}</span>
 										{#if !s.active}
-											<span class="px-1.5 py-0.5 rounded-md bg-slate-200/80 text-slate-700 text-[10px] font-semibold uppercase tracking-wider">
+											<span class="px-1.5 py-0.5 rounded-md bg-agri-bg border border-agri-border text-agri-muted text-[10px] font-semibold uppercase tracking-wider">
 												Inactive
 											</span>
 										{/if}
+										{#if !s.eligibleForLeave}
+											<span class="px-1.5 py-0.5 rounded-md bg-status-pending-bg text-status-pending-text text-[10px] font-semibold uppercase tracking-wider">
+												Ineligible
+											</span>
+										{/if}
 									</div>
-									<div class="text-agri-muted mt-0.5">{s.email}</div>
+									<div class="text-agri-muted mt-0.5 flex flex-wrap items-center gap-x-2">
+										<span>{s.email}</span>
+										{#if s.joinDate}
+											<span class="text-[11px] tabular-nums opacity-80">· Joined {formatDate(s.joinDate)}</span>
+										{/if}
+									</div>
 								</td>
-								<td class="px-5 py-3.5 whitespace-nowrap">
-									<span class="px-2 py-0.5 rounded-md bg-slate-100 border border-agri-border text-slate-800 font-semibold uppercase text-[10px] tracking-wider">
+								<td class="px-4 py-3.5 whitespace-nowrap">
+									<span class="px-2 py-0.5 rounded-md bg-agri-bg border border-agri-border text-agri-ink font-semibold uppercase text-[10px] tracking-wider">
 										{s.role}
 									</span>
-									<span class="ml-1.5 text-slate-700">{s.department}</span>
+									<span class="ml-1.5 text-agri-ink">{s.department}</span>
 								</td>
-								<td class="px-5 py-3.5 text-agri-muted">{s.supervisorName || s.supervisorEmail || '—'}</td>
-								<td class="px-4 py-3.5 text-right font-semibold text-agri-ink tabular-nums">{formatDays(s.balances?.annual?.available)}</td>
-								<td class="px-4 py-3.5 text-right text-slate-700 tabular-nums">{formatDays(s.balances?.broughtForward?.available)}</td>
+								<td class="px-4 py-3.5 text-agri-muted">{s.supervisorName || s.supervisorEmail || '—'}</td>
+								<td class="px-3.5 py-3.5 text-right tabular-nums whitespace-nowrap">
+									<div class="font-bold text-agri-ink">{formatDays(s.balances?.annual?.available)}</div>
+									{#if annualDeficit > 0}
+										<span class="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-status-rejected-bg text-status-rejected-text text-[10px] font-bold">
+											-{formatDays(annualDeficit)}d deficit
+										</span>
+									{/if}
+								</td>
+								<td class="px-3.5 py-3.5 text-right tabular-nums whitespace-nowrap font-semibold {sickAvail <= 0 ? 'text-status-rejected-text' : sickAvail <= 2 ? 'text-status-pending-text' : 'text-agri-ink'}">
+									{formatDays(sickAvail)}/{formatDays(sickAlloc)}
+								</td>
+								<td class="px-3.5 py-3.5 text-right text-agri-muted tabular-nums whitespace-nowrap">
+									{formatDays(s.balances?.broughtForward?.available)}
+								</td>
 								{#if compensationEnabled}
-									<td class="px-4 py-3.5 text-right font-semibold text-brand-blue tabular-nums">{formatDays(s.balances?.compensation?.balance)}</td>
+									<td class="px-3.5 py-3.5 text-right font-semibold text-brand-blue tabular-nums whitespace-nowrap">
+										{formatDays(s.balances?.compensation?.balance)}
+									</td>
 								{/if}
 								<td class="px-5 py-3.5 text-right whitespace-nowrap">
 									<div class="inline-flex items-center justify-end gap-1.5">
@@ -571,7 +724,7 @@
 													awardMode = 'award';
 													awardReason = '';
 												}}
-												class="min-h-[44px] px-3 py-1.5 rounded-lg bg-brand-blue/10 hover:bg-brand-blue/15 border border-brand-blue/25 text-brand-blue-dark font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
+												class="min-h-[44px] px-3 py-1.5 rounded-lg bg-brand-blue-soft hover:bg-brand-blue/15 border border-brand-blue/25 text-brand-blue font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 											>
 												TOIL
 											</button>
@@ -579,7 +732,7 @@
 										<button
 											type="button"
 											onclick={() => openEdit(s)}
-											class="min-h-[44px] px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 border border-agri-border text-slate-800 font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
+											class="min-h-[44px] px-3 py-1.5 rounded-lg bg-agri-bg hover:bg-brand-blue-soft hover:text-brand-blue border border-agri-border text-agri-ink font-semibold cursor-pointer transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 										>
 											Edit
 										</button>
@@ -587,26 +740,26 @@
 											type="button"
 											onclick={() => openResetPw(s)}
 											aria-label="Reset password for {s.name}"
-											class="min-h-[44px] px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-brand-blue-dark border border-sky-200/80 font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
+											class="min-h-[44px] px-3 py-1.5 rounded-lg bg-brand-blue-soft hover:bg-brand-blue/15 text-brand-blue border border-brand-blue/25 font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 										>
 											<i class="fa-solid fa-key text-[10px]" aria-hidden="true"></i>
 											<span>Reset PW</span>
 										</button>
-										{#if s.active}
+										{#if s.active && !isSelf}
 											<button
 												type="button"
 												disabled={togglingEmail === s.email}
 												onclick={() => requestDeactivate(s.email, s.name)}
-												class="min-h-[44px] px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 disabled:opacity-50 border border-rose-200/80 text-rose-800 font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
+												class="min-h-[44px] px-3 py-1.5 rounded-lg bg-status-rejected-bg hover:opacity-90 disabled:opacity-50 border border-status-rejected-text/25 text-status-rejected-text font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 											>
 												{togglingEmail === s.email ? 'Saving...' : 'Deactivate'}
 											</button>
-										{:else}
+										{:else if !s.active}
 											<button
 												type="button"
 												disabled={togglingEmail === s.email}
 												onclick={() => reactivate(s.email, s.name)}
-												class="min-h-[44px] px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 disabled:opacity-50 border border-emerald-200/80 text-emerald-800 font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
+												class="min-h-[44px] px-3 py-1.5 rounded-lg bg-status-approved-bg hover:opacity-90 disabled:opacity-50 border border-brand-green/25 text-status-approved-text font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 											>
 												{togglingEmail === s.email ? 'Saving...' : 'Reactivate'}
 											</button>
@@ -634,111 +787,264 @@
 		onkeydown={(e) => { if (e.key === 'Escape') showStaffModal = false; }}
 		class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-agri-ink/40 backdrop-blur-xs p-0 sm:p-4 animate-fade-in"
 	>
-		<div class="glass-modal rounded-t-2xl sm:rounded-2xl max-w-lg w-full max-h-[92dvh] sm:max-h-[90vh] pb-[env(safe-area-inset-bottom)] overflow-y-auto animate-modal-pop">
-			<div class="sticky top-0 z-10 bg-white/95 backdrop-blur-md px-4 sm:px-6 py-3.5 sm:py-4 border-b border-agri-border flex items-center justify-between">
-				<h3 id="staff-modal-title" class="text-base font-bold text-agri-ink text-balance">
+		<div class="relative overflow-hidden bg-agri-surface border border-agri-border shadow-xl text-agri-ink rounded-t-2xl sm:rounded-2xl max-w-2xl w-full max-h-[92dvh] sm:max-h-[90vh] pb-[env(safe-area-inset-bottom)] overflow-y-auto animate-modal-pop">
+			<div class="brand-accent-bar absolute inset-x-0 top-0 h-[2px] z-20" aria-hidden="true"></div>
+			<div class="sticky top-0 z-10 bg-agri-surface/95 backdrop-blur-md px-4 sm:px-6 py-3.5 sm:py-4 border-b border-agri-border flex items-center justify-between">
+				<h2 id="staff-modal-title" class="text-base font-bold text-agri-ink text-balance">
 					{editingEmail ? `Edit ${formName}` : 'Add Staff Member'}
-				</h3>
+				</h2>
 				<button
 					type="button"
 					onclick={() => (showStaffModal = false)}
-					class="min-w-[44px] min-h-[44px] -mr-2 rounded-xl flex items-center justify-center text-agri-muted hover:text-agri-ink hover:bg-slate-100 cursor-pointer transition-[background-color,color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
+					class="min-w-[44px] min-h-[44px] -mr-2 rounded-xl flex items-center justify-center text-agri-muted hover:text-agri-ink hover:bg-agri-bg cursor-pointer transition-[background-color,color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 					aria-label="Close staff modal"
 				>
 					<i class="fa-solid fa-xmark" aria-hidden="true"></i>
 				</button>
 			</div>
 
-			<form onsubmit={saveStaff} class="p-4 sm:p-6 space-y-4 text-sm">
-				<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-					<div>
-						<label for="st-email" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1.5">Email</label>
-						<input
-							id="st-email"
-							type="email"
-							bind:value={formEmail}
-							disabled={Boolean(editingEmail)}
-							required
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink disabled:bg-slate-100 disabled:text-agri-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
-						/>
+			<form onsubmit={saveStaff} class="p-4 sm:p-6 space-y-5 text-sm">
+				<!-- Section 1: Profile, Role & Eligibility -->
+				<div class="space-y-4">
+					<p class="text-[11px] font-bold uppercase tracking-wider text-agri-muted">Profile &amp; Employment</p>
+					<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+						<div>
+							<label for="st-email" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1.5">Email</label>
+							<input
+								id="st-email"
+								type="email"
+								bind:value={formEmail}
+								disabled={Boolean(editingEmail)}
+								required
+								class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink disabled:bg-agri-bg disabled:text-agri-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-out"
+							/>
+						</div>
+						<div>
+							<label for="st-name" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1.5">Full Name</label>
+							<input
+								id="st-name"
+								type="text"
+								bind:value={formName}
+								required
+								class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-out"
+							/>
+						</div>
 					</div>
-					<div>
-						<label for="st-name" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1.5">Full Name</label>
-						<input
-							id="st-name"
-							type="text"
-							bind:value={formName}
-							required
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
-						/>
+
+					<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+						<div>
+							<label for="st-role" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1.5">Role</label>
+							<select
+								id="st-role"
+								bind:value={formRole}
+								class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink bg-agri-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-out"
+							>
+								<option value="staff">Staff</option>
+								<option value="supervisor">Supervisor</option>
+								<option value="hr">HR</option>
+								<option value="admin">Admin</option>
+							</select>
+						</div>
+						<div>
+							<label for="st-dept" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1.5">Department</label>
+							<select
+								id="st-dept"
+								bind:value={formDepartment}
+								class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink bg-agri-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-out"
+							>
+								{#each modalDepartmentOptions as d}
+									<option value={d}>{d}</option>
+								{/each}
+							</select>
+						</div>
+						<div>
+							<label for="st-sup" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1.5">Supervisor</label>
+							<select
+								id="st-sup"
+								bind:value={formSupervisorEmail}
+								class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink bg-agri-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-out"
+							>
+								<option value="">None (auto-escalate to HR)</option>
+								{#each staffList.filter((x) => x.email !== formEmail) as s (s.email)}
+									<option value={s.email}>{s.name}</option>
+								{/each}
+							</select>
+						</div>
 					</div>
+
+					<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+						<div>
+							<label for="st-join" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1.5">Join Date</label>
+							<input
+								id="st-join"
+								type="date"
+								bind:value={formJoinDate}
+								class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-out"
+							/>
+						</div>
+						<div>
+							<label for="st-accrual" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1.5">Accrual / Month</label>
+							<input
+								id="st-accrual"
+								type="number"
+								step="0.05"
+								min="0"
+								max="10"
+								bind:value={formAccrualRate}
+								class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-out"
+							/>
+						</div>
+						<div>
+							<label for="st-hours" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1.5">Hours / Day</label>
+							<input
+								id="st-hours"
+								type="number"
+								step="0.5"
+								min="1"
+								max="24"
+								bind:value={formWorkingHours}
+								class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-out"
+							/>
+						</div>
+					</div>
+
+					{#if editingEmail}
+						<label class="flex items-center gap-3 min-h-[44px] px-3.5 py-2 rounded-xl bg-agri-bg border border-agri-border cursor-pointer">
+							<input
+								type="checkbox"
+								bind:checked={formEligibleForLeave}
+								class="w-4 h-4 rounded border-agri-border text-brand-green-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue cursor-pointer"
+							/>
+							<div>
+								<span class="text-xs font-semibold text-agri-ink block">Eligible for Leave &amp; Monthly Accrual</span>
+								<span class="text-[11px] text-agri-muted">Uncheck for interns, contractors, or probationary staff excluded from leave accrual.</span>
+							</div>
+						</label>
+					{/if}
 				</div>
 
-				<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-					<div>
-						<label for="st-role" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1.5">Role</label>
-						<select
-							id="st-role"
-							bind:value={formRole}
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
-						>
-							<option value="staff">Staff</option>
-							<option value="supervisor">Supervisor</option>
-							<option value="hr">HR</option>
-							<option value="admin">Admin</option>
-						</select>
-					</div>
-					<div>
-						<label for="st-dept" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1.5">Department</label>
-						<select
-							id="st-dept"
-							bind:value={formDepartment}
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
-						>
-							{#each modalDepartmentOptions as d}
-								<option value={d}>{d}</option>
-							{/each}
-						</select>
-					</div>
-				</div>
+				<!-- Section 2: Audit-Logged Leave Balance Calibration (Edit Mode) -->
+				{#if editingEmail}
+					<div class="pt-4 border-t border-agri-border space-y-4">
+						<div class="flex flex-wrap items-center justify-between gap-2">
+							<div>
+								<p class="text-[11px] font-bold uppercase tracking-wider text-agri-muted">Leave Balance Calibration</p>
+								<p class="text-[11px] text-agri-muted">Adjust balances for mid-year onboarding or corrections. All changes are audit-logged.</p>
+							</div>
+							<span class="px-2.5 py-1 rounded-lg text-xs font-bold tabular-nums border {previewNetAnnual < 0 ? 'bg-status-rejected-bg text-status-rejected-text border-status-rejected-text/25' : 'bg-status-approved-bg text-status-approved-text border-brand-green/25'}">
+								Net Annual: {formatDays(previewNetAnnual)}d
+							</span>
+						</div>
 
-				<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-					<div>
-						<label for="st-accrual" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1.5">Accrual/mo</label>
-						<input
-							id="st-accrual"
-							type="number"
-							step="0.05"
-							bind:value={formAccrualRate}
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
-						/>
-					</div>
-					<div>
-						<label for="st-hours" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1.5">Hours/Day</label>
-						<input
-							id="st-hours"
-							type="number"
-							step="0.5"
-							bind:value={formWorkingHours}
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
-						/>
-					</div>
-					<div>
-						<label for="st-sup" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1.5">Supervisor</label>
-						<select
-							id="st-sup"
-							bind:value={formSupervisorEmail}
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
-						>
-							<option value="">None</option>
-							{#each staffList.filter((x) => x.email !== formEmail) as s (s.email)}
-								<option value={s.email}>{s.name}</option>
-							{/each}
-						</select>
-					</div>
-				</div>
+						<div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+							<div>
+								<label for="st-accrued-ytd" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1">Accrued YTD</label>
+								<input
+									id="st-accrued-ytd"
+									type="number"
+									step="0.25"
+									min="0"
+									max="365"
+									bind:value={formAccruedYtd}
+									class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-brand-green-dark"
+								/>
+							</div>
+							<div>
+								<label for="st-used-ytd" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1">Used YTD</label>
+								<input
+									id="st-used-ytd"
+									type="number"
+									step="0.25"
+									min="0"
+									max="365"
+									bind:value={formUsedYtd}
+									class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-brand-green-dark"
+								/>
+							</div>
+							<div>
+								<label for="st-sick-used" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1">
+									Sick Used <span class="font-normal normal-case">({formatDays(previewSickRemaining)}/{formatDays(formSickAllocation)} left)</span>
+								</label>
+								<input
+									id="st-sick-used"
+									type="number"
+									step="0.5"
+									min="0"
+									max="365"
+									bind:value={formSickUsed}
+									class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-brand-green-dark"
+								/>
+							</div>
+							<div>
+								<label for="st-deficit" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1">Carried Deficit (≤ 0)</label>
+								<input
+									id="st-deficit"
+									type="number"
+									step="0.25"
+									min="-60"
+									max="0"
+									bind:value={formDeficitAmount}
+									class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-brand-green-dark"
+								/>
+							</div>
+						</div>
 
-				{#if !editingEmail}
+						<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+							<div>
+								<label for="st-bfw" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1">Brought Forward (BFW)</label>
+								<input
+									id="st-bfw"
+									type="number"
+									step="0.25"
+									min="0"
+									max="365"
+									bind:value={formBfwDays}
+									class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-brand-green-dark"
+								/>
+							</div>
+							<div>
+								<label for="st-bfw-expiry" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1">BFW Expiry Date</label>
+								<input
+									id="st-bfw-expiry"
+									type="date"
+									bind:value={formBfwExpiryDate}
+									class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-brand-green-dark"
+								/>
+							</div>
+							{#if compensationEnabled}
+								<div>
+									<label for="st-comp" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1">TOIL Balance</label>
+									<input
+										id="st-comp"
+										type="number"
+										step="0.25"
+										min="0"
+										max="365"
+										bind:value={formCompBalance}
+										class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-brand-green-dark"
+									/>
+								</div>
+							{/if}
+						</div>
+
+						{#if balancesModified}
+							<div class="p-3.5 rounded-xl bg-status-pending-bg/70 border border-status-pending-text/25 space-y-1.5">
+								<label for="st-bal-reason" class="block text-xs font-bold text-status-pending-text">
+									Calibration Reason (required for audit log)
+								</label>
+								<input
+									id="st-bal-reason"
+									type="text"
+									bind:value={formBalanceReason}
+									required
+									minlength="5"
+									placeholder="e.g. Mid-year onboarding balance transfer or HR reconciliation"
+									class="w-full min-h-[44px] px-3.5 py-2 rounded-lg border border-agri-border bg-agri-surface text-base sm:text-sm text-agri-ink placeholder:text-agri-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35"
+								/>
+							</div>
+						{/if}
+					</div>
+				{:else}
 					<div>
 						<label for="st-pw" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1.5">Initial Password (optional)</label>
 						<input
@@ -746,7 +1052,7 @@
 							type="password"
 							bind:value={formPassword}
 							placeholder="Defaults to system temp password"
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink placeholder:text-slate-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink placeholder:text-agri-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 					</div>
 				{/if}
@@ -755,16 +1061,16 @@
 					<button
 						type="button"
 						onclick={() => (showStaffModal = false)}
-						class="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-xl border border-agri-border bg-white hover:bg-agri-bg/80 text-slate-700 text-xs font-semibold cursor-pointer transition-[background-color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
+						class="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-lg border border-agri-border bg-agri-surface text-agri-ink hover:bg-brand-blue-soft hover:text-brand-blue text-xs font-semibold cursor-pointer transition-[background-color,color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 					>
 						Cancel
 					</button>
 					<button
 						type="submit"
 						disabled={savingStaff}
-						class="w-full sm:w-auto min-h-[44px] px-5 py-2 rounded-xl bg-brand-green-dark hover:bg-brand-green disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
+						class="w-full sm:w-auto min-h-[44px] px-5 py-2 rounded-lg bg-brand-green-dark hover:bg-brand-green disabled:opacity-50 text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 					>
-						{savingStaff ? 'Saving...' : 'Save Staff'}
+						{savingStaff ? 'Saving...' : balancesModified ? 'Save Profile & Balances' : 'Save Staff'}
 					</button>
 				</div>
 			</form>
