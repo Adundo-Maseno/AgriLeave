@@ -9,5 +9,7 @@ build/
 .env.*
 !.env.example
 leave_applications.json
+graphify-out/cache/
+graphify-out/.graphify_*
 .DS_Store
 Thumbs.db
