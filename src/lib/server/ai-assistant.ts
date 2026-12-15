@@ -22,14 +22,14 @@ const CONFIG_KEY_WORKING_MODEL = 'gemini_working_model';
 const CONFIG_KEY_WORKING_EXPIRES = 'gemini_working_model_expires_at';
 
 export const GEMINI_MODEL_FALLBACK_CHAIN = [
-	'gemini-2.5-flash-lite',
-	'gemini-2.5-flash',
-	'gemini-2.0-flash-lite',
-	'gemini-2.0-flash',
 	'gemini-3.5-flash-lite',
 	'gemini-3.5-flash',
 	'gemini-3.7-flash',
-	'gemini-3.8-flash'
+	'gemini-3.8-flash',
+	'gemini-2.5-flash-lite',
+	'gemini-2.5-flash',
+	'gemini-2.0-flash-lite',
+	'gemini-2.0-flash'
 ] as const;
 
 export interface ChatTurn {

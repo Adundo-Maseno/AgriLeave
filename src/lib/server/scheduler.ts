@@ -144,7 +144,12 @@ export function startAutomationScheduler(): void {
 	const runSafe = async () => {
 		try {
 			const res = await runDailyAutomation({ actorEmail: 'system-scheduler' });
-			if (!res.skipped) {
+			const didWork =
+				res.yearEndRollover.ran ||
+				(res.monthlyAccrual.processedCount ?? 0) > 0 ||
+				res.dailyHeartbeat.ran ||
+				(res.prunedSessions ?? 0) > 0;
+			if (!res.skipped && didWork) {
 				console.info(
 					`[scheduler] Daily automation completed for ${res.date}: rollover=${res.yearEndRollover.ran}, accrual=${res.monthlyAccrual.processedCount ?? 0}, easterExpired=${res.dailyHeartbeat.expiredBfwUpdated ?? 0}`
 				);
