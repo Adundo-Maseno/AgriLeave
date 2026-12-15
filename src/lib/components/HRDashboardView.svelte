@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { api, ApiError, type LeaveApplication } from '$lib/api';
 	import { appState } from '$lib/nav.svelte';
-	import { formatDate, formatDays, statusBadgeClass } from '$lib/format';
+	import { formatDate, formatDays, getInitials, statusBadgeClass, statusIconClass } from '$lib/format';
 	import { notifySuccess, notifyError } from '$lib/toast.svelte';
 	import TeamWallchart from '$lib/components/TeamWallchart.svelte';
 
@@ -54,11 +54,6 @@
 	function formatSparseDays(val: number | undefined | null): string {
 		const num = Number(val ?? 0);
 		return num === 0 ? '—' : formatDays(num);
-	}
-
-	function initialsOf(name?: string): string {
-		const parts = (name || 'ST').trim().split(/\s+/);
-		return ((parts[0]?.[0] || '') + (parts[1]?.[0] || parts[0]?.[1] || '')).toUpperCase();
 	}
 
 	const uniqueUpcomingPeople = $derived.by(() => {
@@ -207,7 +202,7 @@
 											? 'bg-[#1073af] text-white'
 											: 'bg-[#0b1f1c] text-white'}"
 								>
-									{initialsOf(personName)}
+									{getInitials(personName)}
 								</span>
 							{/each}
 							{#if uniqueUpcomingPeople.length > 3}
@@ -410,8 +405,9 @@
 									<div class="flex flex-wrap items-center gap-2">
 										<span class="font-bold text-slate-900">{app.name}</span>
 										<span class="text-xs font-medium text-slate-600">• {app.department}</span>
-										<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {statusBadgeClass(app.status)}">
-											{app.status}
+										<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {statusBadgeClass(app.status)}">
+											<i class="fa-solid {statusIconClass(app.status)} text-[9px]" aria-hidden="true"></i>
+											<span>{app.status}</span>
 										</span>
 										{#if isOwnApplication}
 											<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-900 border border-amber-300/80 inline-flex items-center gap-1">

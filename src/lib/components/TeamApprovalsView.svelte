@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { api, ApiError, type LeaveApplication } from '$lib/api';
 	import { appState } from '$lib/nav.svelte';
-	import { formatDate, formatDays, statusBadgeClass } from '$lib/format';
+	import { durationChipClass, formatDate, formatDays, getInitials, statusBadgeClass, statusIconClass } from '$lib/format';
 	import { notifySuccess, notifyError } from '$lib/toast.svelte';
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
 	import TeamWallchart from '$lib/components/TeamWallchart.svelte';
@@ -177,8 +177,9 @@
 	<!-- Header & Batch Selection Toolbar -->
 	<section
 		aria-labelledby="team-approvals-heading"
-		class="glass-panel shade-card-emerald rounded-2xl p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+		class="relative overflow-hidden glass-panel rounded-2xl p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
 	>
+		<div class="brand-accent-bar absolute inset-x-0 top-0 h-[2px]" aria-hidden="true"></div>
 		<div class="flex items-start gap-3">
 			<span class="mt-0.5 text-emerald-700 bg-transparent shrink-0" aria-hidden="true">
 				<i class="fa-solid fa-user-check text-lg"></i>
@@ -229,7 +230,7 @@
 		aria-labelledby="pending-requests-heading"
 		class="glass-panel rounded-2xl overflow-hidden"
 	>
-		<div class="shade-card-slate px-4 sm:px-6 py-4 border-b border-slate-200/70 flex items-center justify-between gap-4">
+		<div class="px-4 sm:px-6 py-4 bg-white/60 border-b border-slate-200/70 flex items-center justify-between gap-4">
 			<div class="flex items-center gap-3">
 				{#if pending.length > 0}
 					<label class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] -ml-2.5 rounded-xl hover:bg-slate-200/50 {selectablePending.length === 0 ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'} transition-[background-color] duration-150 ease-out">
@@ -314,7 +315,6 @@
 			<div class="divide-y divide-slate-200/60">
 				{#each pending as app (app.id)}
 					{@const ownApp = isOwnApplication(app)}
-					{@const initials = (app.name || 'ST').trim().split(/\s+/).map((p) => p[0] || '').join('').slice(0, 2).toUpperCase()}
 					<article class="p-4 sm:p-6 space-y-4 bg-[#f1f9f1]/25 hover:bg-[#f1f9f1]/50 transition-[background-color] duration-150 ease-[var(--ease-out-expo)]">
 						<div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
 							<div class="flex items-start gap-3 min-w-0">
@@ -335,17 +335,17 @@
 									class="hidden sm:flex w-9 h-9 rounded-full bg-[#0b1f1c] text-white text-xs font-bold items-center justify-center shrink-0 mt-0.5"
 									aria-hidden="true"
 								>
-									{initials}
+									{getInitials(app.name)}
 								</span>
 								<div class="space-y-2 min-w-0 flex-1">
 									<div class="flex flex-wrap items-center gap-2">
 										<span class="font-bold text-slate-900">{app.name}</span>
 										<span class="text-xs font-medium text-slate-600">• {app.department}</span>
 										<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {statusBadgeClass(app.status)}">
-											<i class="fa-solid fa-clock text-[9px]" aria-hidden="true"></i>
+											<i class="fa-solid {statusIconClass(app.status)} text-[9px]" aria-hidden="true"></i>
 											<span>{app.status}</span>
 										</span>
-										<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200/80 text-amber-900 text-[11px] font-bold tabular-nums">
+										<span class="inline-flex items-center px-2 py-0.5 rounded-md border text-[11px] font-bold tabular-nums {durationChipClass(app.status)}">
 											{formatDays(app.duration)}d
 										</span>
 										{#if app.requiresDualApproval}
@@ -492,7 +492,7 @@
 	<!-- Acting Supervisor Delegation Card -->
 	<section
 		aria-labelledby="acting-supervisor-heading"
-		class="glass-panel shade-card-blue rounded-2xl p-4 sm:p-6 space-y-5"
+		class="glass-panel rounded-2xl p-4 sm:p-6 space-y-5"
 	>
 		<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
 			<div class="flex items-start gap-3">

@@ -30,15 +30,38 @@ export function statusBadgeClass(status: string | null | undefined): string {
 		return 'bg-brand-blue-50 text-brand-blue-700 border-brand-blue-200';
 	}
 	if (s === 'pending' || s === 'pending supervisor') {
-		return 'bg-amber-50 text-amber-700 border-amber-200';
+		return 'bg-amber-50 text-amber-900 border-amber-200';
 	}
 	if (s === 'declined' || s === 'rejected') {
-		return 'bg-rose-50 text-rose-700 border-rose-200';
+		return 'bg-rose-50 text-rose-800 border-rose-200';
 	}
 	if (s === 'cancelled') {
-		return 'bg-slate-100 text-slate-600 border-slate-200';
+		return 'bg-slate-100 text-slate-700 border-slate-200';
 	}
 	return 'bg-brand-blue-50 text-brand-blue-700 border-brand-blue-200';
+}
+
+export function statusIconClass(status: string | null | undefined): string {
+	const s = (status || '').toLowerCase();
+	if (s === 'approved' || s === 'accepted') return 'fa-check';
+	if (s === 'pending' || s === 'pending supervisor' || s === 'pending hr') return 'fa-clock';
+	if (s === 'declined' || s === 'rejected') return 'fa-xmark';
+	if (s === 'cancelled') return 'fa-ban';
+	return 'fa-circle-info';
+}
+
+export function durationChipClass(status: string | null | undefined): string {
+	const s = (status || '').toLowerCase();
+	if (s === 'approved' || s === 'accepted') {
+		return 'bg-brand-green-50 text-brand-green-800 border-brand-green-200';
+	}
+	if (s === 'pending' || s === 'pending supervisor' || s === 'pending hr') {
+		return 'bg-amber-50 text-amber-900 border-amber-200/80';
+	}
+	if (s === 'declined' || s === 'rejected') {
+		return 'bg-rose-50 text-rose-800 border-rose-200/80';
+	}
+	return 'bg-slate-100 text-slate-700 border-slate-200/80';
 }
 
 export const LEAVE_TYPES = [

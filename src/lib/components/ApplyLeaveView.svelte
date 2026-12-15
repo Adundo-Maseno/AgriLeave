@@ -279,7 +279,8 @@
 </script>
 
 <section class="max-w-5xl mx-auto space-y-6 animate-fade-in" aria-label="Apply for Leave">
-	<header class="glass-panel shade-card-slate rounded-2xl p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+	<header class="relative overflow-hidden glass-panel rounded-2xl p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+		<div class="brand-accent-bar absolute inset-x-0 top-0 h-[2px]" aria-hidden="true"></div>
 		<div>
 			<h1 class="font-display text-2xl sm:text-3xl font-bold text-[#0b1f1c] tracking-tight">Apply for Leave</h1>
 			<p class="text-sm text-slate-600 mt-1">
@@ -522,7 +523,7 @@
 						<button
 							type="button"
 							onclick={clearAttachment}
-							class="min-h-[44px] px-3 -mr-1.5 rounded-lg text-rose-700 hover:text-rose-800 hover:bg-rose-50 font-semibold ml-3 shrink-0 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600"
+							class="min-h-[44px] px-3 -mr-1.5 rounded-lg text-rose-700 hover:text-rose-800 hover:bg-rose-50 font-semibold ml-3 shrink-0 transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600"
 						>
 							Remove
 						</button>
@@ -530,7 +531,7 @@
 				{:else}
 					<label
 						for="supporting-doc"
-						class="flex flex-col sm:flex-row sm:items-center gap-3 p-4 rounded-xl border border-dashed border-slate-300 bg-slate-50/50 hover:border-emerald-500/60 hover:bg-emerald-50/20 transition-colors duration-150 cursor-pointer"
+						class="flex flex-col sm:flex-row sm:items-center gap-3 p-4 rounded-xl border border-dashed border-slate-300 bg-slate-50/50 hover:border-emerald-500/60 hover:bg-emerald-50/20 transition-[background-color,border-color] duration-150 ease-[var(--ease-out-expo)] cursor-pointer"
 					>
 						<span class="w-9 h-9 rounded-full bg-transparent ring-1 ring-emerald-600/20 text-emerald-700 flex items-center justify-center shrink-0">
 							<i class="fa-solid fa-cloud-arrow-up text-sm" aria-hidden="true"></i>
@@ -622,7 +623,7 @@
 										<button
 											type="button"
 											onclick={() => removeTask(idx)}
-											class="min-w-[44px] min-h-[44px] -mr-1.5 rounded-lg text-rose-600 hover:text-rose-800 hover:bg-rose-50 flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600"
+											class="min-w-[44px] min-h-[44px] -mr-1.5 rounded-lg text-rose-600 hover:text-rose-800 hover:bg-rose-50 flex items-center justify-center transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600"
 											aria-label="Remove task: {task.title}"
 										>
 											<i class="fa-solid fa-trash-can" aria-hidden="true"></i>
@@ -717,7 +718,7 @@
 		</div>
 
 		<aside aria-label="Live Deduction Preview" class="lg:sticky lg:top-6 space-y-4">
-			<div class="glass-card shade-card-emerald rounded-2xl p-5 space-y-4">
+			<div class="glass-card rounded-2xl p-5 space-y-4">
 				<header class="flex items-center justify-between border-b border-slate-200/70 pb-3">
 					<h2 class="text-sm font-bold text-slate-900 flex items-center gap-2.5">
 						<span class="w-7 h-7 rounded-full bg-transparent ring-1 ring-emerald-600/20 text-emerald-700 flex items-center justify-center shrink-0">

@@ -332,7 +332,7 @@
 										<button
 											type="button"
 											onclick={() => sendMessage(msg.retryPrompt)}
-											class="mt-1 min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold cursor-pointer transition-colors"
+											class="mt-1 min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold cursor-pointer transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)]"
 										>
 											<i class="fa-solid fa-rotate-right text-[10px]" aria-hidden="true"></i>
 											<span>Retry</span>
@@ -362,7 +362,7 @@
 										<button
 											type="button"
 											onclick={() => copyReply(msg)}
-											class="min-h-[44px] px-2 -my-2.5 inline-flex items-center gap-1 rounded hover:bg-slate-200/60 hover:text-slate-800 cursor-pointer transition-colors"
+											class="min-h-[44px] px-2 -my-2.5 inline-flex items-center gap-1 rounded hover:bg-slate-200/60 hover:text-slate-800 cursor-pointer transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)]"
 											aria-label="Copy response"
 										>
 											<i class="fa-solid {copiedId === msg.id ? 'fa-check text-[#2b6b2f]' : 'fa-copy'}" aria-hidden="true"></i>

@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { api, type DashboardPayload, type GazettedHoliday, type LeaveApplication, type LeaveBalances } from '$lib/api';
 	import { appState, navigateToApplication, navigateToApplyLeave, setActiveView } from '$lib/nav.svelte';
-	import { formatDate, formatDays, statusBadgeClass } from '$lib/format';
+	import { formatDate, formatDays, statusBadgeClass, statusIconClass } from '$lib/format';
 
 	let loading = $state(true);
 	let loadError = $state('');
@@ -386,7 +386,7 @@
 			<button
 				type="button"
 				onclick={loadDashboard}
-				class="min-h-[44px] px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold transition-colors cursor-pointer shrink-0 inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 focus-visible:ring-offset-2"
+				class="min-h-[44px] px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] cursor-pointer shrink-0 inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 focus-visible:ring-offset-2"
 			>
 				<i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
 				<span>Retry</span>
@@ -398,7 +398,7 @@
 		<div
 			role="region"
 			aria-label="Pending team approvals"
-			class="glass-card shade-card-amber border-amber-200/80 rounded-2xl p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5"
+			class="glass-card bg-amber-50/75 border-amber-200/80 rounded-2xl p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5"
 		>
 			<div class="flex items-center gap-3.5">
 				<span class="w-9 h-9 rounded-full bg-transparent ring-1 ring-amber-300/80 text-amber-800 flex items-center justify-center shrink-0">
@@ -429,7 +429,7 @@
 		<div
 			role="region"
 			aria-label="Brought-forward leave expiry notice"
-			class="glass-card shade-card-amber border-amber-200/80 rounded-2xl p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5"
+			class="glass-card bg-amber-50/75 border-amber-200/80 rounded-2xl p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5"
 		>
 			<div class="flex items-center gap-3.5">
 				<span class="w-9 h-9 rounded-full bg-transparent ring-1 ring-amber-300/80 text-amber-800 flex items-center justify-center shrink-0">
@@ -461,7 +461,7 @@
 			class="grid grid-cols-2 {showCompensation ? 'lg:grid-cols-5' : 'lg:grid-cols-4'} gap-3 sm:gap-4"
 		>
 			<!-- Annual Leave -->
-			<article class="glass-card shade-card-emerald rounded-2xl p-4 sm:p-5 flex flex-col justify-between card-lift stagger-1">
+			<article class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between card-lift stagger-1">
 				<div>
 					<span class="text-xs font-semibold uppercase tracking-wider text-slate-600 block">Annual Leave</span>
 					<div class="mt-2.5 flex items-baseline gap-1.5">
@@ -499,7 +499,7 @@
 									reason: '',
 									leaveType: 'Annual Leave'
 								})}
-							class="min-h-[44px] px-2.5 -mx-2.5 inline-flex items-center gap-1 text-xs font-semibold text-[#2b6b2f] hover:text-[#215325] rounded-md transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f]"
+							class="min-h-[44px] px-2.5 -mx-2.5 inline-flex items-center gap-1 text-xs font-semibold text-[#2b6b2f] hover:text-[#215325] rounded-md transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f]"
 						>
 							<span>Apply &rarr;</span>
 						</button>
@@ -508,7 +508,7 @@
 			</article>
 
 			<!-- Brought Forward -->
-			<article class="glass-card shade-card-blue rounded-2xl p-4 sm:p-5 flex flex-col justify-between card-lift stagger-2">
+			<article class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between card-lift stagger-2">
 				<div>
 					<span class="text-xs font-semibold uppercase tracking-wider text-slate-600 block">Brought Forward</span>
 					<div class="mt-2.5 flex items-baseline gap-1.5">
@@ -531,7 +531,7 @@
 
 			{#if showCompensation}
 				<!-- Compensation / TOIL -->
-				<article class="glass-card shade-card-slate rounded-2xl p-4 sm:p-5 flex flex-col justify-between card-lift stagger-3">
+				<article class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between card-lift stagger-3">
 					<div>
 						<span class="text-xs font-semibold uppercase tracking-wider text-slate-600 block">Compensation (TOIL)</span>
 						<div class="mt-2.5 flex items-baseline gap-1.5">
@@ -556,7 +556,7 @@
 											reason: '',
 											leaveType: 'Compensation Leave'
 										})}
-									class="min-h-[44px] px-2.5 -mx-2.5 inline-flex items-center gap-1 text-xs font-semibold text-[#1073af] hover:text-[#0d5f92] rounded-md transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1073af]"
+									class="min-h-[44px] px-2.5 -mx-2.5 inline-flex items-center gap-1 text-xs font-semibold text-[#1073af] hover:text-[#0d5f92] rounded-md transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1073af]"
 								>
 									<span>Use TOIL &rarr;</span>
 								</button>
@@ -567,7 +567,7 @@
 			{/if}
 
 			<!-- Sick Leave -->
-			<article class="glass-card shade-card-amber rounded-2xl p-4 sm:p-5 flex flex-col justify-between card-lift stagger-4">
+			<article class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between card-lift stagger-4">
 				<div>
 					<span class="text-xs font-semibold uppercase tracking-wider text-slate-600 block">Sick Leave</span>
 					<div class="mt-2.5 flex items-baseline gap-1.5">
@@ -604,7 +604,7 @@
 									reason: '',
 									leaveType: 'Sick Leave'
 								})}
-							class="min-h-[44px] px-2.5 -mx-2.5 inline-flex items-center gap-1 text-xs font-semibold text-amber-800 hover:text-amber-950 rounded-md transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
+							class="min-h-[44px] px-2.5 -mx-2.5 inline-flex items-center gap-1 text-xs font-semibold text-amber-800 hover:text-amber-950 rounded-md transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700"
 						>
 							<span>Log Sick &rarr;</span>
 						</button>
@@ -615,8 +615,8 @@
 			<!-- Deficit Card -->
 			<article
 				class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between card-lift stagger-5 {showCompensation ? 'col-span-2 lg:col-span-1' : ''} {balances.annual.deficit > 0
-					? 'shade-card-rose border-rose-200/80'
-					: 'shade-card-emerald border-emerald-200/80'}"
+					? 'bg-rose-50/65 border-rose-200/80'
+					: 'bg-[#f1f9f1]/65 border-[#b9e5bc]/80'}"
 			>
 				<div>
 					<span
@@ -648,7 +648,7 @@
 
 	<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 		<section aria-label="Recent Leave Applications" class="lg:col-span-2 glass-panel rounded-2xl overflow-hidden">
-			<header class="px-4 sm:px-6 py-4 shade-card-slate border-b border-slate-200/70 flex items-center justify-between gap-4">
+			<header class="px-4 sm:px-6 py-4 bg-white/60 border-b border-slate-200/70 flex items-center justify-between gap-4">
 				<div>
 					<h2 class="text-base font-bold text-slate-900">Recent Leave Applications</h2>
 					<p class="text-xs text-slate-600">Your latest requests and approval status</p>
@@ -656,7 +656,7 @@
 				<button
 					type="button"
 					onclick={() => setActiveView('my-applications')}
-					class="min-h-[44px] px-3 py-2 -mr-2 rounded-xl text-xs font-semibold text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50/60 transition-colors duration-150 inline-flex items-center gap-1.5 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-1"
+					class="min-h-[44px] px-3 py-2 -mr-2 rounded-xl text-xs font-semibold text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50/60 transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] inline-flex items-center gap-1.5 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-1"
 				>
 					<span>View All</span>
 					<i class="fa-solid fa-arrow-right text-[11px]" aria-hidden="true"></i>
@@ -694,11 +694,11 @@
 						<button
 							type="button"
 							onclick={() => navigateToApplication(app.id)}
-							class="group w-full text-left px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 hover:bg-slate-50/75 active:bg-slate-100/70 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2b6b2f]"
+							class="group w-full text-left px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 hover:bg-slate-50/75 active:bg-slate-100/70 transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#2b6b2f]"
 						>
 							<div class="min-w-0">
 								<div class="flex flex-wrap items-center gap-2">
-									<span class="font-semibold text-sm text-slate-900 group-hover:text-[#2b6b2f] transition-colors duration-150">{app.leaveType}</span>
+									<span class="font-semibold text-sm text-slate-900 group-hover:text-[#2b6b2f] transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)]">{app.leaveType}</span>
 									<span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200/70">
 										{app.leaveMode}
 									</span>
@@ -713,11 +713,12 @@
 							</div>
 							<div class="w-full sm:w-auto flex items-center justify-between sm:justify-end gap-2.5 shrink-0">
 								<span
-									class="px-2.5 py-1 rounded-full text-xs font-semibold border shrink-0 {statusLabel === 'Pending HR'
+									class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border shrink-0 {statusLabel === 'Pending HR'
 										? 'bg-sky-50 text-[#1073af] border-sky-200/80'
 										: statusBadgeClass(app.status)}"
 								>
-									{statusLabel}
+									<i class="fa-solid {statusIconClass(statusLabel)} text-[10px]" aria-hidden="true"></i>
+									<span>{statusLabel}</span>
 								</span>
 								<i
 									class="fa-solid fa-chevron-right text-[11px] text-slate-400 group-hover:text-[#2b6b2f] group-hover:translate-x-0.5 transition-[color,transform] duration-150 shrink-0"
@@ -732,7 +733,7 @@
 
 		<div class="space-y-6">
 			<section aria-labelledby="absence-digest-heading" class="glass-panel rounded-2xl overflow-hidden flex flex-col">
-				<header class="px-4 sm:px-6 py-4 shade-card-blue border-b border-slate-200/70 flex items-center justify-between gap-3">
+				<header class="px-4 sm:px-6 py-4 bg-white/60 border-b border-slate-200/70 flex items-center justify-between gap-3">
 					<div class="flex items-center gap-2.5 min-w-0">
 						<span class="text-[#1073af] bg-transparent shrink-0" aria-hidden="true">
 							<i class="fa-solid fa-users-slash text-sm"></i>
@@ -753,7 +754,7 @@
 						</div>
 					{:else}
 						{#each absenceDigest as away, idx (`${away.email}-${away.startDate}-${idx}`)}
-							<article class="px-4 sm:px-5 py-3.5 space-y-1 hover:bg-slate-50/60 transition-colors duration-150">
+							<article class="px-4 sm:px-5 py-3.5 space-y-1 hover:bg-slate-50/60 transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)]">
 								<div class="flex flex-wrap items-start justify-between gap-1.5">
 									<p class="text-sm font-semibold text-slate-900 min-w-0 leading-snug">
 										{away.name}
@@ -783,7 +784,7 @@
 		aria-labelledby="long-weekend-planner-heading"
 		class="glass-panel rounded-2xl overflow-hidden"
 	>
-		<header class="px-4 sm:px-6 py-4 border-b border-slate-200/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shade-card-emerald">
+		<header class="px-4 sm:px-6 py-4 bg-white/60 border-b border-slate-200/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
 			<div class="flex items-start gap-3">
 				<span class="mt-0.5 text-[#4ca850] bg-transparent shrink-0" aria-hidden="true">
 					<i class="fa-solid fa-calendar-week text-base"></i>

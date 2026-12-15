@@ -810,7 +810,7 @@
 								paletteIndex = 0;
 								paletteInputEl?.focus();
 							}}
-							class="min-w-[44px] min-h-[44px] rounded-lg text-slate-600 hover:text-slate-800 hover:bg-slate-100 flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2b6b2f]"
+							class="min-w-[44px] min-h-[44px] rounded-lg text-slate-600 hover:text-slate-800 hover:bg-slate-100 flex items-center justify-center transition-[background-color,color,border-color] duration-150 ease-[var(--ease-out-expo)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2b6b2f]"
 							aria-label="Clear search"
 						>
 							<i class="fa-solid fa-delete-left text-xs" aria-hidden="true"></i>
@@ -819,7 +819,7 @@
 					<button
 						type="button"
 						onclick={closeCommandPalette}
-						class="min-w-[44px] min-h-[44px] -mr-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2b6b2f]"
+						class="min-w-[44px] min-h-[44px] -mr-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 flex items-center justify-center transition-[background-color,color,border-color] duration-150 ease-[var(--ease-out-expo)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2b6b2f]"
 						aria-label="Close command palette"
 					>
 						<i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
@@ -847,7 +847,7 @@
 								aria-selected={isSelected}
 								onmouseenter={() => (paletteIndex = idx)}
 								onclick={() => executePaletteEntry(entry)}
-								class="w-full min-h-[44px] px-3 py-2.5 rounded-xl flex items-center justify-between gap-3 text-left transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2b6b2f] {isSelected
+								class="w-full min-h-[44px] px-3 py-2.5 rounded-xl flex items-center justify-between gap-3 text-left transition-[background-color,color,border-color] duration-150 ease-[var(--ease-out-expo)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2b6b2f] {isSelected
 									? entry.danger
 										? 'bg-rose-50 text-rose-800 border border-rose-200/80'
 										: 'bg-brand-green-50/95 text-[#0b1f1c] border border-[#4ca850]/40'
@@ -940,7 +940,7 @@
 						type="button"
 						onclick={closeAccountModal}
 						disabled={changingPassword}
-						class="min-w-[44px] min-h-[44px] -mr-2 rounded-xl text-slate-200 hover:text-white hover:bg-white/10 disabled:opacity-50 flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ca850]"
+						class="min-w-[44px] min-h-[44px] -mr-2 rounded-xl text-slate-200 hover:text-white hover:bg-white/10 disabled:opacity-50 flex items-center justify-center transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4ca850]"
 						aria-label="Close account and security settings"
 					>
 						<i class="fa-solid fa-xmark" aria-hidden="true"></i>
@@ -992,7 +992,7 @@
 								type="button"
 								onclick={() => (showPasswords = !showPasswords)}
 								aria-pressed={showPasswords}
-								class="min-h-[44px] px-3 py-1.5 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2b6b2f]"
+								class="min-h-[44px] px-3 py-1.5 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 transition-[background-color,color,border-color] duration-150 ease-[var(--ease-out-expo)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2b6b2f]"
 							>
 								<i class="fa-solid {showPasswords ? 'fa-eye-slash' : 'fa-eye'} text-[11px]" aria-hidden="true"></i>
 								<span>{showPasswords ? 'Hide' : 'Show'}</span>

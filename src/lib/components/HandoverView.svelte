@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { api, ApiError, type CompensationClaim, type LeaveApplication } from '$lib/api';
 	import { appState } from '$lib/nav.svelte';
-	import { formatDate, formatDays, statusBadgeClass } from '$lib/format';
+	import { formatDate, formatDays, statusBadgeClass, statusIconClass } from '$lib/format';
 	import { notifySuccess, notifyError } from '$lib/toast.svelte';
 
 	let handovers = $state<LeaveApplication[]>([]);
@@ -129,8 +129,9 @@
 	<!-- Page Header -->
 	<section
 		aria-labelledby="handover-page-heading"
-		class="glass-panel shade-card-emerald rounded-2xl p-4 sm:p-6 flex items-start gap-3"
+		class="relative overflow-hidden glass-panel rounded-2xl p-4 sm:p-6 flex items-start gap-3"
 	>
+		<div class="brand-accent-bar absolute inset-x-0 top-0 h-[2px]" aria-hidden="true"></div>
 		<span class="mt-0.5 text-emerald-700 bg-transparent shrink-0" aria-hidden="true">
 			<i class="fa-solid fa-handshake text-lg"></i>
 		</span>
@@ -175,7 +176,7 @@
 			aria-labelledby="incoming-handovers-heading"
 			class="glass-panel rounded-2xl overflow-hidden"
 		>
-			<div class="shade-card-blue px-4 sm:px-6 py-4 border-b border-slate-200/70 flex items-center justify-between gap-3">
+			<div class="px-4 sm:px-6 py-4 bg-white/60 border-b border-slate-200/70 flex items-center justify-between gap-3">
 				<div class="flex items-center gap-2.5">
 					<span class="text-[#1073af] bg-transparent shrink-0" aria-hidden="true">
 						<i class="fa-solid fa-people-carry-box text-sm"></i>
@@ -234,8 +235,9 @@
 										</p>
 									{/if}
 								</div>
-								<span class="px-2.5 py-1 rounded-full text-xs font-semibold border shrink-0 {statusBadgeClass(h.handoverStatus || 'Pending')}">
-									{h.handoverStatus || 'Pending'}
+								<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border shrink-0 {statusBadgeClass(h.handoverStatus || 'Pending')}">
+									<i class="fa-solid {statusIconClass(h.handoverStatus || 'Pending')} text-[10px]" aria-hidden="true"></i>
+									<span>{h.handoverStatus || 'Pending'}</span>
 								</span>
 							</div>
 
@@ -290,7 +292,7 @@
 		<div class="space-y-6">
 			<section
 				aria-labelledby="toil-form-heading"
-				class="glass-panel shade-card-amber rounded-2xl p-4 sm:p-6 space-y-4"
+				class="glass-panel rounded-2xl p-4 sm:p-6 space-y-4"
 			>
 				<div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
 					<div class="flex items-start gap-2.5">
@@ -381,7 +383,7 @@
 					aria-labelledby="team-toil-claims-heading"
 					class="glass-panel rounded-2xl overflow-hidden"
 				>
-					<div class="shade-card-blue px-4 sm:px-6 py-4 border-b border-slate-200/70 flex items-center justify-between gap-3">
+					<div class="px-4 sm:px-6 py-4 bg-white/60 border-b border-slate-200/70 flex items-center justify-between gap-3">
 						<div class="flex items-center gap-2.5">
 							<span class="text-[#1073af] bg-transparent shrink-0" aria-hidden="true">
 								<i class="fa-solid fa-user-check text-sm"></i>
@@ -430,8 +432,9 @@
 										<p class="text-slate-600 text-pretty line-clamp-2">{c.reason}</p>
 									</div>
 									<div class="flex flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
-										<span class="px-2.5 py-0.5 rounded-full font-semibold border {statusBadgeClass(c.status)}">
-											{c.status}
+										<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-semibold border {statusBadgeClass(c.status)}">
+											<i class="fa-solid {statusIconClass(c.status)} text-[9px]" aria-hidden="true"></i>
+											<span>{c.status}</span>
 										</span>
 										<button
 											type="button"
@@ -461,7 +464,7 @@
 				aria-labelledby="toil-claims-heading"
 				class="glass-panel rounded-2xl overflow-hidden"
 			>
-				<div class="shade-card-slate px-4 sm:px-6 py-4 border-b border-slate-200/70 flex items-center justify-between">
+				<div class="px-4 sm:px-6 py-4 bg-white/60 border-b border-slate-200/70 flex items-center justify-between">
 					<h2 id="toil-claims-heading" class="text-sm font-bold text-slate-900 text-balance">My TOIL Claims</h2>
 					<span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200/80 text-[11px] font-bold text-slate-700 tabular-nums">
 						{claims.length}

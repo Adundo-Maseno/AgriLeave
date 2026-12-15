@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import { api, ApiError, type BalanceCheckResult, type LeaveApplication } from '$lib/api';
 	import { appState } from '$lib/nav.svelte';
-	import { formatDate, formatDays, statusBadgeClass } from '$lib/format';
+	import { durationChipClass, formatDate, formatDays, statusBadgeClass, statusIconClass } from '$lib/format';
 	import { notifySuccess, notifyError } from '$lib/toast.svelte';
 	import { focusTrap } from '$lib/actions/focusTrap';
 
@@ -297,7 +297,8 @@
 />
 
 <section class="space-y-6 animate-fade-in print:hidden" aria-label="My Leave Applications">
-	<header class="glass-panel shade-card-slate rounded-2xl p-4 sm:p-6 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+	<header class="relative overflow-hidden glass-panel rounded-2xl p-4 sm:p-6 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+		<div class="brand-accent-bar absolute inset-x-0 top-0 h-[2px]" aria-hidden="true"></div>
 		<div>
 			<h1 class="font-display text-2xl sm:text-3xl font-bold text-[#0b1f1c] tracking-tight">My Leave Applications</h1>
 			<p class="text-sm text-slate-600 mt-1">
@@ -374,7 +375,7 @@
 				<button
 					type="button"
 					onclick={loadApplications}
-					class="min-h-[44px] px-4 py-2 rounded-xl bg-[#2b6b2f] hover:bg-[#215325] text-white text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
+					class="min-h-[44px] px-4 py-2 rounded-xl bg-[#2b6b2f] hover:bg-[#215325] text-white text-xs font-semibold transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] cursor-pointer inline-flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
 				>
 					<i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
 					<span>Retry</span>
@@ -396,7 +397,7 @@
 					{@const allowAmend = canAmend(app)}
 					{@const allowCancel = canCancel(app)}
 					{@const actionCount = 1 + (allowAmend ? 1 : 0) + (allowCancel ? 1 : 0)}
-					<article class="p-4 space-y-3 hover:bg-slate-50/70 transition-colors duration-150">
+					<article class="p-4 space-y-3 hover:bg-slate-50/70 transition-[background-color] duration-150 ease-[var(--ease-out-expo)]">
 						<div class="flex items-start justify-between gap-3">
 							<div class="min-w-0">
 								<div class="font-semibold text-sm text-slate-900">{app.leaveType}</div>
@@ -483,22 +484,6 @@
 						{#each filtered as app (app.id)}
 							{@const statusLabel = displayStatusLabel(app)}
 							{@const isPendingRow = app.status === 'Pending' || statusLabel === 'Pending HR'}
-							{@const durationChipClass =
-								app.status === 'Approved'
-									? 'bg-[#f1f9f1] text-[#215325] border-[#b9e5bc]'
-									: isPendingRow
-										? 'bg-amber-50 text-amber-900 border-amber-200/80'
-										: app.status === 'Declined'
-											? 'bg-rose-50 text-rose-800 border-rose-200/80'
-											: 'bg-slate-100 text-slate-700 border-slate-200/80'}
-							{@const statusIcon =
-								app.status === 'Approved'
-									? 'fa-check'
-									: isPendingRow
-										? 'fa-clock'
-										: app.status === 'Declined'
-											? 'fa-xmark'
-											: 'fa-ban'}
 							<tr class="{isPendingRow ? 'bg-[#f1f9f1]/35 hover:bg-[#f1f9f1]/60' : 'hover:bg-slate-50/70'} transition-[background-color] duration-150 ease-[var(--ease-out-expo)]">
 								<td class="px-5 py-4">
 									<div class="font-semibold text-slate-900">{app.leaveType}</div>
@@ -511,7 +496,7 @@
 									{/if}
 								</td>
 								<td class="px-5 py-4 text-right whitespace-nowrap">
-									<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md border text-xs font-bold tabular-nums {durationChipClass}">
+									<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md border text-xs font-bold tabular-nums {durationChipClass(statusLabel)}">
 										{formatDays(app.duration)}d{#if app.leaveMode === 'Hourly' && app.hours}<span class="font-medium opacity-80">({app.hours}h)</span>{/if}
 									</span>
 								</td>
@@ -521,7 +506,7 @@
 											? 'bg-sky-50 text-[#1073af] border-sky-200/80'
 											: statusBadgeClass(app.status)}"
 									>
-										<i class="fa-solid {statusIcon} text-[10px]" aria-hidden="true"></i>
+										<i class="fa-solid {statusIconClass(statusLabel)} text-[10px]" aria-hidden="true"></i>
 										<span>{statusLabel}</span>
 									</span>
 								</td>
@@ -610,7 +595,7 @@
 					<button
 						type="button"
 						onclick={() => triggerPrint('application')}
-						class="min-h-[44px] px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200/80 text-[#0b1f1c] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f]"
+						class="min-h-[44px] px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200/80 text-[#0b1f1c] text-xs font-semibold inline-flex items-center gap-1.5 transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f]"
 						aria-label="Print or save leave certificate as PDF"
 					>
 						<i class="fa-solid fa-print text-[11px] text-[#2b6b2f]" aria-hidden="true"></i>
@@ -619,7 +604,7 @@
 					<button
 						type="button"
 						onclick={() => (selectedApp = null)}
-						class="min-w-[44px] min-h-[44px] -mr-2 rounded-xl text-slate-600 hover:text-[#0b1f1c] hover:bg-slate-100 flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f]"
+						class="min-w-[44px] min-h-[44px] -mr-2 rounded-xl text-slate-600 hover:text-[#0b1f1c] hover:bg-slate-100 flex items-center justify-center transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f]"
 						aria-label="Close application details"
 					>
 						<i class="fa-solid fa-xmark" aria-hidden="true"></i>
@@ -853,7 +838,7 @@
 				<button
 					type="button"
 					onclick={() => (amendApp = null)}
-					class="min-w-[44px] min-h-[44px] -mr-2 rounded-xl text-slate-600 hover:text-[#0b1f1c] hover:bg-slate-100 flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f]"
+					class="min-w-[44px] min-h-[44px] -mr-2 rounded-xl text-slate-600 hover:text-[#0b1f1c] hover:bg-slate-100 flex items-center justify-center transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f]"
 					aria-label="Close amend modal"
 				>
 					<i class="fa-solid fa-xmark" aria-hidden="true"></i>
@@ -1023,7 +1008,7 @@
 				<button
 					type="button"
 					onclick={() => (cancelApp = null)}
-					class="min-w-[44px] min-h-[44px] -mr-2 rounded-xl text-slate-600 hover:text-[#0b1f1c] hover:bg-slate-100 flex items-center justify-center transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f]"
+					class="min-w-[44px] min-h-[44px] -mr-2 rounded-xl text-slate-600 hover:text-[#0b1f1c] hover:bg-slate-100 flex items-center justify-center transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b6b2f]"
 					aria-label="Close cancel modal"
 				>
 					<i class="fa-solid fa-xmark" aria-hidden="true"></i>
