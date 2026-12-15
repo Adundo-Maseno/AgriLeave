@@ -1445,28 +1445,45 @@ export async function processApplicationDecision(
 			return { success: false, error: 'Application is not in pending status' };
 		}
 
+		const actorEmail = user.email.toLowerCase().trim();
+		const applicantEmail = app.email.toLowerCase().trim();
+		const isSelf = applicantEmail === actorEmail;
 		const isPrimarySup =
 			Boolean(app.supervisorEmail) &&
-			app.supervisorEmail!.toLowerCase().trim() === user.email.toLowerCase().trim();
-		const isAdmin = user.role === 'admin';
+			app.supervisorEmail!.toLowerCase().trim() === actorEmail;
 		const isHR = user.role === 'hr';
 		const isActing = await isActiveActingSupervisorFor(tx, app.supervisorEmail, user.email);
 
-		if (!isPrimarySup && !isAdmin && !isHR && !isActing) {
-			return { success: false, error: 'You are not authorized to process this application' };
-		}
-
-		if (app.email.toLowerCase().trim() === user.email.toLowerCase().trim()) {
+		let isSoleAdminSelfFallback = false;
+		if (isSelf) {
 			if (await hasOtherActiveHrOrAdmin(tx, user.email)) {
 				return { success: false, error: SELF_APPROVAL_ERROR };
 			}
+			if (isAdminOrHR(user)) {
+				isSoleAdminSelfFallback = true;
+			} else {
+				return {
+					success: false,
+					error: 'You cannot approve or decline your own leave application'
+				};
+			}
 		}
 
-		if (app.approvalStage === 'pending_hr' && !isAdminOrHR(user)) {
-			return {
-				success: false,
-				error: 'This application is awaiting final HR/Admin approval and cannot be processed by a supervisor'
-			};
+		const isStage2 = app.approvalStage === 'pending_hr';
+		if (!isSoleAdminSelfFallback) {
+			if (isStage2) {
+				if (!isHR) {
+					return {
+						success: false,
+						error: 'This application is awaiting final HR sign-off and can only be processed by HR'
+					};
+				}
+			} else if (!isPrimarySup && !isActing) {
+				return {
+					success: false,
+					error: 'Only the assigned supervisor (or active acting supervisor) can process this application'
+				};
+			}
 		}
 
 		if (decision === 'decline' && comment.trim().length < 5) {
@@ -1484,7 +1501,7 @@ export async function processApplicationDecision(
 			isFeatureEnabled(cfg, 'feature_multi_tier_approval') &&
 			(Boolean(app.requiresDualApproval) || Number(app.duration) > 5 || isSpecialized);
 
-		const isSupOnly = (isPrimarySup || isActing) && !isAdmin && !isHR;
+		const isSupOnly = (isPrimarySup || isActing) && !isHR && !isSoleAdminSelfFallback;
 		const isStage1 = !app.approvalStage || app.approvalStage === 'pending_supervisor';
 		const hrEmails = await getHREmails(tx);
 
@@ -1540,7 +1557,7 @@ export async function processApplicationDecision(
 		const newStage = newStatus === LEAVE_STATUS.APPROVED ? 'approved' : 'declined';
 		const processedBy = user.email + (isActing ? ' (Acting Supervisor)' : '');
 		const hrApproval =
-			newStatus === LEAVE_STATUS.APPROVED && (isAdmin || isHR)
+			newStatus === LEAVE_STATUS.APPROVED && isHR
 				? {
 						approvedBy: user.email,
 						approvedAt: new Date().toISOString(),
@@ -2072,18 +2089,12 @@ export async function amendLeaveDates(
 // 4. QUERIES & CLASH CHECK
 // =============================================
 
-export async function getPendingApplications(user: SessionUser): Promise<EngineResult> {
-	if (isAdminOrHR(user)) {
-		const rows = await db
-			.select()
-			.from(leaveApplications)
-			.where(eq(leaveApplications.status, 'Pending'))
-			.orderBy(asc(leaveApplications.createdAt));
-		return { success: true, data: rows.map(mapApplicationDto) };
-	}
-
+async function getActiveDelegatedSupervisorEmails(
+	executor: DbExecutor,
+	actorEmail: string
+): Promise<string[]> {
 	const today = parseLocalDate(new Date())!;
-	const delegatedSupervisors = await db
+	const delegatedSupervisors = await executor
 		.select({
 			email: staffTable.email,
 			actingSupervisorStartDate: staffTable.actingSupervisorStartDate,
@@ -2094,27 +2105,36 @@ export async function getPendingApplications(user: SessionUser): Promise<EngineR
 			and(
 				eq(staffTable.active, true),
 				eq(staffTable.actingSupervisorActive, true),
-				sql`LOWER(${staffTable.actingSupervisorEmail}) = LOWER(${user.email})`
+				sql`LOWER(${staffTable.actingSupervisorEmail}) = LOWER(${actorEmail})`
 			)
 		);
 
-	const delegatedEmails = delegatedSupervisors
+	return delegatedSupervisors
 		.filter((s) => {
 			const start = parseLocalDate(s.actingSupervisorStartDate);
 			const end = parseLocalDate(s.actingSupervisorEndDate);
 			return Boolean(start && end && today >= start && today <= end);
 		})
 		.map((s) => String(s.email).toLowerCase().trim());
+}
 
+export async function getPendingApplications(user: SessionUser): Promise<EngineResult> {
+	const actorEmail = user.email.toLowerCase().trim();
+	const delegatedEmails = await getActiveDelegatedSupervisorEmails(db, user.email);
 	const isSup = isSupervisorOrAbove(user);
-	if (!isSup && delegatedEmails.length === 0) {
-		return { success: true, data: [] };
-	}
+	const isHR = user.role === 'hr';
 
 	const allowedSupervisorEmails = new Set<string>(delegatedEmails);
 	if (isSup) {
-		allowedSupervisorEmails.add(user.email.toLowerCase().trim());
+		allowedSupervisorEmails.add(actorEmail);
 	}
+
+	if (!isHR && allowedSupervisorEmails.size === 0) {
+		return { success: true, data: [] };
+	}
+
+	const soleAdminSelfFallback =
+		isAdminOrHR(user) && !(await hasOtherActiveHrOrAdmin(db, user.email));
 
 	const rows = await db
 		.select()
@@ -2123,7 +2143,14 @@ export async function getPendingApplications(user: SessionUser): Promise<EngineR
 		.orderBy(asc(leaveApplications.createdAt));
 
 	const visible = rows.filter((app) => {
+		const appEmail = String(app.email || '').toLowerCase().trim();
+		if (appEmail === actorEmail) {
+			return soleAdminSelfFallback;
+		}
 		const stage = app.approvalStage;
+		if (stage === 'pending_hr') {
+			return isHR;
+		}
 		const isSupStage = !stage || stage === 'pending_single' || stage === 'pending_supervisor';
 		if (!isSupStage) return false;
 		const supEmail = String(app.supervisorEmail || '').toLowerCase().trim();
@@ -2499,19 +2526,32 @@ export async function getCompensationClaims(
 			.select()
 			.from(compensationClaims)
 			.orderBy(desc(compensationClaims.dateSubmitted));
-	} else if (scope === 'pending' && isSupervisorOrAbove(user)) {
-		rows = await db
-			.select()
-			.from(compensationClaims)
-			.where(
-				isAdminOrHR(user)
-					? eq(compensationClaims.status, 'Pending')
-					: and(
-							eq(compensationClaims.status, 'Pending'),
-							sql`LOWER(${compensationClaims.supervisorEmail}) = LOWER(${user.email})`
-						)
-			)
-			.orderBy(asc(compensationClaims.dateSubmitted));
+	} else if (scope === 'pending') {
+		const actorEmail = user.email.toLowerCase().trim();
+		const delegatedEmails = await getActiveDelegatedSupervisorEmails(db, user.email);
+		const allowedSupervisorEmails = new Set<string>(delegatedEmails);
+		if (isSupervisorOrAbove(user)) {
+			allowedSupervisorEmails.add(actorEmail);
+		}
+		if (allowedSupervisorEmails.size === 0) {
+			rows = [];
+		} else {
+			const soleAdminSelfFallback =
+				isAdminOrHR(user) && !(await hasOtherActiveHrOrAdmin(db, user.email));
+			const pendingRows = await db
+				.select()
+				.from(compensationClaims)
+				.where(eq(compensationClaims.status, 'Pending'))
+				.orderBy(asc(compensationClaims.dateSubmitted));
+			rows = pendingRows.filter((c) => {
+				const claimEmail = String(c.email || '').toLowerCase().trim();
+				if (claimEmail === actorEmail) {
+					return soleAdminSelfFallback;
+				}
+				const supEmail = String(c.supervisorEmail || '').toLowerCase().trim();
+				return Boolean(supEmail && allowedSupervisorEmails.has(supEmail));
+			});
+		}
 	} else {
 		rows = await db
 			.select()
@@ -2522,24 +2562,34 @@ export async function getCompensationClaims(
 
 	return {
 		success: true,
-		data: rows.map((r) => ({
-			id: r.claimId,
-			claimId: r.claimId,
-			email: r.email,
-			name: r.name,
-			department: r.department,
-			dateWorked: formatLocalDate(r.dateWorked),
-			hoursWorked: Number(r.hoursWorked),
-			daysEarned: Number(r.daysEarned),
-			reason: r.reason,
-			location: r.location,
-			supervisorEmail: r.supervisorEmail,
-			status: r.status,
-			dateSubmitted: new Date(r.dateSubmitted).toISOString(),
-			processedDate: r.processedDate ? new Date(r.processedDate).toISOString() : null,
-			processedBy: r.processedBy,
-			comment: r.comment
-		}))
+		data: rows.map((r) => {
+			const submittedDate = r.dateSubmitted ? new Date(r.dateSubmitted) : null;
+			const processedDate = r.processedDate ? new Date(r.processedDate) : null;
+			return {
+				id: r.claimId,
+				claimId: r.claimId,
+				email: r.email,
+				name: r.name,
+				department: r.department,
+				dateWorked: formatLocalDate(r.dateWorked),
+				hoursWorked: Number(r.hoursWorked),
+				daysEarned: Number(r.daysEarned),
+				reason: r.reason,
+				location: r.location,
+				supervisorEmail: r.supervisorEmail,
+				status: r.status,
+				dateSubmitted:
+					submittedDate && !Number.isNaN(submittedDate.getTime())
+						? submittedDate.toISOString()
+						: new Date().toISOString(),
+				processedDate:
+					processedDate && !Number.isNaN(processedDate.getTime())
+						? processedDate.toISOString()
+						: null,
+				processedBy: r.processedBy,
+				comment: r.comment
+			};
+		})
 	};
 }
 
@@ -2639,17 +2689,29 @@ export async function processCompensationClaim(
 			return { success: false, error: 'Claim is already processed' };
 		}
 
+		const actorEmail = user.email.toLowerCase().trim();
+		const claimEmail = claim.email.toLowerCase().trim();
+		const isSelf = claimEmail === actorEmail;
 		const isSup =
 			Boolean(claim.supervisorEmail) &&
-			claim.supervisorEmail!.toLowerCase() === user.email.toLowerCase();
-		if (!isSup && !isAdminOrHR(user)) {
-			return { success: false, error: 'You are not authorized to process this claim' };
-		}
+			claim.supervisorEmail!.toLowerCase().trim() === actorEmail;
+		const isActing = await isActiveActingSupervisorFor(tx, claim.supervisorEmail, user.email);
 
-		if (claim.email.toLowerCase().trim() === user.email.toLowerCase().trim()) {
+		if (isSelf) {
 			if (await hasOtherActiveHrOrAdmin(tx, user.email)) {
 				return { success: false, error: SELF_APPROVAL_ERROR };
 			}
+			if (!isAdminOrHR(user)) {
+				return {
+					success: false,
+					error: 'You cannot approve or decline your own compensation claim'
+				};
+			}
+		} else if (!isSup && !isActing) {
+			return {
+				success: false,
+				error: 'Only the assigned supervisor (or active acting supervisor) can process this compensation claim'
+			};
 		}
 
 		const approved = decision === 'approve';

@@ -35,6 +35,7 @@
 	const HR_TABS = ['queue', 'wallchart', 'liability'] as const;
 	type HRTab = (typeof HR_TABS)[number];
 	let activeTab = $state<HRTab>('queue');
+	const isHRUser = $derived((appState.bootstrap?.user?.role || '').toLowerCase() === 'hr');
 
 	function handleTabKeydown(e: KeyboardEvent) {
 		const idx = HR_TABS.indexOf(activeTab);
@@ -463,50 +464,59 @@
 									{/if}
 								</div>
 								<div class="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto shrink-0">
-									<button
-										type="button"
-										disabled={endorsingId === app.id || isOwnApplication}
-										title={isOwnApplication ? 'Requires peer HR/Admin review' : undefined}
-										onclick={() => endorse(app.id, 'Approved')}
-										class="flex-1 sm:flex-initial justify-center min-h-[44px] px-4 py-2 rounded-xl bg-brand-green-dark hover:bg-brand-green disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue inline-flex items-center gap-1.5"
-									>
-										<i class="fa-solid {endorsingId === app.id ? 'fa-circle-notch fa-spin' : 'fa-check'}" aria-hidden="true"></i>
-										<span>{endorsingId === app.id ? 'Processing...' : 'Endorse & Approve'}</span>
-									</button>
-									<button
-										type="button"
-										disabled={endorsingId === app.id || isOwnApplication}
-										title={isOwnApplication ? 'Requires peer HR/Admin review' : undefined}
-										onclick={() => endorse(app.id, 'Declined')}
-										class="flex-1 sm:flex-initial justify-center min-h-[44px] px-4 py-2 rounded-xl bg-status-rejected-text hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 inline-flex items-center gap-1.5"
-									>
-										<i class="fa-solid fa-xmark" aria-hidden="true"></i>
-										<span>Decline</span>
-									</button>
+									{#if isHRUser}
+										<button
+											type="button"
+											disabled={endorsingId === app.id || isOwnApplication}
+											title={isOwnApplication ? 'Requires peer HR review' : undefined}
+											onclick={() => endorse(app.id, 'Approved')}
+											class="flex-1 sm:flex-initial justify-center min-h-[44px] px-4 py-2 rounded-xl bg-brand-green-dark hover:bg-brand-green disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue inline-flex items-center gap-1.5"
+										>
+											<i class="fa-solid {endorsingId === app.id ? 'fa-circle-notch fa-spin' : 'fa-check'}" aria-hidden="true"></i>
+											<span>{endorsingId === app.id ? 'Processing...' : 'Endorse & Approve'}</span>
+										</button>
+										<button
+											type="button"
+											disabled={endorsingId === app.id || isOwnApplication}
+											title={isOwnApplication ? 'Requires peer HR review' : undefined}
+											onclick={() => endorse(app.id, 'Declined')}
+											class="flex-1 sm:flex-initial justify-center min-h-[44px] px-4 py-2 rounded-xl bg-status-rejected-text hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700 inline-flex items-center gap-1.5"
+										>
+											<i class="fa-solid fa-xmark" aria-hidden="true"></i>
+											<span>Decline</span>
+										</button>
+									{:else}
+										<span class="px-3 py-1.5 rounded-xl bg-agri-bg border border-agri-border text-agri-muted text-xs font-semibold inline-flex items-center gap-1.5">
+											<i class="fa-solid fa-lock text-[10px]" aria-hidden="true"></i>
+											<span>HR Sign-Off Only (View Only)</span>
+										</span>
+									{/if}
 								</div>
 							</div>
 
-							<div class="space-y-2">
-								<label for={`hr-comment-${app.id}`} class="sr-only">Optional HR Tier-2 review comment for {app.name}</label>
-								<input
-									id={`hr-comment-${app.id}`}
-									type="text"
-									bind:value={hrComments[app.id]}
-									placeholder="Optional HR review comment..."
-									class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-agri-border text-base sm:text-xs text-agri-ink placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
-								/>
-								<div class="flex flex-wrap gap-1.5" aria-label="HR quick comment chips">
-									{#each ['Endorsed by HR', 'Approved — policy verified', 'Declined — please contact HR'] as chip (chip)}
-										<button
-											type="button"
-											onclick={() => (hrComments[app.id] = chip)}
-											class="quick-chip"
-										>
-											{chip}
-										</button>
-									{/each}
+							{#if isHRUser}
+								<div class="space-y-2">
+									<label for={`hr-comment-${app.id}`} class="sr-only">Optional HR Tier-2 review comment for {app.name}</label>
+									<input
+										id={`hr-comment-${app.id}`}
+										type="text"
+										bind:value={hrComments[app.id]}
+										placeholder="Optional HR review comment..."
+										class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-agri-border text-base sm:text-xs text-agri-ink placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+									/>
+									<div class="flex flex-wrap gap-1.5" aria-label="HR quick comment chips">
+										{#each ['Endorsed by HR', 'Approved — policy verified', 'Declined — please contact HR'] as chip (chip)}
+											<button
+												type="button"
+												onclick={() => (hrComments[app.id] = chip)}
+												class="quick-chip"
+											>
+												{chip}
+											</button>
+										{/each}
+									</div>
 								</div>
-							</div>
+							{/if}
 						</article>
 					{/each}
 				</div>

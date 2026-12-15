@@ -538,6 +538,7 @@ const {
 	processMonthlyAccrual,
 	processYearEndRollover,
 	submitCompensationClaim,
+	getCompensationClaims,
 	processCompensationClaim,
 	awardCompensationLeave,
 	respondToHandover,
@@ -1519,11 +1520,15 @@ describe('Leave Engine: 4-tier waterfall, approvals, amend, cancel, accrual, rol
 		});
 		assert.equal(sub2.success, true);
 
-		// Approve first (6 days) -> succeeds
+		// Supervisor endorses both Stage 1 -> HR approves first (6 days) -> succeeds
+		const sup1 = await processApplicationDecision(toSessionUser(sup), sub1.data.applicationId, 'approve', 'Sup 1');
+		assert.equal(sup1.success, true);
 		const app1 = await processApplicationDecision(toSessionUser(hr), sub1.data.applicationId, 'approve', 'Approved 1');
 		assert.equal(app1.success, true);
 
-		// Approve second (6 days) -> must fail on re-checked borrowing cap (6 + 6 = 12 > 10.5)
+		// Supervisor endorses second Stage 1 -> HR approve second (6 days) -> must fail on re-checked borrowing cap (6 + 6 = 12 > 10.5)
+		const sup2 = await processApplicationDecision(toSessionUser(sup), sub2.data.applicationId, 'approve', 'Sup 2');
+		assert.equal(sup2.success, true);
 		const app2 = await processApplicationDecision(toSessionUser(hr), sub2.data.applicationId, 'approve', 'Approved 2');
 		assert.equal(app2.success, false);
 		assert.match(app2.error, /Cannot borrow more than 10\.500 days ahead/);
@@ -1570,6 +1575,7 @@ describe('Leave Engine: 4-tier waterfall, approvals, amend, cancel, accrual, rol
 		const hr = seedStaff({ email: 'hr-bfw@agri-experience.com', role: 'hr' });
 		const emp2 = seedStaff({
 			email: 'bfw-cancel@agri-experience.com',
+			supervisorEmail: hr.email,
 			bfwDays: '2.000',
 			bfwExpiryDate: '2099-04-05',
 			bfwIsExpired: false,
@@ -1908,12 +1914,12 @@ describe('Leave Engine: 4-tier waterfall, approvals, amend, cancel, accrual, rol
 		// Stage 2 bypass attempt by primary supervisor must fail
 		const supBypass = await processApplicationDecision(toSessionUser(sup), appId, 'approve', 'Self-finalizing');
 		assert.equal(supBypass.success, false);
-		assert.match(supBypass.error, /HR\/Admin/i);
+		assert.match(supBypass.error, /final HR sign-off/i);
 
 		// Stage 2 bypass attempt by acting supervisor must also fail
 		const actingBypass = await processApplicationDecision(toSessionUser(acting), appId, 'approve', 'Acting bypass');
 		assert.equal(actingBypass.success, false);
-		assert.match(actingBypass.error, /HR\/Admin/i);
+		assert.match(actingBypass.error, /final HR sign-off/i);
 
 		// Application must remain Pending at pending_hr with 0 balance deducted
 		const appRow = store.leaveApplications.find((a) => a.appId === appId);
@@ -2943,5 +2949,260 @@ describe('Leave Engine: 4-tier waterfall, approvals, amend, cancel, accrual, rol
 			if (prevSuperEnv === undefined) delete process.env.SUPER_ADMIN_EMAIL;
 			else process.env.SUPER_ADMIN_EMAIL = prevSuperEnv;
 		}
+	});
+
+	test('Strict leave approval scoping: Super Admin and HR cannot see or approve Stage 1 requests for non-direct reports, and only HR can sign off Stage 2 (pending_hr)', async () => {
+		const superAdmin = seedStaff({
+			id: 400,
+			email: 'admin@agri-experience.com',
+			name: 'System Super Admin',
+			role: 'admin',
+			department: 'Administration',
+			supervisorEmail: null,
+			supervisorName: null
+		});
+		const hrUser = seedStaff({
+			id: 401,
+			email: 'hr@agri-experience.com',
+			name: 'HR Manager',
+			role: 'hr',
+			department: 'HR',
+			supervisorEmail: 'admin@agri-experience.com',
+			supervisorName: 'System Super Admin'
+		});
+		const supA = seedStaff({
+			id: 402,
+			email: 'sup.a@agri-experience.com',
+			name: 'Supervisor A',
+			role: 'supervisor',
+			department: 'Field Ops',
+			supervisorEmail: 'admin@agri-experience.com',
+			supervisorName: 'System Super Admin'
+		});
+		const staffUnderSupA = seedStaff({
+			id: 403,
+			email: 'alice@agri-experience.com',
+			name: 'Alice Field',
+			role: 'staff',
+			department: 'Field Ops',
+			supervisorEmail: 'sup.a@agri-experience.com',
+			supervisorName: 'Supervisor A',
+			accruedYearToDate: '15.000',
+			availableBalance: '15.000'
+		});
+		const staffUnderAdmin = seedStaff({
+			id: 404,
+			email: 'bob@agri-experience.com',
+			name: 'Bob Direct',
+			role: 'staff',
+			department: 'Administration',
+			supervisorEmail: 'admin@agri-experience.com',
+			supervisorName: 'System Super Admin',
+			accruedYearToDate: '15.000',
+			availableBalance: '15.000'
+		});
+
+		// 1. Alice (under Sup A) submits a 7-day dual-approval leave request
+		const range1 = nextWeekdayRange(7, 10);
+		const aliceSub = await submitLeaveApplication(toSessionUser(staffUnderSupA), {
+			leaveType: LEAVE_TYPES.ANNUAL,
+			startDate: range1.startDate,
+			endDate: range1.endDate,
+			reason: 'Family holiday trip'
+		});
+		assert.equal(aliceSub.success, true);
+		const aliceAppId = aliceSub.data.applicationId;
+
+		// 2. Bob (under Super Admin) submits a 7-day dual-approval leave request
+		const range2 = nextWeekdayRange(7, 25);
+		const bobSub = await submitLeaveApplication(toSessionUser(staffUnderAdmin), {
+			leaveType: LEAVE_TYPES.ANNUAL,
+			startDate: range2.startDate,
+			endDate: range2.endDate,
+			reason: 'Annual rest period'
+		});
+		assert.equal(bobSub.success, true);
+		const bobAppId = bobSub.data.applicationId;
+
+		// Queue visibility at Stage 1:
+		// - Super Admin sees ONLY Bob's request (not Alice's)
+		const adminQueue = await getPendingApplications(toSessionUser(superAdmin));
+		assert.equal(adminQueue.success, true);
+		assert.deepEqual(
+			adminQueue.data.map((a) => a.id),
+			[bobAppId]
+		);
+
+		// - HR sees NEITHER at Stage 1 (neither Alice nor Bob reports to HR)
+		const hrQueue1 = await getPendingApplications(toSessionUser(hrUser));
+		assert.equal(hrQueue1.success, true);
+		assert.deepEqual(hrQueue1.data, []);
+
+		// - Supervisor A sees ONLY Alice's request
+		const supAQueue = await getPendingApplications(toSessionUser(supA));
+		assert.equal(supAQueue.success, true);
+		assert.deepEqual(
+			supAQueue.data.map((a) => a.id),
+			[aliceAppId]
+		);
+
+		// Stage 1 authorization:
+		// - Super Admin CANNOT approve or decline Alice's request
+		const adminBypassAlice = await processApplicationDecision(
+			toSessionUser(superAdmin),
+			aliceAppId,
+			'approve',
+			'Attempting bypass'
+		);
+		assert.equal(adminBypassAlice.success, false);
+		assert.match(adminBypassAlice.error, /assigned supervisor/i);
+
+		// - HR CANNOT approve or decline Alice's request at Stage 1
+		const hrBypassAlice = await processApplicationDecision(
+			toSessionUser(hrUser),
+			aliceAppId,
+			'approve',
+			'Attempting Stage 1 bypass'
+		);
+		assert.equal(hrBypassAlice.success, false);
+		assert.match(hrBypassAlice.error, /assigned supervisor/i);
+
+		// - Super Admin CAN endorse Bob's dual-approval request at Stage 1, and it MUST forward to pending_hr (not skip HR)
+		const adminEndorseBob = await processApplicationDecision(
+			toSessionUser(superAdmin),
+			bobAppId,
+			'approve',
+			'Direct supervisor endorsed'
+		);
+		assert.equal(adminEndorseBob.success, true);
+		assert.equal(adminEndorseBob.data.status, LEAVE_STATUS.PENDING);
+		assert.equal(adminEndorseBob.data.approvalStage, 'pending_hr');
+
+		// - Supervisor A endorses Alice's request -> moves to pending_hr
+		const supAEndorseAlice = await processApplicationDecision(
+			toSessionUser(supA),
+			aliceAppId,
+			'approve',
+			'Coverage arranged'
+		);
+		assert.equal(supAEndorseAlice.success, true);
+		assert.equal(supAEndorseAlice.data.approvalStage, 'pending_hr');
+
+		// Stage 2 (pending_hr) authorization & visibility:
+		// - Super Admin CANNOT see or finalize pending_hr applications
+		const adminQueueStage2 = await getPendingApplications(toSessionUser(superAdmin));
+		assert.deepEqual(adminQueueStage2.data, []);
+
+		const adminFinalizeAlice = await processApplicationDecision(
+			toSessionUser(superAdmin),
+			aliceAppId,
+			'approve',
+			'Trying Stage 2 as admin'
+		);
+		assert.equal(adminFinalizeAlice.success, false);
+		assert.match(adminFinalizeAlice.error, /HR/i);
+
+		const adminFinalizeBob = await processApplicationDecision(
+			toSessionUser(superAdmin),
+			bobAppId,
+			'approve',
+			'Trying Stage 2 as admin'
+		);
+		assert.equal(adminFinalizeBob.success, false);
+		assert.match(adminFinalizeBob.error, /HR/i);
+
+		// - HR sees both pending_hr applications and CAN finalize them
+		const hrQueue2 = await getPendingApplications(toSessionUser(hrUser));
+		assert.equal(hrQueue2.success, true);
+		assert.equal(hrQueue2.data.length, 2);
+
+		const hrApproveAlice = await processApplicationDecision(
+			toSessionUser(hrUser),
+			aliceAppId,
+			'approve',
+			'HR verified'
+		);
+		assert.equal(hrApproveAlice.success, true);
+		assert.equal(hrApproveAlice.data.status, LEAVE_STATUS.APPROVED);
+	});
+
+	test('Strict TOIL claim scoping: only assigned supervisor or active acting supervisor can view/process pending TOIL claims', async () => {
+		const superAdmin = seedStaff({
+			id: 410,
+			email: 'admin@agri-experience.com',
+			name: 'System Super Admin',
+			role: 'admin',
+			department: 'Administration'
+		});
+		const hrUser = seedStaff({
+			id: 411,
+			email: 'hr@agri-experience.com',
+			name: 'HR Manager',
+			role: 'hr',
+			department: 'HR'
+		});
+		const sup = seedStaff({
+			id: 412,
+			email: 'sup@agri-experience.com',
+			name: 'Field Supervisor',
+			role: 'supervisor',
+			department: 'Field Ops',
+			actingSupervisorActive: true,
+			actingSupervisorEmail: 'delegate@agri-experience.com',
+			actingSupervisorName: 'Acting Delegate',
+			actingSupervisorStartDate: addDaysIso(-2),
+			actingSupervisorEndDate: addDaysIso(5)
+		});
+		const delegate = seedStaff({
+			id: 413,
+			email: 'delegate@agri-experience.com',
+			name: 'Acting Delegate',
+			role: 'staff',
+			department: 'Field Ops',
+			supervisorEmail: 'admin@agri-experience.com'
+		});
+		const worker = seedStaff({
+			id: 414,
+			email: 'worker@agri-experience.com',
+			name: 'Field Worker',
+			role: 'staff',
+			department: 'Field Ops',
+			supervisorEmail: 'sup@agri-experience.com',
+			supervisorName: 'Field Supervisor'
+		});
+
+		const claimRes = await submitCompensationClaim(toSessionUser(worker), {
+			dateWorked: addDaysIso(-3),
+			hoursWorked: 8,
+			reason: 'Sunday harvest supervision'
+		});
+		assert.equal(claimRes.success, true);
+		const claimId = claimRes.data.claimId;
+
+		// Neither Super Admin nor HR sees this pending TOIL claim
+		const adminPending = await getCompensationClaims(toSessionUser(superAdmin), 'pending');
+		assert.deepEqual(adminPending.data, []);
+		const hrPending = await getCompensationClaims(toSessionUser(hrUser), 'pending');
+		assert.deepEqual(hrPending.data, []);
+
+		// Neither Super Admin nor HR can approve it
+		const adminTry = await processCompensationClaim(toSessionUser(superAdmin), claimId, 'approve', 'Bypass');
+		assert.equal(adminTry.success, false);
+		assert.match(adminTry.error, /assigned supervisor/i);
+
+		const hrTry = await processCompensationClaim(toSessionUser(hrUser), claimId, 'approve', 'Bypass');
+		assert.equal(hrTry.success, false);
+		assert.match(hrTry.error, /assigned supervisor/i);
+
+		// Assigned supervisor AND active acting supervisor can see it
+		const supPending = await getCompensationClaims(toSessionUser(sup), 'pending');
+		assert.equal(supPending.data.length, 1);
+		const delPending = await getCompensationClaims(toSessionUser(delegate), 'pending');
+		assert.equal(delPending.data.length, 1);
+
+		// Active acting supervisor CAN approve it
+		const delApprove = await processCompensationClaim(toSessionUser(delegate), claimId, 'approve', 'Verified by acting');
+		assert.equal(delApprove.success, true);
+		assert.equal(delApprove.data.status, LEAVE_STATUS.APPROVED);
 	});
 });

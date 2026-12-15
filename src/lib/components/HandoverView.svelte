@@ -33,14 +33,11 @@
 		loading = true;
 		loadError = null;
 		try {
-			const canReviewClaims = ['supervisor', 'hr', 'admin'].includes(
-				(appState.bootstrap?.user?.role || '').toLowerCase()
-			);
 			const toilEnabled = appState.bootstrap?.dashboard?.config?.feature_compensation_leave !== 'false';
 			const [h, mine, pending] = await Promise.all([
 				api.getHandovers(),
 				toilEnabled ? api.getCompensationClaims('mine') : Promise.resolve([]),
-				toilEnabled && canReviewClaims ? api.getCompensationClaims('pending') : Promise.resolve([])
+				toilEnabled ? api.getCompensationClaims('pending') : Promise.resolve([])
 			]);
 			handovers = h;
 			claims = mine;
