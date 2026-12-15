@@ -1,4 +1,4 @@
-import { building } from '$app/environment';
+import { building } from '$app/env';
 import { eq } from 'drizzle-orm';
 import { db } from './db';
 import { pruneExpiredSessions } from './auth';
