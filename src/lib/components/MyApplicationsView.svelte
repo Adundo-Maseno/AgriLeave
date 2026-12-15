@@ -482,7 +482,24 @@
 					<tbody class="divide-y divide-slate-100 text-sm">
 						{#each filtered as app (app.id)}
 							{@const statusLabel = displayStatusLabel(app)}
-							<tr class="hover:bg-slate-50/70 transition-colors duration-150">
+							{@const isPendingRow = app.status === 'Pending' || statusLabel === 'Pending HR'}
+							{@const durationChipClass =
+								app.status === 'Approved'
+									? 'bg-[#f1f9f1] text-[#215325] border-[#b9e5bc]'
+									: isPendingRow
+										? 'bg-amber-50 text-amber-900 border-amber-200/80'
+										: app.status === 'Declined'
+											? 'bg-rose-50 text-rose-800 border-rose-200/80'
+											: 'bg-slate-100 text-slate-700 border-slate-200/80'}
+							{@const statusIcon =
+								app.status === 'Approved'
+									? 'fa-check'
+									: isPendingRow
+										? 'fa-clock'
+										: app.status === 'Declined'
+											? 'fa-xmark'
+											: 'fa-ban'}
+							<tr class="{isPendingRow ? 'bg-[#f1f9f1]/35 hover:bg-[#f1f9f1]/60' : 'hover:bg-slate-50/70'} transition-[background-color] duration-150 ease-[var(--ease-out-expo)]">
 								<td class="px-5 py-4">
 									<div class="font-semibold text-slate-900">{app.leaveType}</div>
 									<div class="text-xs text-slate-600 tabular-nums font-mono">{app.id}</div>
@@ -493,19 +510,19 @@
 										→ {formatDate(app.endDate)}
 									{/if}
 								</td>
-								<td class="px-5 py-4 text-right font-semibold text-slate-900 tabular-nums whitespace-nowrap">
-									{formatDays(app.duration)} d
-									{#if app.leaveMode === 'Hourly' && app.hours}
-										<span class="text-xs font-normal text-slate-600">({app.hours}h)</span>
-									{/if}
+								<td class="px-5 py-4 text-right whitespace-nowrap">
+									<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md border text-xs font-bold tabular-nums {durationChipClass}">
+										{formatDays(app.duration)}d{#if app.leaveMode === 'Hourly' && app.hours}<span class="font-medium opacity-80">({app.hours}h)</span>{/if}
+									</span>
 								</td>
 								<td class="px-5 py-4 whitespace-nowrap">
 									<span
-										class="px-2.5 py-1 rounded-full text-xs font-semibold border {statusLabel === 'Pending HR'
+										class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border {statusLabel === 'Pending HR'
 											? 'bg-sky-50 text-[#1073af] border-sky-200/80'
 											: statusBadgeClass(app.status)}"
 									>
-										{statusLabel}
+										<i class="fa-solid {statusIcon} text-[10px]" aria-hidden="true"></i>
+										<span>{statusLabel}</span>
 									</span>
 								</td>
 								<td class="px-5 py-4 text-xs text-slate-700">
@@ -558,6 +575,22 @@
 </section>
 
 {#if selectedApp}
+	{@const supState =
+		selectedApp.status === 'Declined' && selectedApp.approvalStage !== 'pending_hr'
+			? 'declined'
+			: selectedApp.status === 'Approved' || selectedApp.approvalStage === 'pending_hr'
+				? 'completed'
+				: selectedApp.status === 'Pending'
+					? 'current'
+					: 'idle'}
+	{@const hrState =
+		selectedApp.status === 'Approved'
+			? 'completed'
+			: selectedApp.status === 'Declined' && selectedApp.approvalStage === 'pending_hr'
+				? 'declined'
+				: selectedApp.approvalStage === 'pending_hr'
+					? 'current'
+					: 'idle'}
 	<div
 		class="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-xs p-0 sm:p-4 animate-fade-in print:hidden"
 		role="dialog"
@@ -608,52 +641,77 @@
 				</div>
 
 				<div class="py-4">
-					<span class="text-xs font-semibold text-slate-600 uppercase tracking-wider block mb-2">Approval Timeline</span>
-					<ol class="timeline-track text-xs">
-						<li class="timeline-node completed">
-							<p class="font-semibold text-slate-900">Application Submitted</p>
-							<p class="text-slate-600 tabular-nums">{formatDate(selectedApp.dateApplied || selectedApp.createdAt)}</p>
+					<span class="text-xs font-semibold text-slate-600 uppercase tracking-wider block mb-3">Approval Journey</span>
+					<ol class="grid {selectedApp.requiresDualApproval ? 'grid-cols-3' : 'grid-cols-2'} gap-2 text-xs">
+						<li class="relative flex flex-col gap-1">
+							<div class="flex items-center gap-2">
+								<span class="w-6 h-6 rounded-full bg-[#2b6b2f] text-white flex items-center justify-center shrink-0 text-[10px]" aria-hidden="true">
+									<i class="fa-solid fa-check"></i>
+								</span>
+								<div class="h-[2px] flex-1 bg-[#2b6b2f]/60 rounded-full" aria-hidden="true"></div>
+							</div>
+							<p class="font-semibold text-[#0b1f1c] leading-tight">Submitted</p>
+							<p class="text-[11px] text-slate-600 tabular-nums">{formatDate(selectedApp.dateApplied || selectedApp.createdAt)}</p>
 						</li>
-						<li
-							class="timeline-node {selectedApp.status === 'Declined' && selectedApp.approvalStage !== 'pending_hr'
-								? 'declined'
-								: selectedApp.status === 'Approved' || selectedApp.approvalStage === 'pending_hr'
-									? 'completed'
-									: selectedApp.status === 'Pending'
-										? 'current'
-										: ''}"
-						>
-							<p class="font-semibold text-slate-900">Supervisor Review</p>
-							<p class="text-slate-600">
-								{#if selectedApp.approvalStage === 'pending_hr' || selectedApp.status === 'Approved'}
-									Endorsed{selectedApp.supervisorName ? ` by ${selectedApp.supervisorName}` : ''}
-								{:else if selectedApp.status === 'Declined'}
+
+						<li class="relative flex flex-col gap-1">
+							<div class="flex items-center gap-2">
+								<span
+									class="w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-[10px] {supState === 'completed'
+										? 'bg-[#2b6b2f] text-white'
+										: supState === 'declined'
+											? 'bg-rose-700 text-white'
+											: supState === 'current'
+												? 'bg-amber-100 text-amber-900 ring-2 ring-amber-500/50'
+												: 'bg-slate-200 text-slate-600'}"
+									aria-hidden="true"
+								>
+									<i class="fa-solid {supState === 'completed' ? 'fa-check' : supState === 'declined' ? 'fa-xmark' : 'fa-clock'}"></i>
+								</span>
+								{#if selectedApp.requiresDualApproval}
+									<div class="h-[2px] flex-1 {supState === 'completed' ? 'bg-[#2b6b2f]/60' : 'bg-slate-200'} rounded-full" aria-hidden="true"></div>
+								{/if}
+							</div>
+							<p class="font-semibold text-[#0b1f1c] leading-tight">Supervisor</p>
+							<p class="text-[11px] text-slate-600 leading-snug">
+								{#if supState === 'completed'}
+									Endorsed{selectedApp.supervisorName ? ` · ${selectedApp.supervisorName}` : ''}
+								{:else if supState === 'declined'}
 									Declined
 								{:else if selectedApp.status === 'Cancelled'}
-									Cancelled by applicant
+									Cancelled
 								{:else}
-									Awaiting supervisor decision
+									Awaiting review
 								{/if}
 							</p>
 						</li>
+
 						{#if selectedApp.requiresDualApproval}
-							<li
-								class="timeline-node {selectedApp.status === 'Approved'
-									? 'completed'
-									: selectedApp.status === 'Declined' && selectedApp.approvalStage === 'pending_hr'
-										? 'declined'
-										: selectedApp.approvalStage === 'pending_hr'
-											? 'current'
-											: ''}"
-							>
-								<p class="font-semibold text-slate-900">HR Tier-2 Endorsement</p>
-								<p class="text-slate-600">
-									{#if selectedApp.status === 'Approved'}
-										Finalized{selectedApp.processedBy ? ` by ${selectedApp.processedBy}` : ''}
-									{:else if selectedApp.approvalStage === 'pending_hr'}
+							<li class="relative flex flex-col gap-1">
+								<div class="flex items-center gap-2">
+									<span
+										class="w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-[10px] {hrState === 'completed'
+											? 'bg-[#2b6b2f] text-white'
+											: hrState === 'declined'
+												? 'bg-rose-700 text-white'
+												: hrState === 'current'
+													? 'bg-sky-100 text-[#1073af] ring-2 ring-[#1073af]/40'
+													: 'bg-slate-200 text-slate-600'}"
+										aria-hidden="true"
+									>
+										<i class="fa-solid {hrState === 'completed' ? 'fa-check' : hrState === 'declined' ? 'fa-xmark' : 'fa-clock'}"></i>
+									</span>
+								</div>
+								<p class="font-semibold text-[#0b1f1c] leading-tight">HR Tier-2</p>
+								<p class="text-[11px] text-slate-600 leading-snug">
+									{#if hrState === 'completed'}
+										Finalized{selectedApp.processedBy ? ` · ${selectedApp.processedBy}` : ''}
+									{:else if hrState === 'declined'}
+										Declined
+									{:else if hrState === 'current'}
 										Pending HR review
 									{:else}
-										Queued after supervisor endorsement
+										Queued next
 									{/if}
 								</p>
 							</li>

@@ -314,7 +314,8 @@
 			<div class="divide-y divide-slate-200/60">
 				{#each pending as app (app.id)}
 					{@const ownApp = isOwnApplication(app)}
-					<article class="p-4 sm:p-6 space-y-4 hover:bg-slate-50/60 transition-[background-color] duration-150 ease-out">
+					{@const initials = (app.name || 'ST').trim().split(/\s+/).map((p) => p[0] || '').join('').slice(0, 2).toUpperCase()}
+					<article class="p-4 sm:p-6 space-y-4 bg-[#f1f9f1]/25 hover:bg-[#f1f9f1]/50 transition-[background-color] duration-150 ease-[var(--ease-out-expo)]">
 						<div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
 							<div class="flex items-start gap-3 min-w-0">
 								<label
@@ -330,12 +331,22 @@
 										class="w-4 h-4 rounded border-slate-300 text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 cursor-pointer disabled:cursor-not-allowed"
 									/>
 								</label>
+								<span
+									class="hidden sm:flex w-9 h-9 rounded-full bg-[#0b1f1c] text-white text-xs font-bold items-center justify-center shrink-0 mt-0.5"
+									aria-hidden="true"
+								>
+									{initials}
+								</span>
 								<div class="space-y-2 min-w-0 flex-1">
 									<div class="flex flex-wrap items-center gap-2">
 										<span class="font-bold text-slate-900">{app.name}</span>
 										<span class="text-xs font-medium text-slate-600">• {app.department}</span>
-										<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {statusBadgeClass(app.status)}">
-											{app.status}
+										<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {statusBadgeClass(app.status)}">
+											<i class="fa-solid fa-clock text-[9px]" aria-hidden="true"></i>
+											<span>{app.status}</span>
+										</span>
+										<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200/80 text-amber-900 text-[11px] font-bold tabular-nums">
+											{formatDays(app.duration)}d
 										</span>
 										{#if app.requiresDualApproval}
 											<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-[#1073af] border border-sky-200/80">

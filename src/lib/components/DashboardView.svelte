@@ -53,6 +53,15 @@
 		return Math.min(100, Math.max(0, Math.round((b.sick.used / b.sick.allocation) * 100)));
 	}
 
+	const RING_RADIUS = 22;
+	const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+
+	function ringDashOffset(remaining: number, total: number): number {
+		if (total <= 0) return RING_CIRCUMFERENCE;
+		const ratio = Math.min(1, Math.max(0, remaining / total));
+		return RING_CIRCUMFERENCE * (1 - ratio);
+	}
+
 	function toIsoDate(d: Date): string {
 		return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 	}
@@ -221,56 +230,148 @@
 </script>
 
 <section class="space-y-6 animate-fade-in" aria-label="Employee Leave Dashboard">
-	<header class="glass-panel shade-card-slate rounded-2xl p-4 sm:p-6 lg:p-7 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
-		<div class="min-w-0">
-			<h1 class="font-display text-2xl sm:text-3xl font-bold text-[#0b1f1c] tracking-tight">
-				Welcome back, {user?.name || 'Team Member'}
-			</h1>
-			<p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium text-slate-600 tabular-nums">
-				<span class="text-[#2b6b2f] font-semibold">{user?.department || 'Agri Experience'}</span>
-				<span class="text-slate-300" aria-hidden="true">•</span>
-				<span>{formatRoleLabel(user?.role)}</span>
-				<span class="text-slate-300 hidden sm:inline" aria-hidden="true">•</span>
-				<span class="hidden sm:inline">{todayFormatted}</span>
-			</p>
-			<p class="text-sm text-slate-600 mt-1.5 max-w-2xl">
-				Overview of your statutory leave entitlements, upcoming Kenya gazetted holidays, and recent requests.
-			</p>
-		</div>
+	<header class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0b1f1c] via-[#1c4b21] to-[#2b6b2f] text-white p-5 sm:p-6 lg:p-7 shadow-sm border border-[#2b6b2f]/40 space-y-5">
+		<div class="brand-accent-bar absolute inset-x-0 top-0 h-[2px]" aria-hidden="true"></div>
+		<div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+			<div class="min-w-0">
+				<h1 class="font-display text-2xl sm:text-3xl font-bold text-white tracking-tight">
+					Welcome back, {user?.name || 'Team Member'}
+				</h1>
+				<p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium text-emerald-100/90 tabular-nums">
+					<span class="text-[#8ee091] font-semibold">{user?.department || 'Agri Experience'}</span>
+					<span class="text-white/35" aria-hidden="true">•</span>
+					<span>{formatRoleLabel(user?.role)}</span>
+					<span class="text-white/35 hidden sm:inline" aria-hidden="true">•</span>
+					<span class="hidden sm:inline">{todayFormatted}</span>
+				</p>
+				<p class="text-sm text-emerald-50/85 mt-1.5 max-w-2xl">
+					Overview of your statutory leave entitlements, upcoming Kenya gazetted holidays, and recent requests.
+				</p>
+			</div>
 
-		<div class="grid grid-cols-1 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2.5 w-full lg:w-auto shrink-0">
-			<button
-				type="button"
-				onclick={() => setActiveView('apply')}
-				class="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#2b6b2f] hover:bg-[#215325] active:scale-[0.98] text-white text-sm font-semibold shadow-xs transition-[background-color,transform,box-shadow] duration-150 ease-out inline-flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
-			>
-				<i class="fa-solid fa-calendar-plus text-xs" aria-hidden="true"></i>
-				<span>Apply for Leave</span>
-			</button>
-			<button
-				type="button"
-				onclick={() => setActiveView('handover')}
-				class="min-h-[44px] px-4 py-2.5 rounded-xl bg-white/75 hover:bg-white active:scale-[0.98] text-slate-700 border border-slate-200/80 text-sm font-semibold transition-[background-color,border-color,transform] duration-150 ease-out inline-flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2"
-			>
-				<i class="fa-solid fa-handshake text-xs text-slate-600" aria-hidden="true"></i>
-				<span>{showCompensation ? 'Handover & TOIL' : 'Handover'}</span>
-			</button>
-			{#if isSupervisorOrAbove}
+			<div class="grid grid-cols-1 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2.5 w-full lg:w-auto shrink-0">
 				<button
 					type="button"
-					onclick={() => setActiveView('team')}
-					class="min-h-[44px] px-4 py-2.5 rounded-xl bg-sky-50/80 hover:bg-sky-100/80 active:scale-[0.98] text-[#1073af] border border-sky-200/80 text-sm font-semibold transition-[background-color,border-color,transform] duration-150 ease-out inline-flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1073af] focus-visible:ring-offset-2"
+					onclick={() => setActiveView('apply')}
+					class="min-h-[44px] px-4 py-2.5 rounded-xl bg-white hover:bg-emerald-50 active:scale-[0.98] text-[#0b1f1c] text-sm font-bold shadow-xs transition-[background-color,transform,box-shadow] duration-150 ease-[var(--ease-out-expo)] inline-flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
 				>
-					<i class="fa-solid fa-user-check text-xs" aria-hidden="true"></i>
-					<span>Team Approvals</span>
-					{#if pendingApprovalsCount > 0}
-						<span class="px-1.5 py-0.5 rounded-md bg-[#1073af] text-white text-[11px] font-bold tabular-nums leading-none">
-							{pendingApprovalsCount}
-						</span>
-					{/if}
+					<i class="fa-solid fa-calendar-plus text-xs text-[#2b6b2f]" aria-hidden="true"></i>
+					<span>Apply for Leave</span>
 				</button>
-			{/if}
+				<button
+					type="button"
+					onclick={() => setActiveView('handover')}
+					class="min-h-[44px] px-4 py-2.5 rounded-xl bg-white/12 hover:bg-white/20 active:scale-[0.98] text-white border border-white/20 text-sm font-semibold transition-[background-color,border-color,transform] duration-150 ease-[var(--ease-out-expo)] inline-flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+				>
+					<i class="fa-solid fa-handshake text-xs text-emerald-200" aria-hidden="true"></i>
+					<span>{showCompensation ? 'Handover & TOIL' : 'Handover'}</span>
+				</button>
+				{#if isSupervisorOrAbove}
+					<button
+						type="button"
+						onclick={() => setActiveView('team')}
+						class="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#1073af] hover:bg-[#0d5f92] active:scale-[0.98] text-white border border-sky-300/30 text-sm font-semibold transition-[background-color,border-color,transform] duration-150 ease-[var(--ease-out-expo)] inline-flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+					>
+						<i class="fa-solid fa-user-check text-xs" aria-hidden="true"></i>
+						<span>Team Approvals</span>
+						{#if pendingApprovalsCount > 0}
+							<span class="px-1.5 py-0.5 rounded-md bg-white text-[#0b1f1c] text-[11px] font-bold tabular-nums leading-none">
+								{pendingApprovalsCount}
+							</span>
+						{/if}
+					</button>
+				{/if}
+			</div>
 		</div>
+
+		{#if balances}
+			{@const annualTotal = Math.max(balances.annual.accrued + balances.annual.used, balances.annual.available, 21)}
+			{@const sickTotal = Math.max(balances.sick.allocation || 14, 1)}
+			{@const extraAvailable = balances.broughtForward.available + (showCompensation ? balances.compensation.balance : 0)}
+			{@const extraTotal = Math.max(extraAvailable, 5)}
+			<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1" aria-label="Primary leave balance rings">
+				<div class="rounded-xl bg-white/10 backdrop-blur-sm border border-white/15 px-4 py-3 flex items-center justify-between gap-3">
+					<div class="min-w-0">
+						<span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-100/85 block">Remaining</span>
+						<p class="text-base font-bold text-white leading-tight mt-0.5">Annual Leave</p>
+						<p class="text-xs text-emerald-100/80 mt-1 tabular-nums">
+							{formatDays(balances.annual.used)} used of {formatDays(balances.annual.accrued)} accrued
+						</p>
+					</div>
+					<div class="relative w-14 h-14 shrink-0 flex items-center justify-center" role="img" aria-label="Annual leave available: {formatDays(balances.annual.available)} days">
+						<svg class="w-14 h-14 -rotate-90" viewBox="0 0 56 56" aria-hidden="true">
+							<circle cx="28" cy="28" r={RING_RADIUS} fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="4.5" />
+							<circle
+								cx="28"
+								cy="28"
+								r={RING_RADIUS}
+								fill="none"
+								stroke="#8ee091"
+								stroke-width="4.5"
+								stroke-linecap="round"
+								stroke-dasharray={RING_CIRCUMFERENCE}
+								stroke-dashoffset={ringDashOffset(balances.annual.available, annualTotal)}
+							/>
+						</svg>
+						<span class="absolute text-sm font-extrabold text-white tabular-nums">{formatDays(balances.annual.available)}</span>
+					</div>
+				</div>
+
+				<div class="rounded-xl bg-white/10 backdrop-blur-sm border border-white/15 px-4 py-3 flex items-center justify-between gap-3">
+					<div class="min-w-0">
+						<span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-100/85 block">Remaining</span>
+						<p class="text-base font-bold text-white leading-tight mt-0.5">Sick Leave</p>
+						<p class="text-xs text-emerald-100/80 mt-1 tabular-nums">
+							{formatDays(balances.sick.used)} used of {formatDays(balances.sick.allocation)} days
+						</p>
+					</div>
+					<div class="relative w-14 h-14 shrink-0 flex items-center justify-center" role="img" aria-label="Sick leave remaining: {formatDays(balances.sick.available)} days">
+						<svg class="w-14 h-14 -rotate-90" viewBox="0 0 56 56" aria-hidden="true">
+							<circle cx="28" cy="28" r={RING_RADIUS} fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="4.5" />
+							<circle
+								cx="28"
+								cy="28"
+								r={RING_RADIUS}
+								fill="none"
+								stroke="#7dd3fc"
+								stroke-width="4.5"
+								stroke-linecap="round"
+								stroke-dasharray={RING_CIRCUMFERENCE}
+								stroke-dashoffset={ringDashOffset(balances.sick.available, sickTotal)}
+							/>
+						</svg>
+						<span class="absolute text-sm font-extrabold text-white tabular-nums">{formatDays(balances.sick.available)}</span>
+					</div>
+				</div>
+
+				<div class="rounded-xl bg-white/10 backdrop-blur-sm border border-white/15 px-4 py-3 flex items-center justify-between gap-3">
+					<div class="min-w-0">
+						<span class="text-[11px] font-semibold uppercase tracking-wider text-emerald-100/85 block">Carry-Over &amp; TOIL</span>
+						<p class="text-base font-bold text-white leading-tight mt-0.5">Extra Pool</p>
+						<p class="text-xs text-emerald-100/80 mt-1 tabular-nums">
+							BFW {formatDays(balances.broughtForward.available)}d{showCompensation ? ` • TOIL ${formatDays(balances.compensation.balance)}d` : ''}
+						</p>
+					</div>
+					<div class="relative w-14 h-14 shrink-0 flex items-center justify-center" role="img" aria-label="Carry-over and TOIL pool: {formatDays(extraAvailable)} days">
+						<svg class="w-14 h-14 -rotate-90" viewBox="0 0 56 56" aria-hidden="true">
+							<circle cx="28" cy="28" r={RING_RADIUS} fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="4.5" />
+							<circle
+								cx="28"
+								cy="28"
+								r={RING_RADIUS}
+								fill="none"
+								stroke="#fde68a"
+								stroke-width="4.5"
+								stroke-linecap="round"
+								stroke-dasharray={RING_CIRCUMFERENCE}
+								stroke-dashoffset={ringDashOffset(extraAvailable, extraTotal)}
+							/>
+						</svg>
+						<span class="absolute text-sm font-extrabold text-white tabular-nums">{formatDays(extraAvailable)}</span>
+					</div>
+				</div>
+			</div>
+		{/if}
 	</header>
 
 	{#if loadError}

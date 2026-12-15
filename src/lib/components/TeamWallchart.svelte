@@ -216,6 +216,32 @@
 		loadWallchart();
 	}
 
+	const dailyCoverage = $derived.by(() => {
+		if (!data || filteredMatrix.length === 0) return null;
+		const isCurrentMonth = year === todayYear && month === todayMonth;
+		const focusDay = isCurrentMonth ? now.getDate() : 1;
+		let available = 0;
+		let onLeave = 0;
+		let pendingCount = 0;
+		for (const row of filteredMatrix) {
+			const cell = row.days.find((d) => d.day === focusDay);
+			if (!cell || cell.status === 'working' || cell.status === 'handover') available += 1;
+			else if (cell.status === 'leave') onLeave += 1;
+			else if (cell.status === 'pending') pendingCount += 1;
+		}
+		const holidayDays = new Set<number>();
+		for (const cell of filteredMatrix[0]?.days ?? []) {
+			if (cell.status === 'holiday') holidayDays.add(cell.day);
+		}
+		return {
+			label: isCurrentMonth ? 'Today' : `${monthLabel.split(' ')[0]} 1`,
+			available,
+			onLeave,
+			pendingCount,
+			holidays: holidayDays.size
+		};
+	});
+
 	let mounted = false;
 	let lastRefreshKey = 0;
 
@@ -337,6 +363,34 @@
 			</div>
 		</div>
 	</header>
+
+	{#if dailyCoverage}
+		<div
+			class="px-4 sm:px-5 py-2.5 bg-slate-50/85 border-b border-slate-200/75 flex flex-wrap items-center justify-between gap-2 text-xs"
+			aria-label="Team coverage summary"
+		>
+			<div class="flex flex-wrap items-center gap-2 sm:gap-3">
+				<span class="font-semibold text-slate-600 uppercase tracking-wider text-[11px]">{dailyCoverage.label} Coverage:</span>
+				<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#f1f9f1] border border-[#b9e5bc] text-[#215325] font-semibold tabular-nums">
+					<span class="w-2 h-2 rounded-full bg-[#2b6b2f]" aria-hidden="true"></span>
+					<span>Available {dailyCoverage.available}</span>
+				</span>
+				<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-50 border border-sky-200/80 text-[#0a4c75] font-semibold tabular-nums">
+					<span class="w-2 h-2 rounded-full bg-[#1073af]" aria-hidden="true"></span>
+					<span>On Leave {dailyCoverage.onLeave}</span>
+				</span>
+				{#if dailyCoverage.pendingCount > 0}
+					<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200/80 text-amber-900 font-semibold tabular-nums">
+						<span class="w-2 h-2 rounded-full bg-amber-600" aria-hidden="true"></span>
+						<span>Pending {dailyCoverage.pendingCount}</span>
+					</span>
+				{/if}
+			</div>
+			<span class="text-[11px] font-medium text-slate-600 tabular-nums">
+				{dailyCoverage.holidays} gazetted {dailyCoverage.holidays === 1 ? 'holiday' : 'holidays'} in {monthLabel.split(' ')[0]}
+			</span>
+		</div>
+	{/if}
 
 	{#if loadError}
 		<div role="alert" class="p-6 text-center space-y-3">

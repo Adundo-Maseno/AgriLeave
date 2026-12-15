@@ -56,6 +56,48 @@
 		return num === 0 ? '—' : formatDays(num);
 	}
 
+	function initialsOf(name?: string): string {
+		const parts = (name || 'ST').trim().split(/\s+/);
+		return ((parts[0]?.[0] || '') + (parts[1]?.[0] || parts[0]?.[1] || '')).toUpperCase();
+	}
+
+	const uniqueUpcomingPeople = $derived.by(() => {
+		const seen = new Map<string, string>();
+		for (const app of upcomingApproved) {
+			if (!seen.has(app.email)) seen.set(app.email, app.name || app.email);
+		}
+		return Array.from(seen.values());
+	});
+
+	const coverageSharePct = $derived(
+		activeStaffCount > 0 ? Math.min(100, Math.round((uniqueUpcomingPeople.length / activeStaffCount) * 100)) : 0
+	);
+
+	const leaveTypeBreakdown = $derived.by(() => {
+		const combined = [...upcomingApproved, ...tier2Queue];
+		let annual = 0;
+		let sick = 0;
+		let other = 0;
+		for (const app of combined) {
+			const t = (app.leaveType || '').toLowerCase();
+			if (t.includes('annual')) annual += 1;
+			else if (t.includes('sick')) sick += 1;
+			else other += 1;
+		}
+		const total = annual + sick + other;
+		return {
+			total,
+			segments: [
+				{ label: 'Annual', count: annual, pct: total ? Math.round((annual / total) * 100) : 0, color: '#2b6b2f', chip: 'bg-[#f1f9f1] text-[#215325] border-[#b9e5bc]' },
+				{ label: 'Sick', count: sick, pct: total ? Math.round((sick / total) * 100) : 0, color: '#1073af', chip: 'bg-sky-50 text-[#0a4c75] border-sky-200/80' },
+				{ label: 'Other / TOIL', count: other, pct: total ? Math.round((other / total) * 100) : 0, color: '#d97706', chip: 'bg-amber-50 text-amber-900 border-amber-200/80' }
+			]
+		};
+	});
+
+	const DONUT_R = 26;
+	const DONUT_C = 2 * Math.PI * DONUT_R;
+
 	async function loadHR(syncWallchart = false) {
 		loading = true;
 		loadError = null;
@@ -149,46 +191,114 @@
 		</div>
 	</section>
 
-	<!-- Executive KPI Summary -->
-	<section aria-label="HR Key Performance Indicators" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-		<article class="glass-card rounded-2xl p-4 sm:p-5 card-lift stagger-1">
-			<div class="flex items-center justify-between gap-2">
-				<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">HR Endorsement Queue</span>
-				<span class="bg-transparent text-amber-700 flex items-center justify-center text-sm shrink-0" aria-hidden="true">
-					<i class="fa-solid fa-stamp"></i>
-				</span>
-			</div>
-			<p class="text-2xl sm:text-3xl font-extrabold text-[#0b1f1c] mt-2.5 tabular-nums tracking-tight">{tier2Queue.length}</p>
-		</article>
+	<!-- Executive KPI Summary & Leave-Types Bento -->
+	<section aria-label="HR Key Performance Indicators" class="grid grid-cols-1 xl:grid-cols-12 gap-3 sm:gap-4">
+		<div class="xl:col-span-8 grid grid-cols-2 gap-3 sm:gap-4">
+			<article class="rounded-2xl p-4 sm:p-5 bg-[#f1f9f1] border border-[#b9e5bc] card-lift stagger-1 flex flex-col justify-between gap-2.5">
+				<div class="flex items-start justify-between gap-2">
+					<span class="text-[11px] font-semibold uppercase tracking-wider text-[#215325]">Upcoming Approved</span>
+					{#if uniqueUpcomingPeople.length > 0}
+						<div class="flex items-center -space-x-1.5 shrink-0" aria-hidden="true">
+							{#each uniqueUpcomingPeople.slice(0, 3) as personName, idx (personName)}
+								<span
+									class="w-6 h-6 rounded-full text-[10px] font-bold flex items-center justify-center ring-2 ring-[#f1f9f1] {idx === 0
+										? 'bg-[#2b6b2f] text-white'
+										: idx === 1
+											? 'bg-[#1073af] text-white'
+											: 'bg-[#0b1f1c] text-white'}"
+								>
+									{initialsOf(personName)}
+								</span>
+							{/each}
+							{#if uniqueUpcomingPeople.length > 3}
+								<span class="w-6 h-6 rounded-full bg-white text-[#215325] border border-[#b9e5bc] text-[10px] font-bold flex items-center justify-center ring-2 ring-[#f1f9f1] tabular-nums">
+									+{uniqueUpcomingPeople.length - 3}
+								</span>
+							{/if}
+						</div>
+					{/if}
+				</div>
+				<div class="flex items-baseline justify-between gap-2 flex-wrap">
+					<p class="text-2xl sm:text-3xl font-extrabold text-[#0b1f1c] tabular-nums tracking-tight">{upcomingApproved.length}</p>
+					<span class="px-2 py-0.5 rounded-full bg-white/90 border border-[#b9e5bc] text-[11px] font-semibold text-[#215325] tabular-nums">
+						{coverageSharePct}% of staff
+					</span>
+				</div>
+			</article>
 
-		<article class="glass-card rounded-2xl p-4 sm:p-5 card-lift stagger-2">
-			<div class="flex items-center justify-between gap-2">
-				<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Upcoming Approved</span>
-				<span class="bg-transparent text-emerald-700 flex items-center justify-center text-sm shrink-0" aria-hidden="true">
-					<i class="fa-solid fa-calendar-check"></i>
-				</span>
-			</div>
-			<p class="text-2xl sm:text-3xl font-extrabold text-[#0b1f1c] mt-2.5 tabular-nums tracking-tight">{upcomingApproved.length}</p>
-		</article>
+			<article class="glass-card rounded-2xl p-4 sm:p-5 card-lift stagger-2 flex flex-col justify-between gap-2.5">
+				<div class="flex items-center justify-between gap-2">
+					<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">HR Endorsement Queue</span>
+					<span class="bg-transparent text-amber-700 flex items-center justify-center text-sm shrink-0" aria-hidden="true">
+						<i class="fa-solid fa-stamp"></i>
+					</span>
+				</div>
+				<p class="text-2xl sm:text-3xl font-extrabold text-[#0b1f1c] tabular-nums tracking-tight">{tier2Queue.length}</p>
+			</article>
 
-		<article class="glass-card rounded-2xl p-4 sm:p-5 card-lift stagger-3">
-			<div class="flex items-center justify-between gap-2">
-				<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Active Staff</span>
-				<span class="bg-transparent text-[#1073af] flex items-center justify-center text-sm shrink-0" aria-hidden="true">
-					<i class="fa-solid fa-users"></i>
-				</span>
-			</div>
-			<p class="text-2xl sm:text-3xl font-extrabold text-[#0b1f1c] mt-2.5 tabular-nums tracking-tight">{activeStaffCount}</p>
-		</article>
+			<article class="glass-card rounded-2xl p-4 sm:p-5 card-lift stagger-3 flex flex-col justify-between gap-2.5">
+				<div class="flex items-center justify-between gap-2">
+					<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Active Staff</span>
+					<span class="bg-transparent text-[#1073af] flex items-center justify-center text-sm shrink-0" aria-hidden="true">
+						<i class="fa-solid fa-users"></i>
+					</span>
+				</div>
+				<p class="text-2xl sm:text-3xl font-extrabold text-[#0b1f1c] tabular-nums tracking-tight">{activeStaffCount}</p>
+			</article>
 
-		<article class="glass-card rounded-2xl p-4 sm:p-5 card-lift stagger-4">
+			<article class="glass-card rounded-2xl p-4 sm:p-5 card-lift stagger-4 flex flex-col justify-between gap-2.5">
+				<div class="flex items-center justify-between gap-2">
+					<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Total Liability Pool</span>
+					<span class="bg-transparent text-slate-700 flex items-center justify-center text-sm shrink-0" aria-hidden="true">
+						<i class="fa-solid fa-scale-balanced"></i>
+					</span>
+				</div>
+				<p class="text-2xl sm:text-3xl font-extrabold text-[#0b1f1c] tabular-nums tracking-tight">{formatDays(totalLiabilityDays)} d</p>
+			</article>
+		</div>
+
+		<!-- Leave Types Breakdown Donut (TeamHub Bento Pattern) -->
+		<article class="xl:col-span-4 glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3">
 			<div class="flex items-center justify-between gap-2">
-				<span class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Total Liability Pool</span>
-				<span class="bg-transparent text-slate-700 flex items-center justify-center text-sm shrink-0" aria-hidden="true">
-					<i class="fa-solid fa-scale-balanced"></i>
-				</span>
+				<h2 class="text-xs font-bold uppercase tracking-wider text-slate-600">Active &amp; Queued Leave Mix</h2>
+				<span class="text-[11px] font-semibold text-slate-600 tabular-nums">{leaveTypeBreakdown.total} total</span>
 			</div>
-			<p class="text-2xl sm:text-3xl font-extrabold text-[#0b1f1c] mt-2.5 tabular-nums tracking-tight">{formatDays(totalLiabilityDays)} d</p>
+			<div class="flex items-center gap-4">
+				<div class="relative w-20 h-20 shrink-0 flex items-center justify-center" role="img" aria-label="Leave types breakdown across {leaveTypeBreakdown.total} active and queued requests">
+					<svg class="w-20 h-20 -rotate-90" viewBox="0 0 68 68" aria-hidden="true">
+						<circle cx="34" cy="34" r={DONUT_R} fill="none" stroke="#e2e8f0" stroke-width="8" />
+						{#if leaveTypeBreakdown.total > 0}
+							{@const seg0 = (leaveTypeBreakdown.segments[0].count / leaveTypeBreakdown.total) * DONUT_C}
+							{@const seg1 = (leaveTypeBreakdown.segments[1].count / leaveTypeBreakdown.total) * DONUT_C}
+							{@const seg2 = (leaveTypeBreakdown.segments[2].count / leaveTypeBreakdown.total) * DONUT_C}
+							{#if seg0 > 0}
+								<circle cx="34" cy="34" r={DONUT_R} fill="none" stroke="#2b6b2f" stroke-width="8" stroke-dasharray="{seg0} {DONUT_C}" stroke-dashoffset="0" />
+							{/if}
+							{#if seg1 > 0}
+								<circle cx="34" cy="34" r={DONUT_R} fill="none" stroke="#1073af" stroke-width="8" stroke-dasharray="{seg1} {DONUT_C}" stroke-dashoffset={-seg0} />
+							{/if}
+							{#if seg2 > 0}
+								<circle cx="34" cy="34" r={DONUT_R} fill="none" stroke="#d97706" stroke-width="8" stroke-dasharray="{seg2} {DONUT_C}" stroke-dashoffset={-(seg0 + seg1)} />
+							{/if}
+						{/if}
+					</svg>
+					<div class="absolute inset-0 flex flex-col items-center justify-center leading-none">
+						<span class="text-base font-extrabold text-[#0b1f1c] tabular-nums">{leaveTypeBreakdown.total}</span>
+						<span class="text-[9px] font-semibold text-slate-600 mt-0.5">Active</span>
+					</div>
+				</div>
+				<ul class="flex-1 space-y-1.5 text-xs">
+					{#each leaveTypeBreakdown.segments as seg (seg.label)}
+						<li class="flex items-center justify-between gap-2">
+							<span class="inline-flex items-center gap-1.5 text-slate-700 font-medium truncate">
+								<span class="px-1.5 py-0.5 rounded border text-[10px] font-bold tabular-nums {seg.chip}">{seg.pct}%</span>
+								<span class="truncate">{seg.label}</span>
+							</span>
+							<span class="font-bold text-[#0b1f1c] tabular-nums shrink-0">{seg.count}</span>
+						</li>
+					{/each}
+				</ul>
+			</div>
 		</article>
 	</section>
 
