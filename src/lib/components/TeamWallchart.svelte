@@ -301,9 +301,9 @@
 				onchange={handleDeptChange}
 				class="w-full sm:w-auto min-h-[44px] px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white text-base sm:text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 cursor-pointer"
 			>
-				<option value="all" class="text-slate-900">All Departments</option>
+				<option value="all" class="text-agri-ink">All Departments</option>
 				{#each data?.departments ?? [] as dept (dept)}
-					<option value={dept} class="text-slate-900">{dept}</option>
+					<option value={dept} class="text-agri-ink">{dept}</option>
 				{/each}
 			</select>
 
@@ -366,11 +366,11 @@
 
 	{#if dailyCoverage}
 		<div
-			class="px-4 sm:px-5 py-2.5 bg-slate-50/85 border-b border-slate-200/75 flex flex-wrap items-center justify-between gap-2 text-xs"
+			class="px-4 sm:px-5 py-2.5 bg-agri-sidebar/85 border-b border-agri-border flex flex-wrap items-center justify-between gap-2 text-xs"
 			aria-label="Team coverage summary"
 		>
 			<div class="flex flex-wrap items-center gap-2 sm:gap-3">
-				<span class="font-semibold text-slate-600 uppercase tracking-wider text-[11px]">{dailyCoverage.label} Coverage:</span>
+				<span class="font-semibold text-agri-muted uppercase tracking-wider text-[11px]">{dailyCoverage.label} Coverage:</span>
 				<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-brand-green-soft border border-brand-green/25 text-status-approved-text font-semibold tabular-nums">
 					<span class="w-2 h-2 rounded-full bg-brand-green-dark" aria-hidden="true"></span>
 					<span>Available {dailyCoverage.available}</span>
@@ -386,7 +386,7 @@
 					</span>
 				{/if}
 			</div>
-			<span class="text-[11px] font-medium text-slate-600 tabular-nums">
+			<span class="text-[11px] font-medium text-agri-muted tabular-nums">
 				{dailyCoverage.holidays} gazetted {dailyCoverage.holidays === 1 ? 'holiday' : 'holidays'} in {monthLabel.split(' ')[0]}
 			</span>
 		</div>
@@ -406,7 +406,7 @@
 	{:else if loading && !data}
 		<div role="status" aria-live="polite" class="p-4 sm:p-5 space-y-3 animate-pulse">
 			<span class="sr-only">Loading monthly wallchart…</span>
-			<div class="flex items-center gap-2 pb-2 border-b border-slate-200/70">
+			<div class="flex items-center gap-2 pb-2 border-b border-agri-border">
 				<div class="h-4 w-32 sm:w-44 rounded bg-slate-200/80 shrink-0"></div>
 				<div class="flex-1 grid grid-cols-7 sm:grid-cols-14 gap-1.5">
 					{#each Array(14) as _, i (i)}
@@ -429,16 +429,16 @@
 			{/each}
 		</div>
 	{:else if !data || data.matrix.length === 0}
-		<div class="p-10 text-center text-xs text-slate-600">
+		<div class="p-10 text-center text-xs text-agri-muted">
 			No active team members found for this scope/department.
 		</div>
 	{:else if filteredMatrix.length === 0}
-		<div class="p-10 text-center text-xs text-slate-600 space-y-2.5">
+		<div class="p-10 text-center text-xs text-agri-muted space-y-2.5">
 			<p class="font-semibold text-slate-800">No staff members match "{staffSearch.trim()}"</p>
 			<button
 				type="button"
 				onclick={() => (staffSearch = '')}
-				class="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200/80 text-slate-800 text-xs font-semibold cursor-pointer transition-[background-color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
+				class="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-agri-border text-slate-800 text-xs font-semibold cursor-pointer transition-[background-color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
 			>
 				Clear Filter
 			</button>
@@ -446,11 +446,11 @@
 	{:else}
 		<div class="overflow-x-auto max-h-[65dvh] sm:max-h-[520px] overflow-y-auto overscroll-x-contain relative">
 			<table class="w-full border-collapse text-[11px]">
-				<thead class="sticky top-0 z-20 bg-slate-50 shadow-[0_1px_0_rgba(15,23,42,0.08)]">
+				<thead class="sticky top-0 z-20 bg-agri-bg shadow-[0_1px_0_rgba(15,23,42,0.08)]">
 					<tr>
 						<th
 							scope="col"
-							class="sticky left-0 z-30 bg-slate-50 text-left px-2.5 sm:px-4 py-2.5 font-bold text-slate-700 uppercase tracking-wider text-[10px] min-w-[116px] max-w-[128px] sm:min-w-[180px] sm:max-w-[200px] border-r border-slate-200/80"
+							class="sticky left-0 z-30 bg-agri-bg text-left px-2.5 sm:px-4 py-2.5 font-bold text-slate-700 uppercase tracking-wider text-[10px] min-w-[116px] max-w-[128px] sm:min-w-[180px] sm:max-w-[200px] border-r border-agri-border"
 						>
 							Staff Member
 						</th>
@@ -460,7 +460,7 @@
 								class="px-1 py-2 text-center font-semibold min-w-[44px] sm:min-w-[34px] border-r border-slate-100 tabular-nums {dh.isToday
 									? 'bg-emerald-50 text-emerald-900 shadow-[inset_1px_0_0_var(--color-brand-green-dark)] border-b-2 border-b-brand-green-dark'
 									: dh.isWeekend
-										? 'bg-slate-100/85 text-slate-600'
+										? 'bg-agri-sidebar/90 text-agri-muted'
 										: 'text-slate-700'}"
 							>
 								<span class="block text-[9px] uppercase leading-none opacity-80">{dh.weekday}</span>
@@ -470,15 +470,15 @@
 					</tr>
 				</thead>
 
-				<tbody class="divide-y divide-slate-100">
+				<tbody class="divide-y divide-agri-border/60">
 					{#each filteredMatrix as row (row.email)}
-						<tr class="hover:bg-slate-50/70 transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)]">
+						<tr class="hover:bg-agri-bg/80 transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)]">
 							<th
 								scope="row"
-								class="sticky left-0 z-10 bg-white px-2.5 sm:px-4 py-2 text-left border-r border-slate-200/80 min-w-[116px] max-w-[128px] sm:min-w-[180px] sm:max-w-[200px]"
+								class="sticky left-0 z-10 bg-white px-2.5 sm:px-4 py-2 text-left border-r border-agri-border min-w-[116px] max-w-[128px] sm:min-w-[180px] sm:max-w-[200px]"
 							>
-								<p class="font-semibold text-slate-900 truncate text-xs">{row.name}</p>
-								<p class="text-[10px] text-slate-600 truncate font-normal">{row.department}</p>
+								<p class="font-semibold text-agri-ink truncate text-xs">{row.name}</p>
+								<p class="text-[10px] text-agri-muted truncate font-normal">{row.department}</p>
 							</th>
 
 							{#each row.days as cell, idx (cell.day)}
@@ -494,7 +494,7 @@
 								<td
 									title="{row.name} • {cell.date} • {cell.status.toUpperCase()}{cell.detail ? `: ${cell.detail}` : ''}"
 									class="px-0.5 py-0.5 text-center min-w-[44px] sm:min-w-[34px] border-r border-slate-100/80 tabular-nums select-none {isToday ? 'shadow-[inset_1px_0_0_var(--color-brand-green-dark)]' : ''} {isSelected ? 'outline-2 -outline-offset-2 outline-slate-900' : ''} {cell.status === 'weekend'
-										? 'bg-slate-100/85 text-slate-600'
+										? 'bg-agri-sidebar/90 text-agri-muted'
 										: cell.status === 'holiday'
 											? 'bg-amber-100/80 text-amber-900'
 											: isSick
@@ -600,12 +600,12 @@
 			<div
 				role="status"
 				aria-live="polite"
-				class="px-4 sm:px-5 py-2.5 bg-slate-50 border-t border-slate-200/80 flex items-center justify-between gap-3 text-xs"
+				class="px-4 sm:px-5 py-2.5 bg-agri-bg border-t border-agri-border flex items-center justify-between gap-3 text-xs"
 			>
 				<div class="min-w-0 space-y-0.5">
 					<div class="flex flex-wrap items-center gap-2">
-						<span class="font-bold text-slate-900">{selectedCell.staffName}</span>
-						<span class="text-slate-600 tabular-nums">{selectedCell.date}</span>
+						<span class="font-bold text-agri-ink">{selectedCell.staffName}</span>
+						<span class="text-agri-muted tabular-nums">{selectedCell.date}</span>
 						<span class="px-2 py-0.5 rounded-full text-[10px] font-bold {selectedStatusBadgeClass(selectedCell.status)}">
 							{selectedStatusLabel(selectedCell.status)}
 						</span>
@@ -618,7 +618,7 @@
 					type="button"
 					onclick={() => (selectedCell = null)}
 					aria-label="Dismiss cell details"
-					class="min-w-[44px] min-h-[44px] -mr-2 rounded-xl flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 shrink-0 cursor-pointer transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
+					class="min-w-[44px] min-h-[44px] -mr-2 rounded-xl flex items-center justify-center text-agri-muted hover:text-agri-ink hover:bg-slate-200/70 shrink-0 cursor-pointer transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
 				>
 					<i class="fa-solid fa-xmark" aria-hidden="true"></i>
 				</button>
@@ -626,7 +626,7 @@
 		{/if}
 
 		<!-- Legend & Footer -->
-		<footer class="px-4 sm:px-5 py-3 bg-white/60 backdrop-blur-sm border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-3 text-[11px] text-slate-700">
+		<footer class="px-4 sm:px-5 py-3 bg-white/60 backdrop-blur-sm border-t border-agri-border flex flex-wrap items-center justify-between gap-3 text-[11px] text-slate-700">
 			<div class="flex flex-wrap items-center gap-3">
 				<span class="inline-flex items-center gap-1.5">
 					<span class="w-4 h-4 rounded bg-brand-green-dark text-white text-[9px] font-bold inline-flex items-center justify-center">AN</span>
@@ -653,7 +653,7 @@
 					Public Holiday
 				</span>
 				<span class="inline-flex items-center gap-1.5">
-					<span class="w-4 h-4 rounded bg-slate-100/85 border border-slate-200/80 text-slate-600 text-[9px] inline-flex items-center justify-center">•</span>
+					<span class="w-4 h-4 rounded bg-agri-sidebar/90 border border-agri-border text-agri-muted text-[9px] inline-flex items-center justify-center">•</span>
 					Weekend
 				</span>
 				<span class="inline-flex items-center gap-1.5">
@@ -661,7 +661,7 @@
 					2+ Dept Overlap
 				</span>
 			</div>
-			<span class="font-medium text-slate-600 tabular-nums">
+			<span class="font-medium text-agri-muted tabular-nums">
 				{#if staffSearch.trim()}
 					Showing {filteredMatrix.length} of {data.totalStaff} team {data.totalStaff === 1 ? 'member' : 'members'} &bull; Monthly coverage matrix
 				{:else}

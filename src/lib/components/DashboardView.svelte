@@ -424,15 +424,15 @@
 			<!-- Brought Forward -->
 			<article class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
 				<div>
-					<span class="text-xs font-semibold uppercase tracking-wider text-slate-600 block">Brought Forward</span>
+					<span class="text-xs font-semibold uppercase tracking-wider text-agri-muted block">Brought Forward</span>
 					<div class="mt-2.5 flex items-baseline gap-1.5">
 						<span class="text-2xl sm:text-3xl font-extrabold text-agri-ink tabular-nums tracking-tight">
 							{formatDays(balances.broughtForward.available)}
 						</span>
-						<span class="text-xs font-medium text-slate-600">days</span>
+						<span class="text-xs font-medium text-agri-muted">days</span>
 					</div>
 				</div>
-				<p class="text-xs text-slate-600 mt-3.5 tabular-nums">
+				<p class="text-xs text-agri-muted mt-3.5 tabular-nums">
 					{#if balances.broughtForward.isExpired}
 						<span class="text-rose-700 font-semibold">Expired at Easter</span>
 					{:else if balances.broughtForward.expiryDate}
@@ -447,16 +447,16 @@
 				<!-- Compensation / TOIL -->
 				<article class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
 					<div>
-						<span class="text-xs font-semibold uppercase tracking-wider text-slate-600 block">Compensation (TOIL)</span>
+						<span class="text-xs font-semibold uppercase tracking-wider text-agri-muted block">Compensation (TOIL)</span>
 						<div class="mt-2.5 flex items-baseline gap-1.5">
 							<span class="text-2xl sm:text-3xl font-extrabold text-agri-ink tabular-nums tracking-tight">
 								{formatDays(balances.compensation.balance)}
 							</span>
-							<span class="text-xs font-medium text-slate-600">days</span>
+							<span class="text-xs font-medium text-agri-muted">days</span>
 						</div>
 					</div>
 					<div class="mt-3.5 space-y-1.5">
-						<p class="text-xs text-slate-600 tabular-nums">
+						<p class="text-xs text-agri-muted tabular-nums">
 							Earned YTD: <strong class="text-slate-800">{formatDays(balances.compensation.earnedYtd)}</strong> • Never expires
 						</p>
 						{#if balances.compensation.balance > 0}
@@ -566,10 +566,10 @@
 
 	<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 		<section aria-label="Recent Leave Applications" class="lg:col-span-2 glass-panel rounded-2xl overflow-hidden">
-			<header class="px-4 sm:px-6 py-4 bg-white/60 border-b border-slate-200/70 flex items-center justify-between gap-4">
+			<header class="px-4 sm:px-6 py-4 bg-white/60 border-b border-agri-border flex items-center justify-between gap-4">
 				<div>
-					<h2 class="text-base font-bold text-slate-900">Recent Leave Applications</h2>
-					<p class="text-xs text-slate-600">Your latest requests and approval status</p>
+					<h2 class="text-base font-bold text-agri-ink">Recent Leave Applications</h2>
+					<p class="text-xs text-agri-muted">Your latest requests and approval status</p>
 				</div>
 				<button
 					type="button"
@@ -582,7 +582,7 @@
 			</header>
 
 			{#if loading && recentApplications.length === 0}
-				<div role="status" aria-live="polite" class="divide-y divide-slate-100">
+				<div role="status" aria-live="polite" class="divide-y divide-agri-border/60">
 					<span class="sr-only">Loading applications...</span>
 					{#each [0, 1, 2, 3] as row (row)}
 						<div class="px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 animate-pulse" aria-hidden="true">
@@ -603,25 +603,25 @@
 						<i class="fa-solid fa-calendar-day text-lg" aria-hidden="true"></i>
 					</div>
 					<p class="text-sm font-semibold text-slate-800">No leave applications yet</p>
-					<p class="text-xs text-slate-600 mt-1">Click "Apply for Leave" to submit your first request.</p>
+					<p class="text-xs text-agri-muted mt-1">Click "Apply for Leave" to submit your first request.</p>
 				</div>
 			{:else}
-				<div class="divide-y divide-slate-100">
+				<div class="divide-y divide-agri-border/60">
 					{#each recentApplications.slice(0, 6) as app (app.id)}
 						{@const statusLabel = displayStatusLabel(app)}
 						<button
 							type="button"
 							onclick={() => navigateToApplication(app.id)}
-							class="group w-full text-left px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 hover:bg-slate-50/75 active:bg-slate-100/70 transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-blue"
+							class="group w-full text-left px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 hover:bg-agri-bg/80 active:bg-slate-100/70 transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-blue"
 						>
 							<div class="min-w-0">
 								<div class="flex flex-wrap items-center gap-2">
-									<span class="font-semibold text-sm text-slate-900 group-hover:text-brand-green-dark transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)]">{app.leaveType}</span>
-									<span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-slate-200/70">
+									<span class="font-semibold text-sm text-agri-ink group-hover:text-brand-green-dark transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)]">{app.leaveType}</span>
+									<span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 border border-agri-border">
 										{app.leaveMode}
 									</span>
 								</div>
-								<p class="text-xs text-slate-600 mt-1 tabular-nums">
+								<p class="text-xs text-agri-muted mt-1 tabular-nums">
 									{formatDate(app.startDate)}
 									{#if app.startDate !== app.endDate}
 										→ {formatDate(app.endDate)}
@@ -651,38 +651,38 @@
 
 		<div class="space-y-6">
 			<section aria-labelledby="absence-digest-heading" class="glass-panel rounded-2xl overflow-hidden flex flex-col">
-				<header class="px-4 sm:px-6 py-4 bg-white/60 border-b border-slate-200/70 flex items-center justify-between gap-3">
+				<header class="px-4 sm:px-6 py-4 bg-white/60 border-b border-agri-border flex items-center justify-between gap-3">
 					<div class="flex items-center gap-2.5 min-w-0">
 						<span class="text-brand-blue bg-transparent shrink-0" aria-hidden="true">
 							<i class="fa-solid fa-users-slash text-sm"></i>
 						</span>
-						<h2 id="absence-digest-heading" class="text-sm font-bold text-slate-900 truncate">
+						<h2 id="absence-digest-heading" class="text-sm font-bold text-agri-ink truncate">
 							Who's Away Today
 						</h2>
 					</div>
-					<span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200/80 text-[11px] font-bold text-slate-700 tabular-nums shrink-0">
+					<span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-agri-border text-[11px] font-bold text-slate-700 tabular-nums shrink-0">
 						{absenceDigest.length}
 					</span>
 				</header>
 
-				<div class="divide-y divide-slate-100 max-h-72 overflow-y-auto">
+				<div class="divide-y divide-agri-border/60 max-h-72 overflow-y-auto">
 					{#if absenceDigest.length === 0}
-						<div class="p-6 text-center text-xs text-slate-600">
+						<div class="p-6 text-center text-xs text-agri-muted">
 							Everyone is in today — no approved staff absences.
 						</div>
 					{:else}
 						{#each absenceDigest as away, idx (`${away.email}-${away.startDate}-${idx}`)}
-							<article class="px-4 sm:px-5 py-3.5 space-y-1 hover:bg-slate-50/60 transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)]">
+							<article class="px-4 sm:px-5 py-3.5 space-y-1 hover:bg-agri-bg/80 transition-[background-color,color] duration-150 ease-[var(--ease-out-expo)]">
 								<div class="flex flex-wrap items-start justify-between gap-1.5">
-									<p class="text-sm font-semibold text-slate-900 min-w-0 leading-snug">
+									<p class="text-sm font-semibold text-agri-ink min-w-0 leading-snug">
 										{away.name}
-										<span class="text-xs font-medium text-slate-600">({away.department})</span>
+										<span class="text-xs font-medium text-agri-muted">({away.department})</span>
 									</p>
 									<span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-sky-50 text-brand-blue border border-sky-200/80 shrink-0">
 										{away.leaveType}
 									</span>
 								</div>
-								<p class="text-xs text-slate-600 tabular-nums">
+								<p class="text-xs text-agri-muted tabular-nums">
 									Ends {formatDate(away.endDate)}
 									{#if away.handoverName}
 										<span class="text-slate-400 mx-1" aria-hidden="true">•</span>
@@ -702,7 +702,7 @@
 		aria-labelledby="long-weekend-planner-heading"
 		class="glass-panel rounded-2xl overflow-hidden"
 	>
-		<header class="px-4 sm:px-6 py-4 bg-white/60 border-b border-slate-200/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+		<header class="px-4 sm:px-6 py-4 bg-white/60 border-b border-agri-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
 			<div class="flex items-start gap-3">
 				<span class="mt-0.5 text-brand-green bg-transparent shrink-0" aria-hidden="true">
 					<i class="fa-solid fa-calendar-week text-base"></i>
@@ -711,7 +711,7 @@
 					<h2 id="long-weekend-planner-heading" class="text-sm font-bold text-agri-ink text-balance">
 						Upcoming Public Holidays &amp; Long Weekend Planner
 					</h2>
-					<p class="text-xs text-slate-600 text-pretty mt-0.5">
+					<p class="text-xs text-agri-muted text-pretty mt-0.5">
 						Kenya gazetted holidays are auto-excluded from leave days. Spot 3-day weekends and 1-day bridge opportunities.
 					</p>
 				</div>
@@ -731,7 +731,7 @@
 					<button
 						type="button"
 						onclick={() => setActiveView('admin')}
-						class="min-h-[44px] px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200/80 text-xs font-semibold transition-ui pressable inline-flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
+						class="min-h-[44px] px-3.5 py-2 rounded-xl bg-white hover:bg-agri-bg/80 text-slate-700 border border-agri-border text-xs font-semibold transition-ui pressable inline-flex items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 					>
 						Manage Holidays
 					</button>
@@ -749,7 +749,7 @@
 
 		<div class="p-4 sm:p-5">
 			{#if plannedHolidays.length === 0}
-				<p class="text-xs text-slate-600 text-center py-4">
+				<p class="text-xs text-agri-muted text-center py-4">
 					No upcoming public holidays scheduled.
 				</p>
 			{:else}
@@ -758,17 +758,17 @@
 						<article
 							class="min-w-[240px] sm:min-w-0 snap-start glass-card rounded-xl p-3 flex flex-col gap-2 card-lift stagger-{Math.min(5, idx + 1)} border {h.bridgeKind !== 'standard'
 								? 'border-brand-blue/25'
-								: 'border-slate-200/80'}"
+								: 'border-agri-border'}"
 						>
 							<div class="flex items-center justify-between gap-1.5">
 								<span
 									class="px-2 py-0.5 rounded-full text-[10px] font-bold tabular-nums {h.daysAway <= 14
 										? 'bg-emerald-100 text-status-approved-text border border-emerald-200/80'
-										: 'bg-slate-100 text-slate-700 border border-slate-200/80'}"
+										: 'bg-slate-100 text-slate-700 border border-agri-border'}"
 								>
 									{h.countdown}
 								</span>
-								<span class="text-[10px] font-medium text-slate-600 tabular-nums">
+								<span class="text-[10px] font-medium text-agri-muted tabular-nums">
 									{h.weekday}, {formatDate(h.date)}
 								</span>
 							</div>
@@ -777,7 +777,7 @@
 								{h.name}
 							</h3>
 
-							<div class="space-y-1.5 pt-1.5 border-t border-slate-200/60">
+							<div class="space-y-1.5 pt-1.5 border-t border-agri-border">
 								{#if h.bridgeTip}
 									<p class="text-[11px] font-medium text-brand-blue py-0.5 flex items-start gap-1.5">
 										<i class="fa-solid fa-calendar-check text-brand-blue text-[10px] shrink-0 mt-0.5" aria-hidden="true"></i>

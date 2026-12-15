@@ -159,7 +159,7 @@
 				<h1 id="hr-exec-heading" class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-agri-ink text-balance">
 					HR Executive Dashboard
 				</h1>
-				<p class="text-sm text-slate-600 text-pretty mt-0.5">
+				<p class="text-sm text-agri-muted text-pretty mt-0.5">
 					Tier-2 dual-approval queue, leave wallchart, and unconsumed leave liability pool.
 				</p>
 			</div>
@@ -170,7 +170,7 @@
 				type="button"
 				onclick={() => loadHR(true)}
 				disabled={loading}
-				class="flex-1 sm:flex-initial min-h-[44px] px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 disabled:opacity-50 text-slate-700 border border-slate-200/80 text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
+				class="flex-1 sm:flex-initial min-h-[44px] px-4 py-2.5 rounded-xl bg-white hover:bg-agri-bg/80 disabled:opacity-50 text-slate-700 border border-agri-border text-xs font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 			>
 				<i class="fa-solid fa-rotate {loading ? 'fa-spin' : ''}" aria-hidden="true"></i>
 				<span>Refresh</span>
@@ -322,8 +322,8 @@
 			tabindex={activeTab === 'queue' ? 0 : -1}
 			onclick={() => (activeTab = 'queue')}
 			class="shrink-0 whitespace-nowrap min-h-[44px] px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-[background-color,color,box-shadow] duration-150 ease-out tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue {activeTab === 'queue'
-				? 'bg-white text-slate-900 shadow-xs border border-slate-200/70'
-				: 'text-slate-600 hover:text-slate-900 border border-transparent'}"
+				? 'bg-brand-blue-soft text-brand-blue shadow-xs border border-brand-blue/25'
+				: 'text-agri-muted hover:text-agri-ink hover:bg-agri-bg border border-transparent'}"
 		>
 			HR Endorsement Queue ({tier2Queue.length})
 		</button>
@@ -336,8 +336,8 @@
 			tabindex={activeTab === 'wallchart' ? 0 : -1}
 			onclick={() => (activeTab = 'wallchart')}
 			class="shrink-0 whitespace-nowrap min-h-[44px] px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-[background-color,color,box-shadow] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue {activeTab === 'wallchart'
-				? 'bg-white text-slate-900 shadow-xs border border-slate-200/70'
-				: 'text-slate-600 hover:text-slate-900 border border-transparent'}"
+				? 'bg-brand-blue-soft text-brand-blue shadow-xs border border-brand-blue/25'
+				: 'text-agri-muted hover:text-agri-ink hover:bg-agri-bg border border-transparent'}"
 		>
 			Leave Wallchart &amp; Dept Breakdown
 		</button>
@@ -350,15 +350,15 @@
 			tabindex={activeTab === 'liability' ? 0 : -1}
 			onclick={() => (activeTab = 'liability')}
 			class="shrink-0 whitespace-nowrap min-h-[44px] px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-[background-color,color,box-shadow] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue {activeTab === 'liability'
-				? 'bg-white text-slate-900 shadow-xs border border-slate-200/70'
-				: 'text-slate-600 hover:text-slate-900 border border-transparent'}"
+				? 'bg-brand-blue-soft text-brand-blue shadow-xs border border-brand-blue/25'
+				: 'text-agri-muted hover:text-agri-ink hover:bg-agri-bg border border-transparent'}"
 		>
 			Financial Liability Pool
 		</button>
 	</div>
 
 	{#if loading}
-		<div class="glass-panel rounded-2xl p-4 sm:p-6 divide-y divide-slate-200/60 animate-pulse" role="status" aria-live="polite">
+		<div class="glass-panel rounded-2xl p-4 sm:p-6 divide-y divide-agri-border/75 animate-pulse" role="status" aria-live="polite">
 			<span class="sr-only">Loading HR insights...</span>
 			{#each Array(4) as _, i (i)}
 				<div class="py-4 first:pt-1 last:pb-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -375,7 +375,7 @@
 			{/each}
 		</div>
 	{:else if loadError}
-		<div role="alert" class="glass-panel rounded-2xl border-rose-200/90 p-10 text-center text-sm text-slate-600 space-y-3">
+		<div role="alert" class="glass-panel rounded-2xl border-rose-200/90 p-10 text-center text-sm text-agri-muted space-y-3">
 			<div class="bg-transparent text-rose-700 flex items-center justify-center mx-auto" aria-hidden="true">
 				<i class="fa-solid fa-circle-exclamation text-2xl"></i>
 			</div>
@@ -397,22 +397,22 @@
 			class="glass-panel rounded-2xl overflow-hidden"
 		>
 			{#if tier2Queue.length === 0}
-				<div class="p-12 text-center text-sm text-slate-600">
+				<div class="p-12 text-center text-sm text-agri-muted">
 					<p class="font-semibold text-slate-800">Queue is clear</p>
-					<p class="text-xs text-slate-600 mt-0.5 text-pretty">No applications awaiting HR Tier-2 endorsement.</p>
+					<p class="text-xs text-agri-muted mt-0.5 text-pretty">No applications awaiting HR Tier-2 endorsement.</p>
 				</div>
 			{:else}
-				<div class="divide-y divide-slate-200/60">
+				<div class="divide-y divide-agri-border/75">
 					{#each tier2Queue as app (app.id)}
 						{@const isOwnApplication =
 							Boolean(appState.bootstrap?.user?.email) &&
 							app.email.toLowerCase() === (appState.bootstrap?.user?.email || '').toLowerCase()}
-						<article class="p-4 sm:p-5 space-y-3.5 hover:bg-slate-50/50 transition-[background-color] duration-150 ease-out">
+						<article class="p-4 sm:p-5 space-y-3.5 hover:bg-agri-bg/80 transition-[background-color] duration-150 ease-out">
 							<div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
 								<div class="space-y-1.5 min-w-0">
 									<div class="flex flex-wrap items-center gap-2">
-										<span class="font-bold text-slate-900">{app.name}</span>
-										<span class="text-xs font-medium text-slate-600">• {app.department}</span>
+										<span class="font-bold text-agri-ink">{app.name}</span>
+										<span class="text-xs font-medium text-agri-muted">• {app.department}</span>
 										<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {statusBadgeClass(app.status)}">
 											<i class="fa-solid {statusIconClass(app.status)} text-[9px]" aria-hidden="true"></i>
 											<span>{app.status}</span>
@@ -425,15 +425,15 @@
 										{/if}
 									</div>
 									<p class="text-sm text-slate-700 tabular-nums">
-										<strong class="text-slate-900">{app.leaveType}</strong>: {formatDate(app.startDate)} → {formatDate(app.endDate)}
-										<span class="text-slate-600 font-medium">({formatDays(app.duration)} d)</span>
+										<strong class="text-agri-ink">{app.leaveType}</strong>: {formatDate(app.startDate)} → {formatDate(app.endDate)}
+										<span class="text-agri-muted font-medium">({formatDays(app.duration)} d)</span>
 									</p>
-									<p class="text-xs text-slate-600 text-pretty">{app.reason}</p>
+									<p class="text-xs text-agri-muted text-pretty">{app.reason}</p>
 									{#if app.handoverName}
 										<div class="flex flex-wrap items-center gap-2 text-xs text-slate-700 pt-0.5">
 											<span class="inline-flex items-center gap-1.5 font-medium text-slate-800">
 												<i class="fa-solid fa-handshake text-brand-blue bg-transparent text-[11px]" aria-hidden="true"></i>
-												<span>Handover: <strong class="font-semibold text-slate-900">{app.handoverName}</strong></span>
+												<span>Handover: <strong class="font-semibold text-agri-ink">{app.handoverName}</strong></span>
 											</span>
 											{#if app.handoverStatus}
 												<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border {statusBadgeClass(app.handoverStatus)}">
@@ -448,11 +448,11 @@
 												href={app.attachmentUrl}
 												target="_blank"
 												rel="noopener noreferrer"
-												class="min-h-[44px] px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-emerald-800 hover:text-emerald-900 text-xs font-semibold inline-flex items-center gap-2 transition-[background-color,color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
+												class="min-h-[44px] px-3 py-1.5 rounded-xl bg-agri-bg hover:bg-slate-100 border border-agri-border text-emerald-800 hover:text-emerald-900 text-xs font-semibold inline-flex items-center gap-2 transition-[background-color,color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 											>
 												<i class="fa-solid fa-paperclip bg-transparent text-emerald-700 shrink-0" aria-hidden="true"></i>
 												<span>View Supporting Document</span>
-												<i class="fa-solid fa-arrow-up-right-from-square text-[10px] bg-transparent text-slate-600 shrink-0" aria-hidden="true"></i>
+												<i class="fa-solid fa-arrow-up-right-from-square text-[10px] bg-transparent text-agri-muted shrink-0" aria-hidden="true"></i>
 											</a>
 										</div>
 									{/if}
@@ -488,7 +488,7 @@
 									type="text"
 									bind:value={hrComments[app.id]}
 									placeholder="Optional HR review comment..."
-									class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-xs text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+									class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-agri-border text-base sm:text-xs text-agri-ink placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 								/>
 								<div class="flex flex-wrap gap-1.5" aria-label="HR quick comment chips">
 									{#each ['Endorsed by HR', 'Approved — policy verified', 'Declined — please contact HR'] as chip (chip)}
@@ -517,23 +517,23 @@
 			<TeamWallchart scope="hr" refreshKey={wallchartRefreshKey} />
 
 			<section aria-labelledby="dept-liability-heading" class="glass-panel rounded-2xl overflow-hidden">
-				<div class="px-4 sm:px-6 py-4 border-b border-slate-200/70 flex items-center justify-between gap-2">
-					<h2 id="dept-liability-heading" class="text-sm font-bold text-slate-900 text-balance">Department Liability</h2>
-					<span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200/80 text-[11px] font-semibold text-slate-700 tabular-nums shrink-0">
+				<div class="px-4 sm:px-6 py-4 border-b border-agri-border flex items-center justify-between gap-2">
+					<h2 id="dept-liability-heading" class="text-sm font-bold text-agri-ink text-balance">Department Liability</h2>
+					<span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-agri-border text-[11px] font-semibold text-slate-700 tabular-nums shrink-0">
 						{departmentalSummary.length} {departmentalSummary.length === 1 ? 'dept' : 'depts'}
 					</span>
 				</div>
 				<div class="px-4 sm:px-6 py-2">
 					{#if departmentalSummary.length === 0}
-						<p class="text-xs text-slate-600 py-8 text-center">No departmental liability records available.</p>
+						<p class="text-xs text-agri-muted py-8 text-center">No departmental liability records available.</p>
 					{:else}
-						<dl class="divide-y divide-slate-200/60">
+						<dl class="divide-y divide-agri-border/75">
 							{#each departmentalSummary as d (d.department)}
 								<div class="flex items-center justify-between text-xs py-2.5 gap-3">
 									<dt class="font-semibold text-slate-800 truncate">{d.department}</dt>
-									<dd class="text-slate-600 tabular-nums shrink-0 text-right">
+									<dd class="text-agri-muted tabular-nums shrink-0 text-right">
 										{d.staffCount} staff <span class="text-slate-300 mx-1" aria-hidden="true">•</span>
-										<strong class="text-slate-900">{formatDays(d.liabilityDays)} days</strong>
+										<strong class="text-agri-ink">{formatDays(d.liabilityDays)} days</strong>
 									</dd>
 								</div>
 							{/each}
@@ -550,9 +550,9 @@
 			class="glass-panel rounded-2xl overflow-hidden"
 		>
 			<!-- Mobile Card List -->
-			<div class="md:hidden divide-y divide-slate-200/60">
+			<div class="md:hidden divide-y divide-agri-border/75">
 				{#if staffRecords.length === 0}
-					<div class="px-4 py-10 text-center text-xs text-slate-600">
+					<div class="px-4 py-10 text-center text-xs text-agri-muted">
 						No staff liability records available.
 					</div>
 				{:else}
@@ -560,29 +560,29 @@
 						<article class="p-4 space-y-2.5">
 							<div class="flex items-start justify-between gap-3">
 								<div class="min-w-0">
-									<p class="font-bold text-sm text-slate-900 truncate">{row.name}</p>
-									<p class="text-xs text-slate-600 truncate mt-0.5">{row.department}</p>
+									<p class="font-bold text-sm text-agri-ink truncate">{row.name}</p>
+									<p class="text-xs text-agri-muted truncate mt-0.5">{row.department}</p>
 								</div>
 								<span class="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-xs font-bold text-emerald-900 tabular-nums shrink-0">
 									{formatDays(row.remainingLiabilityDays)} days
 								</span>
 							</div>
-							<dl class="divide-y divide-slate-200/60 border-t border-slate-200/60 text-xs">
+							<dl class="divide-y divide-agri-border/75 border-t border-agri-border text-xs">
 								<div class="py-1.5 flex items-center justify-between gap-2">
-									<dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Accrued YTD (days)</dt>
-									<dd class="font-semibold text-slate-900 tabular-nums">{formatDays(row.accruedThisYear)}</dd>
+									<dt class="text-[11px] font-semibold uppercase tracking-wider text-agri-muted">Accrued YTD (days)</dt>
+									<dd class="font-semibold text-agri-ink tabular-nums">{formatDays(row.accruedThisYear)}</dd>
 								</div>
 								<div class="py-1.5 flex items-center justify-between gap-2">
-									<dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">BFW (days)</dt>
-									<dd class="font-semibold text-slate-900 tabular-nums">{formatSparseDays(row.carriedForwardDays)}</dd>
+									<dt class="text-[11px] font-semibold uppercase tracking-wider text-agri-muted">BFW (days)</dt>
+									<dd class="font-semibold text-agri-ink tabular-nums">{formatSparseDays(row.carriedForwardDays)}</dd>
 								</div>
 								<div class="py-1.5 flex items-center justify-between gap-2">
-									<dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">TOIL (days)</dt>
+									<dt class="text-[11px] font-semibold uppercase tracking-wider text-agri-muted">TOIL (days)</dt>
 									<dd class="font-semibold text-brand-blue tabular-nums">{formatSparseDays(row.compensationDays)}</dd>
 								</div>
 								<div class="py-1.5 flex items-center justify-between gap-2">
-									<dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Taken (days)</dt>
-									<dd class="font-semibold text-slate-900 tabular-nums">{formatSparseDays(row.daysTaken)}</dd>
+									<dt class="text-[11px] font-semibold uppercase tracking-wider text-agri-muted">Taken (days)</dt>
+									<dd class="font-semibold text-agri-ink tabular-nums">{formatSparseDays(row.daysTaken)}</dd>
 								</div>
 							</dl>
 						</article>
@@ -594,7 +594,7 @@
 			<div class="hidden md:block overflow-x-auto">
 				<table class="w-full text-left border-collapse text-xs">
 					<thead>
-						<tr class="bg-slate-50/90 border-b border-slate-200/80 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+						<tr class="bg-agri-bg/90 border-b border-agri-border text-[11px] font-semibold uppercase tracking-wider text-agri-muted">
 							<th scope="col" class="px-5 py-3.5">Staff</th>
 							<th scope="col" class="px-5 py-3.5">Department</th>
 							<th scope="col" class="px-5 py-3.5 text-right tabular-nums">Accrued YTD (days)</th>
@@ -604,23 +604,23 @@
 							<th scope="col" class="px-5 py-3.5 text-right tabular-nums">Net Liability (days)</th>
 						</tr>
 					</thead>
-					<tbody class="divide-y divide-slate-200/60">
+					<tbody class="divide-y divide-agri-border/75">
 						{#if staffRecords.length === 0}
 							<tr>
-								<td colspan="7" class="px-5 py-10 text-center text-xs text-slate-600">
+								<td colspan="7" class="px-5 py-10 text-center text-xs text-agri-muted">
 									No staff liability records available.
 								</td>
 							</tr>
 						{:else}
 							{#each staffRecords as row (row.email)}
-							<tr class="hover:bg-slate-50/70 transition-[background-color] duration-150 ease-out">
-								<td class="px-5 py-3.5 font-semibold text-slate-900 whitespace-nowrap">{row.name}</td>
-								<td class="px-5 py-3.5 text-slate-600 whitespace-nowrap">{row.department}</td>
+							<tr class="hover:bg-agri-bg/80 transition-[background-color] duration-150 ease-out">
+								<td class="px-5 py-3.5 font-semibold text-agri-ink whitespace-nowrap">{row.name}</td>
+								<td class="px-5 py-3.5 text-agri-muted whitespace-nowrap">{row.department}</td>
 								<td class="px-5 py-3.5 text-right tabular-nums text-slate-700">{formatDays(row.accruedThisYear)}</td>
 								<td class="px-5 py-3.5 text-right tabular-nums text-slate-700">{formatSparseDays(row.carriedForwardDays)}</td>
 								<td class="px-5 py-3.5 text-right tabular-nums text-slate-700">{formatSparseDays(row.compensationDays)}</td>
 								<td class="px-5 py-3.5 text-right tabular-nums text-slate-700">{formatSparseDays(row.daysTaken)}</td>
-								<td class="px-5 py-3.5 text-right font-bold text-slate-900 tabular-nums whitespace-nowrap">{formatDays(row.remainingLiabilityDays)}</td>
+								<td class="px-5 py-3.5 text-right font-bold text-agri-ink tabular-nums whitespace-nowrap">{formatDays(row.remainingLiabilityDays)}</td>
 							</tr>
 						{/each}
 						{/if}

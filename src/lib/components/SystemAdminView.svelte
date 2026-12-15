@@ -581,7 +581,7 @@
 			<h1 id="sys-admin-heading" class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-agri-ink text-balance">
 				System Administration
 			</h1>
-			<p class="text-sm text-slate-600 text-pretty mt-0.5">
+			<p class="text-sm text-agri-muted text-pretty mt-0.5">
 				Monthly accruals, Year-End Rollover, Kenya Gazetted Holidays, Blackout Periods, and Audit Logs.
 			</p>
 		</div>
@@ -605,8 +605,8 @@
 				tabindex={activeTab === tab.id ? 0 : -1}
 				onclick={() => (activeTab = tab.id)}
 				class="shrink-0 whitespace-nowrap min-h-[44px] px-4 py-2 rounded-lg text-xs font-semibold cursor-pointer transition-[background-color,color,box-shadow] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue {activeTab === tab.id
-					? 'bg-white text-slate-900 shadow-xs border border-slate-200/70'
-					: 'text-slate-600 hover:text-slate-900 border border-transparent'}"
+					? 'bg-brand-blue-soft text-brand-blue shadow-xs border border-brand-blue/25'
+					: 'text-agri-muted hover:text-agri-ink hover:bg-agri-bg border border-transparent'}"
 			>
 				{tab.label}
 			</button>
@@ -614,7 +614,7 @@
 	</div>
 
 	{#if loading}
-		<div class="glass-panel rounded-2xl p-4 sm:p-6 divide-y divide-slate-200/60 animate-pulse" role="status" aria-live="polite">
+		<div class="glass-panel rounded-2xl p-4 sm:p-6 divide-y divide-agri-border/75 animate-pulse" role="status" aria-live="polite">
 			<span class="sr-only">Loading administration controls...</span>
 			{#each Array(5) as _, i (i)}
 				<div class="py-4 first:pt-1 last:pb-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -627,7 +627,7 @@
 			{/each}
 		</div>
 	{:else if loadError}
-		<div role="alert" class="glass-panel rounded-2xl border-rose-200/90 p-10 text-center text-sm text-slate-600 space-y-3">
+		<div role="alert" class="glass-panel rounded-2xl border-rose-200/90 p-10 text-center text-sm text-agri-muted space-y-3">
 			<div class="bg-transparent text-rose-700 flex items-center justify-center mx-auto" aria-hidden="true">
 				<i class="fa-solid fa-circle-exclamation text-2xl"></i>
 			</div>
@@ -658,11 +658,11 @@
 						<span class="bg-transparent text-emerald-700 shrink-0" aria-hidden="true">
 							<i class="fa-solid fa-coins text-base"></i>
 						</span>
-						<h2 id="accrual-heading" class="text-base font-bold text-slate-900 text-balance">
+						<h2 id="accrual-heading" class="text-base font-bold text-agri-ink text-balance">
 							Monthly Leave Accrual
 						</h2>
 					</div>
-					<p class="text-xs text-slate-600 leading-relaxed text-pretty">
+					<p class="text-xs text-agri-muted leading-relaxed text-pretty">
 						Credits monthly annual leave entitlement (e.g. 1.75 days) to all eligible active staff and automatically recovers any outstanding leave deficit.
 					</p>
 				</div>
@@ -688,11 +688,11 @@
 						<span class="bg-transparent text-brand-blue shrink-0" aria-hidden="true">
 							<i class="fa-solid fa-calendar-check text-base"></i>
 						</span>
-						<h2 id="rollover-heading" class="text-base font-bold text-slate-900 text-balance">
+						<h2 id="rollover-heading" class="text-base font-bold text-agri-ink text-balance">
 							Year-End Rollover Engine
 						</h2>
 					</div>
-					<p class="text-xs text-slate-600 leading-relaxed text-pretty">
+					<p class="text-xs text-agri-muted leading-relaxed text-pretty">
 						Rolls over up to 21 unused annual days into Brought Forward (expiring on Easter Sunday), preserves TOIL, and resets annual pools for the target year.
 					</p>
 				</div>
@@ -702,7 +702,7 @@
 						id="rollover-year"
 						type="number"
 						bind:value={rolloverYear}
-						class="w-full sm:w-28 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm font-semibold text-slate-900 bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+						class="w-full sm:w-28 min-h-[44px] px-3.5 py-2 rounded-xl border border-agri-border text-base sm:text-sm font-semibold text-agri-ink bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 					/>
 					<button
 						type="button"
@@ -726,10 +726,10 @@
 							<i class="fa-solid fa-wave-square text-base"></i>
 						</span>
 						<div>
-							<h2 id="heartbeat-heading" class="text-base font-bold text-slate-900 text-balance">
+							<h2 id="heartbeat-heading" class="text-base font-bold text-agri-ink text-balance">
 								Daily Heartbeat
 							</h2>
-							<p class="text-xs text-slate-600 mt-0.5 text-pretty">
+							<p class="text-xs text-agri-muted mt-0.5 text-pretty">
 								Computes today's absence digest and expires past-due Easter brought-forward leave balances.
 							</p>
 						</div>
@@ -746,22 +746,22 @@
 				</div>
 
 				{#if heartbeatResult}
-					<dl class="divide-y divide-slate-200/60 border-t border-slate-200/60 text-xs">
+					<dl class="divide-y divide-agri-border/75 border-t border-agri-border text-xs">
 						<div class="py-2.5 flex items-center justify-between gap-3">
-							<dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Run Date</dt>
-							<dd class="font-bold text-slate-900 tabular-nums">{heartbeatResult.date}</dd>
+							<dt class="text-[11px] font-semibold uppercase tracking-wider text-agri-muted">Run Date</dt>
+							<dd class="font-bold text-agri-ink tabular-nums">{heartbeatResult.date}</dd>
 						</div>
 						<div class="py-2.5 flex items-center justify-between gap-3">
-							<dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Away Today</dt>
+							<dt class="text-[11px] font-semibold uppercase tracking-wider text-agri-muted">Away Today</dt>
 							<dd class="text-sm font-extrabold text-brand-blue tabular-nums">{heartbeatResult.awayTodayCount}</dd>
 						</div>
 						<div class="py-2.5 flex items-center justify-between gap-3">
-							<dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Expired BFW Updated</dt>
+							<dt class="text-[11px] font-semibold uppercase tracking-wider text-agri-muted">Expired BFW Updated</dt>
 							<dd class="text-sm font-extrabold text-amber-800 tabular-nums">{heartbeatResult.expiredBfwUpdated}</dd>
 						</div>
 					</dl>
 					{#if heartbeatResult.message}
-						<p class="text-xs text-slate-600 text-pretty">{heartbeatResult.message}</p>
+						<p class="text-xs text-agri-muted text-pretty">{heartbeatResult.message}</p>
 					{/if}
 				{/if}
 			</section>
@@ -777,10 +777,10 @@
 							<i class="fa-solid fa-heart-pulse text-base"></i>
 						</span>
 						<div>
-							<h2 id="diagnostics-heading" class="text-base font-bold text-slate-900 text-balance">
+							<h2 id="diagnostics-heading" class="text-base font-bold text-agri-ink text-balance">
 								System Diagnostics
 							</h2>
-							<p class="text-xs text-slate-600 mt-0.5 text-pretty">
+							<p class="text-xs text-agri-muted mt-0.5 text-pretty">
 								Live database connectivity, schema tables, active admins, and Google OAuth readiness.
 							</p>
 						</div>
@@ -789,7 +789,7 @@
 						type="button"
 						disabled={checkingHealth}
 						onclick={refreshHealth}
-						class="min-h-[44px] px-4 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200/90 disabled:opacity-50 text-slate-800 text-xs font-semibold cursor-pointer inline-flex items-center gap-2 shrink-0 transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
+						class="min-h-[44px] px-4 py-2 rounded-xl bg-white hover:bg-agri-bg/80 border border-agri-border disabled:opacity-50 text-slate-800 text-xs font-semibold cursor-pointer inline-flex items-center gap-2 shrink-0 transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
 					>
 						<i class="fa-solid {checkingHealth ? 'fa-circle-notch fa-spin' : 'fa-rotate'}" aria-hidden="true"></i>
 						<span>{checkingHealth ? 'Checking...' : 'Run Diagnostics'}</span>
@@ -797,29 +797,29 @@
 				</div>
 
 				{#if health}
-					<dl class="divide-y divide-slate-200/60 border-t border-slate-200/60 text-xs">
+					<dl class="divide-y divide-agri-border/75 border-t border-agri-border text-xs">
 						<div class="py-2.5 flex items-center justify-between gap-3">
-							<dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Database</dt>
+							<dt class="text-[11px] font-semibold uppercase tracking-wider text-agri-muted">Database</dt>
 							<dd class="flex items-center gap-1.5 font-bold {health.dbConnected ? 'text-emerald-800' : 'text-rose-800'}">
 								<i class="fa-solid {health.dbConnected ? 'fa-circle-check' : 'fa-circle-xmark'}" aria-hidden="true"></i>
 								<span>{health.dbConnected ? 'Connected' : 'Disconnected'}</span>
 							</dd>
 						</div>
 						<div class="py-2.5 flex items-center justify-between gap-3">
-							<dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Tables Status</dt>
-							<dd class="text-right font-bold text-slate-900 tabular-nums">
+							<dt class="text-[11px] font-semibold uppercase tracking-wider text-agri-muted">Tables Status</dt>
+							<dd class="text-right font-bold text-agri-ink tabular-nums">
 								{health.tablesCount ?? 0} tables
-								<span class="font-normal text-slate-600 ml-1.5 text-[11px]">
+								<span class="font-normal text-agri-muted ml-1.5 text-[11px]">
 									(staff: {health.hasStaffTable ? 'OK' : 'Missing'} • sessions: {health.hasSessionsTable ? 'OK' : 'Missing'})
 								</span>
 							</dd>
 						</div>
 						<div class="py-2.5 flex items-center justify-between gap-3">
-							<dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Active Admins</dt>
-							<dd class="text-sm font-extrabold text-slate-900 tabular-nums">{health.activeAdminsCount ?? 0}</dd>
+							<dt class="text-[11px] font-semibold uppercase tracking-wider text-agri-muted">Active Admins</dt>
+							<dd class="text-sm font-extrabold text-agri-ink tabular-nums">{health.activeAdminsCount ?? 0}</dd>
 						</div>
 						<div class="py-2.5 flex items-center justify-between gap-3">
-							<dt class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Google OAuth</dt>
+							<dt class="text-[11px] font-semibold uppercase tracking-wider text-agri-muted">Google OAuth</dt>
 							<dd class="font-bold {health.googleOAuthConfigured ? 'text-emerald-800' : 'text-amber-800'}">
 								{health.googleOAuthConfigured ? 'Configured' : 'Not Configured'}
 							</dd>
@@ -831,7 +831,7 @@
 						</div>
 					{/if}
 				{:else}
-					<p class="text-xs text-slate-600">Diagnostics unavailable. Click "Run Diagnostics" to check system health.</p>
+					<p class="text-xs text-agri-muted">Diagnostics unavailable. Click "Run Diagnostics" to check system health.</p>
 				{/if}
 			</section>
 
@@ -845,16 +845,16 @@
 						<i class="fa-solid fa-file-import text-base"></i>
 					</span>
 					<div>
-						<h2 id="json-import-heading" class="text-base font-bold text-slate-900 text-balance">
+						<h2 id="json-import-heading" class="text-base font-bold text-agri-ink text-balance">
 							Import Legacy JSON Data
 						</h2>
-						<p class="text-xs text-slate-600 mt-0.5 text-pretty">
+						<p class="text-xs text-agri-muted mt-0.5 text-pretty">
 							Upload <code class="font-mono text-slate-800">staff_data.json</code> and/or <code class="font-mono text-slate-800">leave_applications.json</code> to seed or update MySQL records idempotently.
 						</p>
 					</div>
 				</div>
 				<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-					<div class="p-4 rounded-xl border border-slate-200/80 bg-white">
+					<div class="p-4 rounded-xl border border-agri-border bg-white">
 						<label for="import-staff-json" class="block text-xs font-semibold text-slate-800 mb-2">
 							Staff Data (<code class="font-mono">staff_data.json</code>)
 						</label>
@@ -863,7 +863,7 @@
 							type="file"
 							accept=".json,application/json"
 							onchange={(e) => handleJsonFileSelect(e, 'staff')}
-							class="block w-full text-xs text-slate-700 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-slate-200/90 file:text-slate-900 file:font-semibold hover:file:bg-slate-300/90 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
+							class="block w-full text-xs text-slate-700 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-slate-200/90 file:text-agri-ink file:font-semibold hover:file:bg-slate-300/90 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 						/>
 						{#if staffFileName}
 							<p class="text-[11px] text-emerald-800 font-medium mt-2">
@@ -871,7 +871,7 @@
 							</p>
 						{/if}
 					</div>
-					<div class="p-4 rounded-xl border border-slate-200/80 bg-white">
+					<div class="p-4 rounded-xl border border-agri-border bg-white">
 						<label for="import-apps-json" class="block text-xs font-semibold text-slate-800 mb-2">
 							Leave Applications (<code class="font-mono">leave_applications.json</code>)
 						</label>
@@ -880,7 +880,7 @@
 							type="file"
 							accept=".json,application/json"
 							onchange={(e) => handleJsonFileSelect(e, 'apps')}
-							class="block w-full text-xs text-slate-700 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-slate-200/90 file:text-slate-900 file:font-semibold hover:file:bg-slate-300/90 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
+							class="block w-full text-xs text-slate-700 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-slate-200/90 file:text-agri-ink file:font-semibold hover:file:bg-slate-300/90 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 						/>
 						{#if appsFileName}
 							<p class="text-[11px] text-emerald-800 font-medium mt-2">
@@ -941,7 +941,7 @@
 							<i class="fa-solid fa-circle-check text-emerald-700 mr-1.5" aria-hidden="true"></i>
 							Last reset completed — preserved Super Admin: <span class="font-mono">{lastClearSummary.preservedSuperAdmin}</span>
 						</p>
-						<p class="tabular-nums text-[11px] text-slate-600">
+						<p class="tabular-nums text-[11px] text-agri-muted">
 							Removed {lastClearSummary.deleted.staff} staff, {lastClearSummary.deleted.leaveApplications} applications, {lastClearSummary.deleted.compensationClaims} TOIL claims, {lastClearSummary.deleted.compensationAwards} TOIL awards, {lastClearSummary.deleted.blackoutPeriods} blackouts, {lastClearSummary.deleted.annualResetLogs} rollover logs, and {lastClearSummary.deleted.sessions} sessions.
 						</p>
 					</div>
@@ -957,36 +957,36 @@
 		>
 			<section aria-labelledby="add-holiday-heading" class="glass-panel rounded-2xl p-4 sm:p-6">
 				<form onsubmit={addHoliday} class="space-y-4">
-					<h2 id="add-holiday-heading" class="text-sm font-bold text-slate-900 text-balance">Add Gazetted Holiday</h2>
+					<h2 id="add-holiday-heading" class="text-sm font-bold text-agri-ink text-balance">Add Gazetted Holiday</h2>
 					<div>
-						<label for="hol-name" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Holiday Name</label>
+						<label for="hol-name" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1.5">Holiday Name</label>
 						<input
 							id="hol-name"
 							type="text"
 							bind:value={holName}
 							required
 							placeholder="e.g. Jamhuri Day"
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 					</div>
 					<div>
-						<label for="hol-date" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Date</label>
+						<label for="hol-date" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1.5">Date</label>
 						<input
 							id="hol-date"
 							type="date"
 							bind:value={holDate}
 							required
-							class="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 					</div>
 					<div>
-						<label for="hol-desc" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Description</label>
+						<label for="hol-desc" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1.5">Description</label>
 						<input
 							id="hol-desc"
 							type="text"
 							bind:value={holDesc}
 							placeholder="Optional note"
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 					</div>
 					<label class="flex items-center gap-2.5 min-h-[44px] text-xs text-slate-800 cursor-pointer select-none py-1">
@@ -1004,10 +1004,10 @@
 			</section>
 
 			<section aria-labelledby="holidays-list-heading" class="lg:col-span-2 glass-panel rounded-2xl overflow-hidden">
-				<div class="px-4 sm:px-6 py-4 border-b border-slate-200/70 flex flex-wrap items-center justify-between gap-3">
+				<div class="px-4 sm:px-6 py-4 border-b border-agri-border flex flex-wrap items-center justify-between gap-3">
 					<div class="flex items-center gap-2">
-						<h2 id="holidays-list-heading" class="text-sm font-bold text-slate-900 text-balance">Gazetted Holidays</h2>
-						<span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200/80 text-[11px] font-bold text-slate-700 tabular-nums">
+						<h2 id="holidays-list-heading" class="text-sm font-bold text-agri-ink text-balance">Gazetted Holidays</h2>
+						<span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-agri-border text-[11px] font-bold text-slate-700 tabular-nums">
 							{holidays.length}
 						</span>
 					</div>
@@ -1021,18 +1021,18 @@
 						{recalibrating ? 'Recalibrating...' : 'Recalibrate Overlapping Leaves'}
 					</button>
 				</div>
-				<div class="divide-y divide-slate-200/60 max-h-[480px] overflow-y-auto">
+				<div class="divide-y divide-agri-border/75 max-h-[480px] overflow-y-auto">
 					{#if holidays.length === 0}
-						<div class="p-10 text-center text-xs text-slate-600">
+						<div class="p-10 text-center text-xs text-agri-muted">
 							<p class="font-semibold text-slate-800">No gazetted holidays configured</p>
 							<p class="mt-0.5">Add a holiday using the form to exclude it from leave day counts.</p>
 						</div>
 					{:else}
 						{#each holidays as h (h.id)}
-							<article class="px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3 text-xs hover:bg-slate-50/50 transition-[background-color] duration-150 ease-out">
+							<article class="px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3 text-xs hover:bg-agri-bg/80 transition-[background-color] duration-150 ease-out">
 								<div class="min-w-0">
-									<p class="font-bold text-slate-900">{h.name}</p>
-									<p class="text-slate-600 mt-0.5 tabular-nums">{formatDate(h.date)} {h.description ? `• ${h.description}` : ''}</p>
+									<p class="font-bold text-agri-ink">{h.name}</p>
+									<p class="text-agri-muted mt-0.5 tabular-nums">{formatDate(h.date)} {h.description ? `• ${h.description}` : ''}</p>
 								</div>
 								{#if h.isCustom}
 									<button
@@ -1044,7 +1044,7 @@
 										{deletingHolidayId === h.id ? 'Deleting...' : 'Delete'}
 									</button>
 								{:else}
-									<span class="px-2.5 py-1 rounded-md bg-slate-100 border border-slate-200/80 text-slate-700 font-medium shrink-0">Statutory</span>
+									<span class="px-2.5 py-1 rounded-md bg-slate-100 border border-agri-border text-slate-700 font-medium shrink-0">Statutory</span>
 								{/if}
 							</article>
 						{/each}
@@ -1061,25 +1061,25 @@
 		>
 			<section aria-labelledby="add-blackout-heading" class="glass-panel rounded-2xl p-4 sm:p-6">
 				<form onsubmit={saveBlackout} class="space-y-3.5">
-					<h2 id="add-blackout-heading" class="text-sm font-bold text-slate-900 text-balance">Add Blackout Period</h2>
+					<h2 id="add-blackout-heading" class="text-sm font-bold text-agri-ink text-balance">Add Blackout Period</h2>
 					<div>
-						<label for="bp-name" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Period Name</label>
+						<label for="bp-name" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1.5">Period Name</label>
 						<input
 							id="bp-name"
 							type="text"
 							bind:value={bpName}
 							required
 							placeholder="e.g. Q4 Audit Freeze"
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 					</div>
 					<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
 						<div>
-							<label for="bp-dept" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Department</label>
+							<label for="bp-dept" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1.5">Department</label>
 							<select
 								id="bp-dept"
 								bind:value={bpDept}
-								class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+								class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 							>
 								<option value="All">All</option>
 								{#each DEPARTMENTS as d}
@@ -1088,11 +1088,11 @@
 							</select>
 						</div>
 						<div>
-							<label for="bp-sev" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Severity</label>
+							<label for="bp-sev" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1.5">Severity</label>
 							<select
 								id="bp-sev"
 								bind:value={bpSeverity}
-								class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+								class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 							>
 								<option value="warning">Warning</option>
 								<option value="strict">Strict Block</option>
@@ -1101,45 +1101,45 @@
 					</div>
 					<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
 						<div>
-							<label for="bp-start" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Start Date</label>
+							<label for="bp-start" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1.5">Start Date</label>
 							<input
 								id="bp-start"
 								type="date"
 								bind:value={bpStart}
 								required
-								class="w-full min-w-0 max-w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+								class="w-full min-w-0 max-w-full min-h-[44px] px-3 py-2 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 							/>
 						</div>
 						<div>
-							<label for="bp-end" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">End Date</label>
+							<label for="bp-end" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1.5">End Date</label>
 							<input
 								id="bp-end"
 								type="date"
 								bind:value={bpEnd}
 								min={bpStart}
 								required
-								class="w-full min-w-0 max-w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+								class="w-full min-w-0 max-w-full min-h-[44px] px-3 py-2 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 							/>
 						</div>
 					</div>
 					<div>
-						<label for="bp-min" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Min Staffing</label>
+						<label for="bp-min" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1.5">Min Staffing</label>
 						<input
 							id="bp-min"
 							type="number"
 							min="0"
 							bind:value={bpMinStaff}
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink bg-white tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 					</div>
 					<div>
-						<label for="bp-reason" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Reason</label>
+						<label for="bp-reason" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1.5">Reason</label>
 						<input
 							id="bp-reason"
 							type="text"
 							bind:value={bpReason}
 							placeholder="Operational reason..."
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 					</div>
 					<button
@@ -1153,29 +1153,29 @@
 			</section>
 
 			<section aria-labelledby="blackouts-list-heading" class="lg:col-span-2 glass-panel rounded-2xl overflow-hidden">
-				<div class="px-4 sm:px-6 py-4 border-b border-slate-200/70 flex items-center justify-between gap-2">
-					<h2 id="blackouts-list-heading" class="text-sm font-bold text-slate-900 text-balance">Configured Blackout Periods</h2>
-					<span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200/80 text-[11px] font-bold text-slate-700 tabular-nums shrink-0">
+				<div class="px-4 sm:px-6 py-4 border-b border-agri-border flex items-center justify-between gap-2">
+					<h2 id="blackouts-list-heading" class="text-sm font-bold text-agri-ink text-balance">Configured Blackout Periods</h2>
+					<span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-agri-border text-[11px] font-bold text-slate-700 tabular-nums shrink-0">
 						{blackouts.length}
 					</span>
 				</div>
-				<div class="divide-y divide-slate-200/60">
+				<div class="divide-y divide-agri-border/75">
 					{#if blackouts.length === 0}
-						<div class="p-10 text-center text-xs text-slate-600">
+						<div class="p-10 text-center text-xs text-agri-muted">
 							<p class="font-semibold text-slate-800">No blackout periods configured</p>
 							<p class="mt-0.5">Add a blackout period to enforce minimum staffing or restrict leave during critical dates.</p>
 						</div>
 					{:else}
 						{#each blackouts as b (b.id)}
-							<article class="px-4 sm:px-6 py-4 flex items-center justify-between gap-3 text-xs hover:bg-slate-50/50 transition-[background-color] duration-150 ease-out">
+							<article class="px-4 sm:px-6 py-4 flex items-center justify-between gap-3 text-xs hover:bg-agri-bg/80 transition-[background-color] duration-150 ease-out">
 								<div class="min-w-0">
 									<div class="flex items-center gap-2">
-										<span class="font-bold text-slate-900">{b.name}</span>
+										<span class="font-bold text-agri-ink">{b.name}</span>
 										<span class="px-2.5 py-0.5 rounded-full font-semibold {b.severity === 'strict' ? 'bg-rose-50 text-rose-800 border border-rose-200/80' : 'bg-amber-50 text-amber-800 border border-amber-200/80'}">
 											{b.severity}
 										</span>
 									</div>
-									<p class="text-slate-600 mt-1 tabular-nums">
+									<p class="text-agri-muted mt-1 tabular-nums">
 										{b.department} • {formatDate(b.startDate)} → {formatDate(b.endDate)} • Min staff: {b.minimumStaffing}
 									</p>
 								</div>
@@ -1208,10 +1208,10 @@
 							<i class="fa-solid fa-toggle-on text-base"></i>
 						</span>
 						<div>
-							<h2 id="governance-toggles-heading" class="text-sm font-bold text-slate-900 text-balance">
+							<h2 id="governance-toggles-heading" class="text-sm font-bold text-agri-ink text-balance">
 								Governance Feature &amp; Email Alert Toggles
 							</h2>
-							<p class="text-xs text-slate-600 mt-0.5 text-pretty">
+							<p class="text-xs text-agri-muted mt-0.5 text-pretty">
 								Enable or disable platform capabilities and automated email notifications.
 							</p>
 						</div>
@@ -1219,13 +1219,13 @@
 
 					<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
 						<div class="space-y-2.5">
-							<h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Feature Flags</h3>
+							<h3 class="text-[11px] font-semibold uppercase tracking-wider text-agri-muted">Feature Flags</h3>
 							<div class="space-y-2">
 								{#each FEATURE_TOGGLES as toggle (toggle.key)}
-									<label class="flex items-center justify-between gap-3 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 cursor-pointer transition-[background-color] duration-150 ease-out">
+									<label class="flex items-center justify-between gap-3 min-h-[44px] px-3.5 py-2 rounded-xl border border-agri-border bg-white hover:bg-agri-bg/80 cursor-pointer transition-[background-color] duration-150 ease-out">
 										<span class="min-w-0">
-											<span class="block text-xs font-semibold text-slate-900">{toggle.label}</span>
-											<span class="block text-[11px] font-mono text-slate-600 truncate">{toggle.key}</span>
+											<span class="block text-xs font-semibold text-agri-ink">{toggle.label}</span>
+											<span class="block text-[11px] font-mono text-agri-muted truncate">{toggle.key}</span>
 										</span>
 										<input
 											type="checkbox"
@@ -1239,13 +1239,13 @@
 						</div>
 
 						<div class="space-y-2.5">
-							<h3 class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Email Alert Toggles</h3>
+							<h3 class="text-[11px] font-semibold uppercase tracking-wider text-agri-muted">Email Alert Toggles</h3>
 							<div class="space-y-2">
 								{#each ALERT_TOGGLES as toggle (toggle.key)}
-									<label class="flex items-center justify-between gap-3 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 cursor-pointer transition-[background-color] duration-150 ease-out">
+									<label class="flex items-center justify-between gap-3 min-h-[44px] px-3.5 py-2 rounded-xl border border-agri-border bg-white hover:bg-agri-bg/80 cursor-pointer transition-[background-color] duration-150 ease-out">
 										<span class="min-w-0">
-											<span class="block text-xs font-semibold text-slate-900">{toggle.label}</span>
-											<span class="block text-[11px] font-mono text-slate-600 truncate">{toggle.key}</span>
+											<span class="block text-xs font-semibold text-agri-ink">{toggle.label}</span>
+											<span class="block text-[11px] font-mono text-agri-muted truncate">{toggle.key}</span>
 										</span>
 										<input
 											type="checkbox"
@@ -1272,19 +1272,19 @@
 
 				<!-- General System Configuration -->
 				<section aria-labelledby="sys-config-heading" class="glass-panel rounded-2xl p-4 sm:p-6 space-y-4">
-					<h2 id="sys-config-heading" class="text-sm font-bold text-slate-900 text-balance">System Configuration Keys</h2>
+					<h2 id="sys-config-heading" class="text-sm font-bold text-agri-ink text-balance">System Configuration Keys</h2>
 					{#if generalConfigKeys.length === 0}
-						<p class="text-xs text-slate-600">No additional configuration keys returned.</p>
+						<p class="text-xs text-agri-muted">No additional configuration keys returned.</p>
 					{:else}
 						<div class="space-y-3.5">
 							{#each generalConfigKeys as key (key)}
 								<div>
-									<label for={`cfg-${key}`} class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5 break-all">{key}</label>
+									<label for={`cfg-${key}`} class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1.5 break-all">{key}</label>
 									<input
 										id={`cfg-${key}`}
 										type="text"
 										bind:value={config[key]}
-										class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+										class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 									/>
 								</div>
 							{/each}
@@ -1302,27 +1302,27 @@
 
 			<!-- Add Config Key Inline Form -->
 			<section aria-labelledby="add-config-key-heading" class="glass-panel rounded-2xl p-4 sm:p-6 space-y-4">
-				<h2 id="add-config-key-heading" class="text-sm font-bold text-slate-900 text-balance">Add Config Key</h2>
+				<h2 id="add-config-key-heading" class="text-sm font-bold text-agri-ink text-balance">Add Config Key</h2>
 				<form onsubmit={addConfigKey} class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3 items-end">
 					<div>
-						<label for="new-cfg-key" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Key</label>
+						<label for="new-cfg-key" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1.5">Key</label>
 						<input
 							id="new-cfg-key"
 							type="text"
 							bind:value={newConfigKey}
 							required
 							placeholder="e.g. default_monthly_accrual"
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink placeholder:text-slate-500 bg-white font-mono focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 					</div>
 					<div>
-						<label for="new-cfg-val" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Value</label>
+						<label for="new-cfg-val" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1.5">Value</label>
 						<input
 							id="new-cfg-val"
 							type="text"
 							bind:value={newConfigValue}
 							placeholder="e.g. 1.75"
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 					</div>
 					<button
@@ -1342,23 +1342,23 @@
 			aria-labelledby="admin-tab-audit"
 			class="glass-panel rounded-2xl overflow-hidden"
 		>
-			<div class="px-4 sm:px-6 py-4 border-b border-slate-200/70 space-y-3">
+			<div class="px-4 sm:px-6 py-4 border-b border-agri-border space-y-3">
 				<div class="flex items-center justify-between gap-2">
-					<h2 id="audit-logs-heading" class="text-sm font-bold text-slate-900 text-balance">Recent Audit Logs</h2>
-					<span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200/80 text-[11px] font-bold text-slate-700 tabular-nums shrink-0">
+					<h2 id="audit-logs-heading" class="text-sm font-bold text-agri-ink text-balance">Recent Audit Logs</h2>
+					<span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-agri-border text-[11px] font-bold text-slate-700 tabular-nums shrink-0">
 						{filteredAuditLogs.length} / {auditLogs.length}
 					</span>
 				</div>
 				<div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
 					<div class="relative flex-1">
-						<i class="fa-solid fa-magnifying-glass text-slate-600 text-xs absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
+						<i class="fa-solid fa-magnifying-glass text-agri-muted text-xs absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
 						<label for="audit-search" class="sr-only">Filter audit logs by keyword</label>
 						<input
 							id="audit-search"
 							type="search"
 							bind:value={auditSearch}
 							placeholder="Search action, user, or details..."
-							class="w-full min-h-[44px] pl-8 pr-3 py-2 rounded-xl border border-slate-200/90 text-base sm:text-xs text-slate-900 placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] pl-8 pr-3 py-2 rounded-xl border border-agri-border text-base sm:text-xs text-agri-ink placeholder:text-slate-500 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						/>
 					</div>
 					<div class="w-full sm:w-52">
@@ -1366,7 +1366,7 @@
 						<select
 							id="audit-action-filter"
 							bind:value={auditActionFilter}
-							class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200/90 text-base sm:text-xs font-semibold text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
+							class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-agri-border text-base sm:text-xs font-semibold text-agri-ink bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/35 focus:border-emerald-700 transition-[border-color,box-shadow] duration-150 ease-out"
 						>
 							<option value="ALL">All Actions</option>
 							{#each auditActionOptions as action (action)}
@@ -1378,21 +1378,21 @@
 						type="button"
 						onclick={refreshAuditLogs}
 						disabled={refreshingAudit}
-						class="w-full sm:w-auto min-h-[44px] px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200/90 disabled:opacity-50 text-slate-800 text-xs font-semibold inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
+						class="w-full sm:w-auto min-h-[44px] px-3.5 py-2 rounded-xl bg-white hover:bg-agri-bg/80 border border-agri-border disabled:opacity-50 text-slate-800 text-xs font-semibold inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
 					>
 						<i class="fa-solid fa-rotate {refreshingAudit ? 'fa-spin' : ''}" aria-hidden="true"></i>
 						<span>{refreshingAudit ? 'Refreshing...' : 'Refresh'}</span>
 					</button>
 				</div>
 			</div>
-			<div class="divide-y divide-slate-200/60 max-h-[520px] overflow-y-auto text-xs">
+			<div class="divide-y divide-agri-border/75 max-h-[520px] overflow-y-auto text-xs">
 				{#if auditLogs.length === 0}
-					<div class="p-10 text-center text-xs text-slate-600">
+					<div class="p-10 text-center text-xs text-agri-muted">
 						<p class="font-semibold text-slate-800">No audit logs recorded</p>
 						<p class="mt-0.5">Administrative actions and configuration changes will appear here.</p>
 					</div>
 				{:else if filteredAuditLogs.length === 0}
-					<div class="p-10 text-center text-xs text-slate-600 space-y-2.5">
+					<div class="p-10 text-center text-xs text-agri-muted space-y-2.5">
 						<p class="font-semibold text-slate-800">No audit logs match your filters</p>
 						<button
 							type="button"
@@ -1400,7 +1400,7 @@
 								auditSearch = '';
 								auditActionFilter = 'ALL';
 							}}
-							class="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200/80 text-slate-800 text-xs font-semibold cursor-pointer transition-[background-color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
+							class="min-h-[44px] px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-agri-border text-slate-800 text-xs font-semibold cursor-pointer transition-[background-color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700"
 						>
 							Clear Filters
 						</button>
@@ -1408,16 +1408,16 @@
 				{:else}
 					{#each filteredAuditLogs as log (log.id)}
 						{@const formattedDetails = formatAuditDetails(log.details)}
-						<article class="px-4 sm:px-6 py-3.5 space-y-2 hover:bg-slate-50/50 transition-[background-color] duration-150 ease-out">
+						<article class="px-4 sm:px-6 py-3.5 space-y-2 hover:bg-agri-bg/80 transition-[background-color] duration-150 ease-out">
 							<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
 								<div class="min-w-0">
-									<span class="font-bold text-slate-900">{log.action}</span>
-									<span class="text-slate-600 ml-2">by {log.performedBy || 'System'}</span>
+									<span class="font-bold text-agri-ink">{log.action}</span>
+									<span class="text-agri-muted ml-2">by {log.performedBy || 'System'}</span>
 								</div>
-								<span class="text-slate-600 tabular-nums shrink-0">{log.createdAt}</span>
+								<span class="text-agri-muted tabular-nums shrink-0">{log.createdAt}</span>
 							</div>
 							{#if formattedDetails}
-								<pre class="bg-slate-50 border border-slate-200/80 rounded-lg px-3 py-2 text-[11px] font-mono text-slate-700 whitespace-pre-wrap break-words overflow-x-auto">{formattedDetails}</pre>
+								<pre class="bg-agri-bg border border-agri-border rounded-lg px-3 py-2 text-[11px] font-mono text-slate-700 whitespace-pre-wrap break-words overflow-x-auto">{formattedDetails}</pre>
 							{/if}
 						</article>
 					{/each}
@@ -1513,7 +1513,7 @@
 						autocomplete="off"
 						required
 						placeholder="CLEAR ALL DATA"
-						class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 text-base sm:text-sm font-mono text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/35 focus:border-rose-600"
+						class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 text-base sm:text-sm font-mono text-agri-ink bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/35 focus:border-rose-600"
 					/>
 				</div>
 
@@ -1529,12 +1529,12 @@
 							autocomplete="current-password"
 							required
 							placeholder="Enter your Super Admin password"
-							class="w-full min-h-[44px] pl-3.5 pr-12 py-2 rounded-xl border border-slate-300 text-base sm:text-sm text-slate-900 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/35 focus:border-rose-600"
+							class="w-full min-h-[44px] pl-3.5 pr-12 py-2 rounded-xl border border-slate-300 text-base sm:text-sm text-agri-ink bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/35 focus:border-rose-600"
 						/>
 						<button
 							type="button"
 							onclick={() => (showClearPassword = !showClearPassword)}
-							class="absolute right-0.5 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-lg flex items-center justify-center text-slate-600 hover:text-slate-900 cursor-pointer"
+							class="absolute right-0.5 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-lg flex items-center justify-center text-agri-muted hover:text-agri-ink cursor-pointer"
 							aria-label={showClearPassword ? 'Hide password' : 'Show password'}
 						>
 							<i class="fa-solid {showClearPassword ? 'fa-eye-slash' : 'fa-eye'} text-sm" aria-hidden="true"></i>
@@ -1542,12 +1542,12 @@
 					</div>
 				</div>
 
-				<div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-2 border-t border-slate-200/70">
+				<div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-2 border-t border-agri-border">
 					<button
 						type="button"
 						disabled={clearingData}
 						onclick={() => (showClearDataModal = false)}
-						class="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-xl border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer transition-[background-color,color] duration-150"
+						class="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-xl border border-agri-border bg-white hover:bg-agri-bg/80 text-slate-700 text-xs font-semibold cursor-pointer transition-[background-color,color] duration-150"
 					>
 						Cancel
 					</button>

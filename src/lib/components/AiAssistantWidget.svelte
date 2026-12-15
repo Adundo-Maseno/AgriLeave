@@ -171,7 +171,7 @@
 		{:else if tok.type === 'italic'}
 			<em class="italic">{tok.text}</em>
 		{:else if tok.type === 'code'}
-			<code class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200/80 font-mono text-[11px] text-brand-blue-dark">{tok.text}</code>
+			<code class="px-1.5 py-0.5 rounded bg-slate-100 border border-agri-border font-mono text-[11px] text-brand-blue-dark">{tok.text}</code>
 		{:else}
 			{tok.text}
 		{/if}
@@ -273,7 +273,7 @@
 							<div class="max-w-[85%] rounded-2xl rounded-br-sm px-3.5 py-2.5 text-[13px] leading-relaxed bg-brand-green-dark text-white shadow-2xs text-pretty">
 								{msg.text}
 							</div>
-							<span class="text-[10px] text-slate-600 px-1 tabular-nums">{msg.timestamp}</span>
+							<span class="text-[10px] text-agri-muted px-1 tabular-nums">{msg.timestamp}</span>
 						</div>
 					{:else}
 						{@const blocks = parseMarkdownBlocks(msg.text)}
@@ -289,7 +289,7 @@
 								<div
 									class="rounded-2xl rounded-tl-sm px-3.5 py-3 text-[13px] leading-relaxed shadow-2xs space-y-2 {msg.isError
 										? 'bg-rose-50/95 border border-rose-200/80 text-rose-900'
-										: 'bg-white border border-slate-200/80 text-agri-ink'}"
+										: 'bg-white border border-agri-border text-agri-ink'}"
 								>
 									{#each blocks as block, bIdx (bIdx)}
 										{#if block.type === 'heading'}
@@ -297,7 +297,7 @@
 												{@render renderTokens(block.tokens)}
 											</p>
 										{:else if block.type === 'hr'}
-											<hr class="border-slate-200/80 my-1" />
+											<hr class="border-agri-border my-1" />
 										{:else if block.type === 'ul'}
 											<ul class="space-y-1.5 pl-0.5">
 												{#each block.items as item, itemIdx (itemIdx)}
@@ -356,7 +356,7 @@
 									</div>
 								{/if}
 
-								<div class="flex items-center justify-between px-1 text-[10px] text-slate-600">
+								<div class="flex items-center justify-between px-1 text-[10px] text-agri-muted">
 									<span class="tabular-nums">{msg.timestamp}</span>
 									{#if i > 0 && !msg.isError}
 										<button
@@ -383,7 +383,7 @@
 						>
 							<i class="fa-solid fa-seedling"></i>
 						</span>
-						<div class="bg-white border border-slate-200/80 rounded-2xl rounded-tl-sm px-3.5 py-2.5 text-xs text-slate-600 shadow-2xs flex items-center gap-2.5">
+						<div class="bg-white border border-agri-border rounded-2xl rounded-tl-sm px-3.5 py-2.5 text-xs text-agri-muted shadow-2xs flex items-center gap-2.5">
 							<span class="inline-flex items-end gap-0.5 h-4" aria-hidden="true">
 								<span class="twk-waveform-bar"></span>
 								<span class="twk-waveform-bar"></span>
@@ -399,7 +399,7 @@
 
 			<!-- Quick Prompts Drawer -->
 			{#if showPrompts}
-				<div class="px-3.5 py-2.5 bg-white/85 border-t border-slate-200/70 flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap gap-1.5 shrink-0">
+				<div class="px-3.5 py-2.5 bg-white/85 border-t border-agri-border flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap gap-1.5 shrink-0">
 					{#each quickPrompts as prompt (prompt)}
 						<button
 							type="button"
@@ -418,7 +418,7 @@
 					e.preventDefault();
 					sendMessage();
 				}}
-				class="p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:pb-3 bg-white/90 border-t border-slate-200/80 flex items-center gap-2 shrink-0"
+				class="p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:pb-3 bg-white/90 border-t border-agri-border flex items-center gap-2 shrink-0"
 			>
 				<button
 					type="button"
@@ -428,7 +428,7 @@
 					aria-pressed={showPrompts}
 					class="min-w-[44px] min-h-[44px] rounded-xl border text-xs flex items-center justify-center shrink-0 cursor-pointer transition-ui {showPrompts
 						? 'bg-brand-green-soft border-brand-green/25 text-brand-green-dark'
-						: 'bg-white border-slate-200/90 text-slate-600 hover:text-agri-ink hover:bg-slate-50'}"
+						: 'bg-white border-agri-border text-agri-muted hover:text-agri-ink hover:bg-agri-bg/80'}"
 				>
 					<i class="fa-solid fa-lightbulb" aria-hidden="true"></i>
 				</button>
@@ -439,7 +439,7 @@
 					type="text"
 					bind:value={input}
 					placeholder="Ask about leave policy or balances..."
-					class="flex-1 min-w-0 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-xs text-agri-ink placeholder:text-slate-600 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-green/35 focus:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-out"
+					class="flex-1 min-w-0 min-h-[44px] px-3.5 py-2 rounded-xl border border-agri-border text-base sm:text-xs text-agri-ink placeholder:text-agri-muted bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-green/35 focus:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-out"
 				/>
 				<button
 					type="submit"

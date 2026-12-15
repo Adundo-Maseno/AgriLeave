@@ -140,7 +140,7 @@
 					<button
 						type="button"
 						onclick={() => dismissToast(t.id)}
-						class="min-w-[44px] min-h-[44px] -mr-2 -my-1.5 rounded-lg flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-black/5 transition-ui cursor-pointer"
+						class="min-w-[44px] min-h-[44px] -mr-2 -my-1.5 rounded-lg flex items-center justify-center text-agri-muted hover:text-agri-ink hover:bg-black/5 transition-ui cursor-pointer"
 						aria-label="Dismiss"
 					>
 						<i class="fa-solid fa-xmark text-xs" aria-hidden="true"></i>
@@ -194,7 +194,7 @@
 					Work Email
 				</label>
 				<div class="relative">
-					<i class="fa-solid fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-600 text-sm pointer-events-none" aria-hidden="true"></i>
+					<i class="fa-solid fa-envelope absolute left-3.5 top-1/2 -translate-y-1/2 text-agri-muted text-sm pointer-events-none" aria-hidden="true"></i>
 					<input
 						id="login-email"
 						type="email"
@@ -202,7 +202,7 @@
 						required
 						autocomplete="email"
 						placeholder="name@agri-experience.com"
-						class="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-xl border border-agri-ink/14 bg-white text-base sm:text-sm text-agri-ink placeholder:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/30 focus-visible:border-brand-green-dark transition-ui"
+						class="w-full min-h-[44px] pl-10 pr-4 py-2.5 rounded-xl border border-agri-ink/14 bg-white text-base sm:text-sm text-agri-ink placeholder:text-agri-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/30 focus-visible:border-brand-green-dark transition-ui"
 					/>
 				</div>
 			</div>
@@ -215,7 +215,7 @@
 					Password
 				</label>
 				<div class="relative">
-					<i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-600 text-sm pointer-events-none" aria-hidden="true"></i>
+					<i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-agri-muted text-sm pointer-events-none" aria-hidden="true"></i>
 					<input
 						id="login-password"
 						type={showPassword ? 'text' : 'password'}
@@ -223,12 +223,12 @@
 						required
 						autocomplete="current-password"
 						placeholder="Enter your password"
-						class="w-full min-h-[44px] pl-10 pr-12 py-2.5 rounded-xl border border-agri-ink/14 bg-white text-base sm:text-sm text-agri-ink placeholder:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/30 focus-visible:border-brand-green-dark transition-ui"
+						class="w-full min-h-[44px] pl-10 pr-12 py-2.5 rounded-xl border border-agri-ink/14 bg-white text-base sm:text-sm text-agri-ink placeholder:text-agri-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/30 focus-visible:border-brand-green-dark transition-ui"
 					/>
 					<button
 						type="button"
 						onclick={() => (showPassword = !showPassword)}
-						class="absolute right-0.5 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] w-11 h-11 rounded-lg flex items-center justify-center text-slate-600 hover:text-agri-ink transition-ui cursor-pointer"
+						class="absolute right-0.5 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] w-11 h-11 rounded-lg flex items-center justify-center text-agri-muted hover:text-agri-ink transition-ui cursor-pointer"
 						aria-label={showPassword ? 'Hide password' : 'Show password'}
 					>
 						<i class="fa-solid {showPassword ? 'fa-eye-slash' : 'fa-eye'} text-sm" aria-hidden="true"></i>
@@ -253,7 +253,7 @@
 			{#if data?.googleAuthEnabled}
 				<div class="relative flex items-center py-0.5">
 					<div class="flex-grow border-t border-agri-ink/10"></div>
-					<span class="mx-3 shrink-0 text-[11px] font-semibold uppercase tracking-wider text-slate-600">
+					<span class="mx-3 shrink-0 text-[11px] font-semibold uppercase tracking-wider text-agri-muted">
 						or
 					</span>
 					<div class="flex-grow border-t border-agri-ink/10"></div>
@@ -286,7 +286,7 @@
 			{/if}
 		</form>
 
-		<div class="px-5 sm:px-8 py-4 bg-white/45 border-t border-agri-ink/8 text-center text-xs text-slate-600">
+		<div class="px-5 sm:px-8 py-4 bg-white/45 border-t border-agri-ink/8 text-center text-xs text-agri-muted">
 			Need access or password reset? Contact HR or System Administration.
 		</div>
 	</div>
@@ -309,7 +309,7 @@
 				</div>
 				<div>
 					<h2 id="force-pw-title" class="text-base font-bold text-agri-ink">Password Change Required</h2>
-					<p class="text-xs text-slate-600 mt-0.5">
+					<p class="text-xs text-agri-muted mt-0.5">
 						For your security, please set a personal password before continuing.
 					</p>
 				</div>

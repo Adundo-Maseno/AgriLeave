@@ -444,7 +444,7 @@
 					<button
 						type="button"
 						onclick={() => dismissToast(t.id)}
-						class="min-w-[44px] min-h-[44px] -mr-2 -my-1.5 rounded-lg flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-black/5 transition-ui cursor-pointer"
+						class="min-w-[44px] min-h-[44px] -mr-2 -my-1.5 rounded-lg flex items-center justify-center text-agri-muted hover:text-agri-ink hover:bg-black/5 transition-ui cursor-pointer"
 						aria-label="Dismiss"
 					>
 						<i class="fa-solid fa-xmark text-xs" aria-hidden="true"></i>
@@ -482,8 +482,8 @@
 			<!-- Dual-Tone Corporate Accent Line -->
 			<div class="relative z-20 h-0.5 w-full brand-accent-bar shrink-0" aria-hidden="true"></div>
 
-			<!-- Brand Header (kept strictly on light surface so logo blue text stays high-contrast) -->
-			<div class="relative z-10 px-5 py-5 bg-agri-surface/90 border-b border-agri-border flex items-center justify-between gap-2">
+			<!-- Brand Header (crisp white plate above #F0F5F2 sage rail so logo green+blue stays razor-sharp) -->
+			<div class="relative z-10 px-5 py-5 bg-agri-surface border-b border-agri-border flex items-center justify-between gap-2">
 				<div class="flex items-center gap-3 min-w-0">
 					<img
 						src="/images/agri-experience-logo.png"
@@ -520,8 +520,8 @@
 									onclick={() => setActiveView(item.id)}
 									aria-current={isActive ? 'page' : undefined}
 									class="group w-full min-h-[44px] flex items-center justify-between px-3 py-2.5 rounded-lg text-sm transition-ui pressable cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue {isActive
-										? 'bg-brand-blue-soft text-brand-blue font-semibold border border-brand-blue/20'
-										: 'font-medium text-agri-muted border border-transparent hover:bg-agri-bg hover:text-agri-ink'}"
+										? 'bg-brand-blue-soft text-brand-blue font-semibold border border-brand-blue/25 shadow-[0_1px_2px_rgba(9,105,162,0.08)]'
+										: 'font-medium text-agri-muted border border-transparent hover:bg-agri-surface/75 hover:text-agri-ink'}"
 								>
 									<span class="flex items-center gap-3 min-w-0">
 										<i
@@ -649,7 +649,7 @@
 							<span class="text-[11px] font-semibold uppercase tracking-wider text-brand-blue">
 								{user.role}
 							</span>
-							<i class="fa-solid fa-chevron-down text-[9px] text-slate-600" aria-hidden="true"></i>
+							<i class="fa-solid fa-chevron-down text-[9px] text-agri-muted" aria-hidden="true"></i>
 						</button>
 					</div>
 				{/if}
@@ -663,7 +663,7 @@
 
 			<main id="main-content" tabindex="-1" class="relative z-10 flex-1 p-3.5 sm:p-6 lg:p-8 pb-[calc(8.5rem+env(safe-area-inset-bottom))] lg:pb-8 max-w-7xl w-full mx-auto focus:outline-none print:p-0 print:max-w-none">
 				{#if appState.loading && !appState.bootstrap}
-					<div role="status" aria-live="polite" class="py-20 flex items-center justify-center gap-2.5 text-sm font-medium text-slate-600 animate-fade-in">
+					<div role="status" aria-live="polite" class="py-20 flex items-center justify-center gap-2.5 text-sm font-medium text-agri-muted animate-fade-in">
 						<i class="fa-solid fa-circle-notch fa-spin text-brand-green" aria-hidden="true"></i>
 						<span>Loading AgriLeave workspace…</span>
 					</div>
@@ -677,7 +677,7 @@
 						</div>
 						<div>
 							<h2 class="text-base font-bold text-agri-ink">Unable to Load Workspace</h2>
-							<p class="text-xs text-slate-600 mt-1">{initError}</p>
+							<p class="text-xs text-agri-muted mt-1">{initError}</p>
 						</div>
 						<button
 							type="button"
@@ -710,7 +710,7 @@
 						aria-current={isActive ? 'page' : undefined}
 						class="relative flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition-ui active:scale-[0.94] cursor-pointer {isActive
 							? 'text-brand-green-dark font-semibold'
-							: 'text-slate-600'}"
+							: 'text-agri-muted'}"
 					>
 						{#if isActive}
 							<span class="absolute top-0 inset-x-3 h-0.5 rounded-b-full brand-accent-bar" aria-hidden="true"></span>
@@ -733,7 +733,7 @@
 						aria-label="More navigation options"
 						class="relative flex flex-col items-center justify-center gap-1 text-[10px] font-medium transition-ui active:scale-[0.94] cursor-pointer {isOverflowActive
 							? 'text-brand-green-dark font-semibold'
-							: 'text-slate-600'}"
+							: 'text-agri-muted'}"
 					>
 						{#if isOverflowActive}
 							<span class="absolute top-0 inset-x-3 h-0.5 rounded-b-full brand-accent-bar" aria-hidden="true"></span>
@@ -776,7 +776,7 @@
 			<div class="glass-modal rounded-t-2xl sm:rounded-2xl max-w-lg w-full max-h-[85dvh] sm:max-h-[78vh] overflow-hidden flex flex-col animate-modal-pop">
 				<div class="h-[2px] w-full brand-accent-bar shrink-0" aria-hidden="true"></div>
 
-				<div class="px-4 py-3 border-b border-slate-200/80 bg-white/85 flex items-center gap-2.5 shrink-0 focus-within:ring-2 focus-within:ring-inset focus-within:ring-brand-green-dark">
+				<div class="px-4 py-3 border-b border-agri-border bg-white/85 flex items-center gap-2.5 shrink-0 focus-within:ring-2 focus-within:ring-inset focus-within:ring-brand-green-dark">
 					<i class="fa-solid fa-magnifying-glass text-sm text-brand-green-dark shrink-0" aria-hidden="true"></i>
 					<input
 						bind:this={paletteInputEl}
@@ -792,7 +792,7 @@
 						aria-label="Search navigation and quick actions"
 						aria-controls="command-palette-list"
 						autocomplete="off"
-						class="min-h-[40px] flex-1 min-w-0 bg-transparent text-base sm:text-sm text-agri-ink placeholder:text-slate-600 focus:outline-none"
+						class="min-h-[40px] flex-1 min-w-0 bg-transparent text-base sm:text-sm text-agri-ink placeholder:text-agri-muted focus:outline-none"
 					/>
 					{#if paletteQuery}
 						<button
@@ -802,7 +802,7 @@
 								paletteIndex = 0;
 								paletteInputEl?.focus();
 							}}
-							class="min-w-[44px] min-h-[44px] rounded-lg text-slate-600 hover:text-slate-800 hover:bg-slate-100 flex items-center justify-center transition-[background-color,color,border-color] duration-150 ease-[var(--ease-out-expo)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+							class="min-w-[44px] min-h-[44px] rounded-lg text-agri-muted hover:text-slate-800 hover:bg-slate-100 flex items-center justify-center transition-[background-color,color,border-color] duration-150 ease-[var(--ease-out-expo)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
 							aria-label="Clear search"
 						>
 							<i class="fa-solid fa-delete-left text-xs" aria-hidden="true"></i>
@@ -811,7 +811,7 @@
 					<button
 						type="button"
 						onclick={closeCommandPalette}
-						class="min-w-[44px] min-h-[44px] -mr-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 flex items-center justify-center transition-[background-color,color,border-color] duration-150 ease-[var(--ease-out-expo)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+						class="min-w-[44px] min-h-[44px] -mr-2 rounded-xl text-agri-muted hover:text-agri-ink hover:bg-slate-100 flex items-center justify-center transition-[background-color,color,border-color] duration-150 ease-[var(--ease-out-expo)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
 						aria-label="Close command palette"
 					>
 						<i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
@@ -827,7 +827,7 @@
 					{#if filteredPaletteEntries.length === 0}
 						<div class="py-10 px-4 text-center space-y-1">
 							<p class="text-sm font-semibold text-slate-800">No matching commands</p>
-							<p class="text-xs text-slate-600">Try searching for Dashboard, Apply, Handover, or Password.</p>
+							<p class="text-xs text-agri-muted">Try searching for Dashboard, Apply, Handover, or Password.</p>
 						</div>
 					{:else}
 						{#each filteredPaletteEntries as entry, idx (entry.id)}
@@ -859,7 +859,7 @@
 									</span>
 									<span class="min-w-0">
 										<span class="block text-sm font-semibold truncate">{entry.label}</span>
-										<span class="block text-[11px] text-slate-600 truncate">{entry.section}</span>
+										<span class="block text-[11px] text-agri-muted truncate">{entry.section}</span>
 									</span>
 								</span>
 								<span class="flex items-center gap-2 shrink-0">
@@ -877,18 +877,18 @@
 					{/if}
 				</div>
 
-				<footer class="hidden sm:flex items-center justify-between gap-3 px-4 py-2.5 border-t border-slate-200/80 bg-slate-50/85 text-[11px] text-slate-600 shrink-0">
+				<footer class="hidden sm:flex items-center justify-between gap-3 px-4 py-2.5 border-t border-agri-border bg-agri-bg/90 text-[11px] text-agri-muted shrink-0">
 					<div class="flex items-center gap-3">
 						<span class="inline-flex items-center gap-1">
-							<kbd class="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px] text-slate-700">&uarr;&darr;</kbd>
+							<kbd class="px-1.5 py-0.5 rounded bg-white border border-agri-border font-mono text-[10px] text-slate-700">&uarr;&darr;</kbd>
 							<span>Navigate</span>
 						</span>
 						<span class="inline-flex items-center gap-1">
-							<kbd class="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px] text-slate-700">&crarr;</kbd>
+							<kbd class="px-1.5 py-0.5 rounded bg-white border border-agri-border font-mono text-[10px] text-slate-700">&crarr;</kbd>
 							<span>Open</span>
 						</span>
 						<span class="inline-flex items-center gap-1">
-							<kbd class="px-1.5 py-0.5 rounded bg-white border border-slate-200 font-mono text-[10px] text-slate-700">Esc</kbd>
+							<kbd class="px-1.5 py-0.5 rounded bg-white border border-agri-border font-mono text-[10px] text-slate-700">Esc</kbd>
 							<span>Close</span>
 						</span>
 					</div>
@@ -942,49 +942,49 @@
 				<div class="p-4 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-6 text-sm">
 					<!-- Account Summary -->
 					<section aria-label="Account summary" class="space-y-2">
-						<h3 class="text-xs font-semibold uppercase tracking-wider text-slate-600">Account Summary</h3>
+						<h3 class="text-xs font-semibold uppercase tracking-wider text-agri-muted">Account Summary</h3>
 						<dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 text-xs">
-							<div class="py-2.5 border-b border-slate-200/60">
-								<dt class="text-slate-600 mb-0.5">Full Name</dt>
+							<div class="py-2.5 border-b border-agri-border">
+								<dt class="text-agri-muted mb-0.5">Full Name</dt>
 								<dd class="font-semibold text-agri-ink truncate">{user.name}</dd>
 							</div>
-							<div class="py-2.5 border-b border-slate-200/60">
-								<dt class="text-slate-600 mb-0.5">Email Address</dt>
+							<div class="py-2.5 border-b border-agri-border">
+								<dt class="text-agri-muted mb-0.5">Email Address</dt>
 								<dd class="font-semibold text-agri-ink truncate">{user.email}</dd>
 							</div>
-							<div class="py-2.5 border-b border-slate-200/60">
-								<dt class="text-slate-600 mb-0.5">Role</dt>
+							<div class="py-2.5 border-b border-agri-border">
+								<dt class="text-agri-muted mb-0.5">Role</dt>
 								<dd class="font-semibold uppercase tracking-wide text-brand-blue">{user.role}</dd>
 							</div>
-							<div class="py-2.5 border-b border-slate-200/60">
-								<dt class="text-slate-600 mb-0.5">Department</dt>
+							<div class="py-2.5 border-b border-agri-border">
+								<dt class="text-agri-muted mb-0.5">Department</dt>
 								<dd class="font-semibold text-agri-ink truncate">{user.department || 'Unassigned'}</dd>
 							</div>
-							<div class="py-2.5 border-b border-slate-200/60">
-								<dt class="text-slate-600 mb-0.5">Supervisor</dt>
+							<div class="py-2.5 border-b border-agri-border">
+								<dt class="text-agri-muted mb-0.5">Supervisor</dt>
 								<dd class="font-semibold text-agri-ink truncate">
 									{user.supervisorName || user.supervisorEmail || 'Not assigned'}
 								</dd>
 							</div>
-							<div class="py-2.5 border-b border-slate-200/60">
-								<dt class="text-slate-600 mb-0.5">Working Schedule</dt>
+							<div class="py-2.5 border-b border-agri-border">
+								<dt class="text-agri-muted mb-0.5">Working Schedule</dt>
 								<dd class="font-semibold text-agri-ink tabular-nums">{user.workingHoursPerDay} hrs/day</dd>
 							</div>
 						</dl>
 					</section>
 
 					<!-- Change Password Form -->
-					<section aria-label="Change password" class="pt-4 border-t border-slate-200/80 space-y-4">
+					<section aria-label="Change password" class="pt-4 border-t border-agri-border space-y-4">
 						<div class="flex items-center justify-between gap-2">
 							<div>
-								<h3 class="text-xs font-semibold uppercase tracking-wider text-slate-600">Change Password</h3>
-								<p class="text-xs text-slate-600 mt-0.5">Use at least 8 characters different from your current password.</p>
+								<h3 class="text-xs font-semibold uppercase tracking-wider text-agri-muted">Change Password</h3>
+								<p class="text-xs text-agri-muted mt-0.5">Use at least 8 characters different from your current password.</p>
 							</div>
 							<button
 								type="button"
 								onclick={() => (showPasswords = !showPasswords)}
 								aria-pressed={showPasswords}
-								class="min-h-[44px] px-3 py-1.5 rounded-xl border border-slate-200/80 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 transition-[background-color,color,border-color] duration-150 ease-[var(--ease-out-expo)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+								class="min-h-[44px] px-3 py-1.5 rounded-xl border border-agri-border bg-white hover:bg-agri-bg/80 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 transition-[background-color,color,border-color] duration-150 ease-[var(--ease-out-expo)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
 							>
 								<i class="fa-solid {showPasswords ? 'fa-eye-slash' : 'fa-eye'} text-[11px]" aria-hidden="true"></i>
 								<span>{showPasswords ? 'Hide' : 'Show'}</span>
@@ -1010,7 +1010,7 @@
 									bind:value={currentPassword}
 									required
 									disabled={changingPassword}
-									class="min-h-[44px] w-full px-3.5 py-2 rounded-xl border border-slate-200/80 bg-white text-base sm:text-sm text-agri-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-green/35 focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150"
+									class="min-h-[44px] w-full px-3.5 py-2 rounded-xl border border-agri-border bg-white text-base sm:text-sm text-agri-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-green/35 focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150"
 								/>
 							</div>
 
@@ -1027,7 +1027,7 @@
 										bind:value={newPassword}
 										required
 										disabled={changingPassword}
-										class="min-h-[44px] w-full px-3.5 py-2 rounded-xl border border-slate-200/80 bg-white text-base sm:text-sm text-agri-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-green/35 focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150"
+										class="min-h-[44px] w-full px-3.5 py-2 rounded-xl border border-agri-border bg-white text-base sm:text-sm text-agri-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-green/35 focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150"
 									/>
 								</div>
 								<div>
@@ -1042,7 +1042,7 @@
 										bind:value={confirmPassword}
 										required
 										disabled={changingPassword}
-										class="min-h-[44px] w-full px-3.5 py-2 rounded-xl border border-slate-200/80 bg-white text-base sm:text-sm text-agri-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-green/35 focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150"
+										class="min-h-[44px] w-full px-3.5 py-2 rounded-xl border border-agri-border bg-white text-base sm:text-sm text-agri-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-green/35 focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150"
 									/>
 								</div>
 							</div>
@@ -1052,7 +1052,7 @@
 									type="button"
 									onclick={closeAccountModal}
 									disabled={changingPassword}
-									class="min-h-[44px] w-full sm:w-auto px-4 py-2 rounded-xl border border-slate-200/80 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 active:scale-[0.98] disabled:opacity-50 inline-flex items-center justify-center transition-[background-color,transform] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500"
+									class="min-h-[44px] w-full sm:w-auto px-4 py-2 rounded-xl border border-agri-border bg-white text-xs font-semibold text-slate-700 hover:bg-agri-bg/80 active:scale-[0.98] disabled:opacity-50 inline-flex items-center justify-center transition-[background-color,transform] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500"
 								>
 									Close
 								</button>

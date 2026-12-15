@@ -139,7 +139,7 @@
 			<h1 id="handover-page-heading" class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-agri-ink text-balance">
 				{compensationEnabled ? 'Handover Requests & TOIL Claims' : 'Handover Requests'}
 			</h1>
-			<p class="text-sm text-slate-600 text-pretty mt-0.5">
+			<p class="text-sm text-agri-muted text-pretty mt-0.5">
 				{compensationEnabled
 					? 'Manage colleague coverage requests, track handover tasks, and claim Time Off In Lieu.'
 					: 'Manage colleague coverage requests and track handover tasks.'}
@@ -176,22 +176,22 @@
 			aria-labelledby="incoming-handovers-heading"
 			class="glass-panel rounded-2xl overflow-hidden"
 		>
-			<div class="px-4 sm:px-6 py-4 bg-white/60 border-b border-slate-200/70 flex items-center justify-between gap-3">
+			<div class="px-4 sm:px-6 py-4 bg-white/60 border-b border-agri-border flex items-center justify-between gap-3">
 				<div class="flex items-center gap-2.5">
 					<span class="text-brand-blue bg-transparent shrink-0" aria-hidden="true">
 						<i class="fa-solid fa-people-carry-box text-sm"></i>
 					</span>
-					<h2 id="incoming-handovers-heading" class="text-sm font-bold text-slate-900 text-balance">
+					<h2 id="incoming-handovers-heading" class="text-sm font-bold text-agri-ink text-balance">
 						Incoming Handover Coverage
 					</h2>
 				</div>
-				<span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200/80 text-[11px] font-bold text-slate-700 tabular-nums">
+				<span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-agri-border text-[11px] font-bold text-slate-700 tabular-nums">
 					{handovers.length}
 				</span>
 			</div>
 
 			{#if loading}
-				<div role="status" aria-live="polite" class="divide-y divide-slate-200/60">
+				<div role="status" aria-live="polite" class="divide-y divide-agri-border/75">
 					<span class="sr-only">Loading handovers...</span>
 					{#each [0, 1, 2] as row (row)}
 						<div class="p-4 sm:p-5 space-y-2.5 animate-pulse" aria-hidden="true">
@@ -207,30 +207,30 @@
 					{/each}
 				</div>
 			{:else if loadError}
-				<div class="p-8 text-center text-xs text-slate-600">
+				<div class="p-8 text-center text-xs text-agri-muted">
 					Incoming coverage requests could not be loaded. Use Retry above to try again.
 				</div>
 			{:else if handovers.length === 0}
-				<div class="p-10 text-center text-sm text-slate-600">
+				<div class="p-10 text-center text-sm text-agri-muted">
 					<p class="font-semibold text-slate-800">No incoming coverage requests</p>
-					<p class="text-xs text-slate-600 mt-0.5 text-pretty">Handover requests assigned to you will appear here.</p>
+					<p class="text-xs text-agri-muted mt-0.5 text-pretty">Handover requests assigned to you will appear here.</p>
 				</div>
 			{:else}
-				<div class="divide-y divide-slate-200/60">
+				<div class="divide-y divide-agri-border/75">
 					{#each handovers as h (h.id)}
-						<article class="p-4 sm:p-5 space-y-3.5 hover:bg-slate-50/50 transition-[background-color] duration-150 ease-out">
+						<article class="p-4 sm:p-5 space-y-3.5 hover:bg-agri-bg/80 transition-[background-color] duration-150 ease-out">
 							<div class="flex items-start justify-between gap-3">
 								<div class="space-y-1 min-w-0">
-									<p class="font-bold text-sm text-slate-900">
-										{h.name} <span class="font-medium text-slate-600">({h.department})</span>
+									<p class="font-bold text-sm text-agri-ink">
+										{h.name} <span class="font-medium text-agri-muted">({h.department})</span>
 									</p>
-									<p class="text-xs text-slate-600 tabular-nums">
+									<p class="text-xs text-agri-muted tabular-nums">
 										<span class="font-semibold text-slate-800">{h.leaveType}</span>
 										<span class="text-slate-400 mx-1.5" aria-hidden="true">•</span>
 										{formatDate(h.startDate)} → {formatDate(h.endDate)}
 									</p>
 									{#if h.handoverNotes}
-										<p class="text-xs text-slate-700 mt-2 bg-slate-50/90 p-3 rounded-xl border border-slate-200/70 text-pretty">
+										<p class="text-xs text-slate-700 mt-2 bg-agri-bg/90 p-3 rounded-xl border border-agri-border text-pretty">
 											{h.handoverNotes}
 										</p>
 									{/if}
@@ -243,17 +243,17 @@
 
 							{#if handoverTasksEnabled && h.handoverTasks && h.handoverTasks.length > 0}
 								<div class="space-y-1.5 pt-1">
-									<p class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Task Checklist</p>
+									<p class="text-[11px] font-semibold uppercase tracking-wider text-agri-muted">Task Checklist</p>
 									<div class="space-y-1.5">
 										{#each h.handoverTasks as task (task.id)}
-											<label class="flex items-center gap-2.5 min-h-[44px] px-3 py-2 rounded-lg border border-slate-200/70 bg-slate-50/50 hover:bg-slate-100/70 text-xs text-slate-800 cursor-pointer transition-[background-color] duration-150 ease-out">
+											<label class="flex items-center gap-2.5 min-h-[44px] px-3 py-2 rounded-lg border border-agri-border bg-agri-bg/50 hover:bg-slate-100/70 text-xs text-slate-800 cursor-pointer transition-[background-color] duration-150 ease-out">
 												<input
 													type="checkbox"
 													checked={task.completed}
 													onchange={(e) => toggleTask(h.id, task.id, e.currentTarget.checked)}
 													class="w-4 h-4 rounded border-slate-300 text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue cursor-pointer"
 												/>
-												<span class="transition-[color] duration-150 ease-out {task.completed ? 'line-through text-slate-600' : 'text-slate-800'}">{task.title}</span>
+												<span class="transition-[color] duration-150 ease-out {task.completed ? 'line-through text-agri-muted' : 'text-slate-800'}">{task.title}</span>
 											</label>
 										{/each}
 									</div>
@@ -300,10 +300,10 @@
 							<i class="fa-solid fa-clock-rotate-left text-sm"></i>
 						</span>
 						<div>
-							<h2 id="toil-form-heading" class="text-sm font-bold text-slate-900 text-balance">
+							<h2 id="toil-form-heading" class="text-sm font-bold text-agri-ink text-balance">
 								Submit Compensation (TOIL) Claim
 							</h2>
-							<p class="text-xs text-slate-600 text-pretty mt-0.5">
+							<p class="text-xs text-agri-muted text-pretty mt-0.5">
 								Claim time worked on weekends or gazetted holidays.
 							</p>
 						</div>
@@ -316,7 +316,7 @@
 				<form onsubmit={submitClaim} class="space-y-3.5">
 					<div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
 						<div>
-							<label for="toil-date" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+							<label for="toil-date" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1.5">
 								Date Worked
 							</label>
 							<input
@@ -324,11 +324,11 @@
 								type="date"
 								bind:value={dateWorked}
 								required
-								class="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white caret-brand-green-dark tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
+								class="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink bg-white caret-brand-green-dark tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
 							/>
 						</div>
 						<div>
-							<label for="toil-hours" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+							<label for="toil-hours" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1.5">
 								Hours Worked
 							</label>
 							<input
@@ -339,12 +339,12 @@
 								step="0.5"
 								bind:value={hoursWorked}
 								required
-								class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white caret-brand-green-dark tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
+								class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink bg-white caret-brand-green-dark tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
 							/>
 						</div>
 					</div>
 					<div>
-						<label for="toil-location" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+						<label for="toil-location" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1.5">
 							Location / Project
 						</label>
 						<input
@@ -352,11 +352,11 @@
 							type="text"
 							bind:value={location}
 							placeholder="e.g. Field Site / Nairobi Office"
-							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white caret-brand-green-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
+							class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink placeholder:text-slate-500 bg-white caret-brand-green-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
 						/>
 					</div>
 					<div>
-						<label for="toil-reason" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+						<label for="toil-reason" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1.5">
 							Work Description
 						</label>
 						<textarea
@@ -365,7 +365,7 @@
 							bind:value={reason}
 							required
 							placeholder="Describe the overtime or weekend duty..."
-							class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white caret-brand-green-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
+							class="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink placeholder:text-slate-500 bg-white caret-brand-green-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
 						></textarea>
 					</div>
 					<button
@@ -383,21 +383,21 @@
 					aria-labelledby="team-toil-claims-heading"
 					class="glass-panel rounded-2xl overflow-hidden"
 				>
-					<div class="px-4 sm:px-6 py-4 bg-white/60 border-b border-slate-200/70 flex items-center justify-between gap-3">
+					<div class="px-4 sm:px-6 py-4 bg-white/60 border-b border-agri-border flex items-center justify-between gap-3">
 						<div class="flex items-center gap-2.5">
 							<span class="text-brand-blue bg-transparent shrink-0" aria-hidden="true">
 								<i class="fa-solid fa-user-check text-sm"></i>
 							</span>
-							<h2 id="team-toil-claims-heading" class="text-sm font-bold text-slate-900 text-balance">
+							<h2 id="team-toil-claims-heading" class="text-sm font-bold text-agri-ink text-balance">
 								Team Pending TOIL Claims
 							</h2>
 						</div>
-						<span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200/80 text-[11px] font-bold text-slate-700 tabular-nums">
+						<span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-agri-border text-[11px] font-bold text-slate-700 tabular-nums">
 							{pendingTeamClaims.length}
 						</span>
 					</div>
 					{#if loading}
-						<div role="status" aria-live="polite" class="divide-y divide-slate-200/60">
+						<div role="status" aria-live="polite" class="divide-y divide-agri-border/75">
 							<span class="sr-only">Loading pending team TOIL claims...</span>
 							{#each [0, 1] as row (row)}
 								<div class="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 animate-pulse" aria-hidden="true">
@@ -410,26 +410,26 @@
 							{/each}
 						</div>
 					{:else if loadError}
-						<div class="p-8 text-center text-xs text-slate-600">
+						<div class="p-8 text-center text-xs text-agri-muted">
 							Team TOIL claims could not be loaded. Use Retry above to try again.
 						</div>
 					{:else if pendingTeamClaims.length === 0}
-						<div class="p-8 text-center text-xs text-slate-600">No pending team TOIL claims awaiting review.</div>
+						<div class="p-8 text-center text-xs text-agri-muted">No pending team TOIL claims awaiting review.</div>
 					{:else}
-						<div class="divide-y divide-slate-200/60 max-h-96 overflow-y-auto">
+						<div class="divide-y divide-agri-border/75 max-h-96 overflow-y-auto">
 							{#each pendingTeamClaims as c (c.claimId)}
-								<article class="px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs hover:bg-slate-50/50 transition-[background-color] duration-150 ease-out">
+								<article class="px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs hover:bg-agri-bg/80 transition-[background-color] duration-150 ease-out">
 									<div class="space-y-1 min-w-0">
-										<p class="font-semibold text-slate-900 tabular-nums">
+										<p class="font-semibold text-agri-ink tabular-nums">
 											{c.name}
 											{#if c.department}
-												<span class="font-medium text-slate-600">({c.department})</span>
+												<span class="font-medium text-agri-muted">({c.department})</span>
 											{/if}
 											<span class="text-slate-400 mx-1" aria-hidden="true">•</span>
 											{formatDate(c.dateWorked)}
 											<span class="text-brand-blue font-bold ml-1">({formatDays(c.daysEarned)}d)</span>
 										</p>
-										<p class="text-slate-600 text-pretty line-clamp-2">{c.reason}</p>
+										<p class="text-agri-muted text-pretty line-clamp-2">{c.reason}</p>
 									</div>
 									<div class="flex flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
 										<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-semibold border {statusBadgeClass(c.status)}">
@@ -464,14 +464,14 @@
 				aria-labelledby="toil-claims-heading"
 				class="glass-panel rounded-2xl overflow-hidden"
 			>
-				<div class="px-4 sm:px-6 py-4 bg-white/60 border-b border-slate-200/70 flex items-center justify-between">
-					<h2 id="toil-claims-heading" class="text-sm font-bold text-slate-900 text-balance">My TOIL Claims</h2>
-					<span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200/80 text-[11px] font-bold text-slate-700 tabular-nums">
+				<div class="px-4 sm:px-6 py-4 bg-white/60 border-b border-agri-border flex items-center justify-between">
+					<h2 id="toil-claims-heading" class="text-sm font-bold text-agri-ink text-balance">My TOIL Claims</h2>
+					<span class="px-2.5 py-0.5 rounded-full bg-slate-100 border border-agri-border text-[11px] font-bold text-slate-700 tabular-nums">
 						{claims.length}
 					</span>
 				</div>
 				{#if loading}
-					<div role="status" aria-live="polite" class="divide-y divide-slate-200/60">
+					<div role="status" aria-live="polite" class="divide-y divide-agri-border/75">
 						<span class="sr-only">Loading your TOIL claims...</span>
 						{#each [0, 1] as row (row)}
 							<div class="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 animate-pulse" aria-hidden="true">
@@ -484,21 +484,21 @@
 						{/each}
 					</div>
 				{:else if loadError}
-					<div class="p-8 text-center text-xs text-slate-600">
+					<div class="p-8 text-center text-xs text-agri-muted">
 						Your TOIL claims could not be loaded. Use Retry above to try again.
 					</div>
 				{:else if claims.length === 0}
-					<div class="p-8 text-center text-xs text-slate-600">No compensation claims submitted yet.</div>
+					<div class="p-8 text-center text-xs text-agri-muted">No compensation claims submitted yet.</div>
 				{:else}
-					<div class="divide-y divide-slate-200/60 max-h-96 overflow-y-auto">
+					<div class="divide-y divide-agri-border/75 max-h-96 overflow-y-auto">
 						{#each claims as c (c.claimId)}
-							<article class="px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs hover:bg-slate-50/50 transition-[background-color] duration-150 ease-out">
+							<article class="px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs hover:bg-agri-bg/80 transition-[background-color] duration-150 ease-out">
 								<div class="space-y-1 min-w-0">
-									<p class="font-semibold text-slate-900 tabular-nums">
+									<p class="font-semibold text-agri-ink tabular-nums">
 										{c.name} <span class="text-slate-400" aria-hidden="true">•</span> {formatDate(c.dateWorked)}
 										<span class="text-brand-blue font-bold ml-1">({formatDays(c.daysEarned)}d)</span>
 									</p>
-									<p class="text-slate-600 text-pretty line-clamp-2">{c.reason}</p>
+									<p class="text-agri-muted text-pretty line-clamp-2">{c.reason}</p>
 								</div>
 								<div class="flex flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
 									<span class="px-2.5 py-0.5 rounded-full font-semibold border {statusBadgeClass(c.status)}">

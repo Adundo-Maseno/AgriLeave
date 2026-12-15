@@ -188,7 +188,7 @@
 				<h1 id="team-approvals-heading" class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-agri-ink text-balance">
 					Team Leave Approvals
 				</h1>
-				<p class="text-sm text-slate-600 text-pretty mt-0.5">
+				<p class="text-sm text-agri-muted text-pretty mt-0.5">
 					Review pending team requests, detect department overlaps, and delegate supervision.
 				</p>
 			</div>
@@ -198,7 +198,7 @@
 			<div
 				role="region"
 				aria-label="Batch approval actions"
-				class="flex flex-wrap items-center justify-between sm:justify-start gap-2.5 w-full sm:w-auto bg-white/95 border border-slate-200/80 px-3.5 py-2 rounded-xl shadow-2xs shrink-0"
+				class="flex flex-wrap items-center justify-between sm:justify-start gap-2.5 w-full sm:w-auto bg-white/95 border border-agri-border px-3.5 py-2 rounded-xl shadow-2xs shrink-0"
 			>
 				<span class="text-xs font-semibold text-slate-700 px-1.5 tabular-nums">
 					{selectedIds.size} selected
@@ -230,7 +230,7 @@
 		aria-labelledby="pending-requests-heading"
 		class="glass-panel rounded-2xl overflow-hidden"
 	>
-		<div class="px-4 sm:px-6 py-4 bg-white/60 border-b border-slate-200/70 flex items-center justify-between gap-4">
+		<div class="px-4 sm:px-6 py-4 bg-white/60 border-b border-agri-border flex items-center justify-between gap-4">
 			<div class="flex items-center gap-3">
 				{#if pending.length > 0}
 					<label class="inline-flex items-center justify-center min-w-[44px] min-h-[44px] -ml-2.5 rounded-xl hover:bg-slate-200/50 {selectablePending.length === 0 ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'} transition-[background-color] duration-150 ease-out">
@@ -245,10 +245,10 @@
 					</label>
 				{/if}
 				<div class="flex items-center gap-2">
-					<h2 id="pending-requests-heading" class="text-sm font-bold text-slate-900 text-balance">
+					<h2 id="pending-requests-heading" class="text-sm font-bold text-agri-ink text-balance">
 						Pending Requests
 					</h2>
-					<span class="px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200/80 text-[11px] font-bold text-slate-700 tabular-nums">
+					<span class="px-2 py-0.5 rounded-full bg-slate-100 border border-agri-border text-[11px] font-bold text-slate-700 tabular-nums">
 						{pending.length}
 					</span>
 				</div>
@@ -265,7 +265,7 @@
 		</div>
 
 		{#if loading}
-			<div role="status" aria-live="polite" class="divide-y divide-slate-200/60">
+			<div role="status" aria-live="polite" class="divide-y divide-agri-border/75">
 				<span class="sr-only">Loading pending approvals...</span>
 				{#each [0, 1, 2] as card (card)}
 					<div class="p-4 sm:p-6 space-y-4 animate-pulse" aria-hidden="true">
@@ -289,7 +289,7 @@
 				{/each}
 			</div>
 		{:else if loadError}
-			<div role="alert" class="p-12 text-center text-sm text-slate-600 space-y-3">
+			<div role="alert" class="p-12 text-center text-sm text-agri-muted space-y-3">
 				<div class="bg-transparent text-rose-700 flex items-center justify-center mx-auto" aria-hidden="true">
 					<i class="fa-solid fa-circle-exclamation text-2xl"></i>
 				</div>
@@ -304,15 +304,15 @@
 				</button>
 			</div>
 		{:else if pending.length === 0}
-			<div class="p-12 text-center text-sm text-slate-600">
+			<div class="p-12 text-center text-sm text-agri-muted">
 				<div class="bg-transparent text-emerald-700 flex items-center justify-center mx-auto mb-2.5" aria-hidden="true">
 					<i class="fa-solid fa-circle-check text-2xl"></i>
 				</div>
-				<p class="font-semibold text-slate-900">All caught up</p>
-				<p class="text-xs text-slate-600 mt-0.5 text-pretty">No pending leave approvals in your queue.</p>
+				<p class="font-semibold text-agri-ink">All caught up</p>
+				<p class="text-xs text-agri-muted mt-0.5 text-pretty">No pending leave approvals in your queue.</p>
 			</div>
 		{:else}
-			<div class="divide-y divide-slate-200/60">
+			<div class="divide-y divide-agri-border/75">
 				{#each pending as app (app.id)}
 					{@const ownApp = isOwnApplication(app)}
 					<article class="p-4 sm:p-6 space-y-4 bg-brand-green-soft/25 hover:bg-brand-green-soft/50 transition-[background-color] duration-150 ease-[var(--ease-out-expo)]">
@@ -339,8 +339,8 @@
 								</span>
 								<div class="space-y-2 min-w-0 flex-1">
 									<div class="flex flex-wrap items-center gap-2">
-										<span class="font-bold text-slate-900">{app.name}</span>
-										<span class="text-xs font-medium text-slate-600">• {app.department}</span>
+										<span class="font-bold text-agri-ink">{app.name}</span>
+										<span class="text-xs font-medium text-agri-muted">• {app.department}</span>
 										<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border {statusBadgeClass(app.status)}">
 											<i class="fa-solid {statusIconClass(app.status)} text-[9px]" aria-hidden="true"></i>
 											<span>{app.status}</span>
@@ -361,20 +361,20 @@
 										{/if}
 									</div>
 									<p class="text-sm text-slate-700 tabular-nums">
-										<strong class="text-slate-900">{app.leaveType}</strong>
+										<strong class="text-agri-ink">{app.leaveType}</strong>
 										<span class="text-slate-400 mx-1.5" aria-hidden="true">•</span>
 										<span>{formatDate(app.startDate)} → {formatDate(app.endDate)}</span>
 										<span class="text-slate-400 mx-1.5" aria-hidden="true">•</span>
-										<strong class="text-slate-900">{formatDays(app.duration)} day(s)</strong>
+										<strong class="text-agri-ink">{formatDays(app.duration)} day(s)</strong>
 									</p>
-									<p class="text-xs bg-slate-50/75 rounded-lg px-3 py-2 text-slate-700 text-pretty">
+									<p class="text-xs bg-agri-bg/85 rounded-lg px-3 py-2 text-slate-700 text-pretty">
 										{app.reason}
 									</p>
 									{#if app.handoverName}
 										<div class="flex flex-wrap items-center gap-2 text-xs text-slate-700">
 											<span class="inline-flex items-center gap-1.5 font-medium text-slate-800">
 												<i class="fa-solid fa-handshake text-brand-blue bg-transparent text-[11px]" aria-hidden="true"></i>
-												<span>Handover: <strong class="font-semibold text-slate-900">{app.handoverName}</strong></span>
+												<span>Handover: <strong class="font-semibold text-agri-ink">{app.handoverName}</strong></span>
 											</span>
 											{#if app.handoverStatus}
 												<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold border {statusBadgeClass(app.handoverStatus)}">
@@ -389,7 +389,7 @@
 												href={app.attachmentUrl}
 												target="_blank"
 												rel="noopener noreferrer"
-												class="min-h-[44px] px-3.5 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-emerald-800 hover:text-emerald-900 text-xs font-semibold inline-flex items-center gap-2 transition-[background-color,color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
+												class="min-h-[44px] px-3.5 py-2 rounded-xl bg-agri-bg hover:bg-slate-100 border border-agri-border text-emerald-800 hover:text-emerald-900 text-xs font-semibold inline-flex items-center gap-2 transition-[background-color,color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 											>
 												<i class="fa-solid fa-paperclip bg-transparent text-emerald-700 shrink-0" aria-hidden="true"></i>
 												<span>View Supporting Document</span>
@@ -405,7 +405,7 @@
 									type="button"
 									onclick={() => checkClashes(app)}
 									disabled={checkingClashId === app.id}
-									class="col-span-2 sm:col-span-1 min-h-[44px] px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200/80 text-slate-800 text-xs font-semibold cursor-pointer transition-[background-color,border-color,transform] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700 inline-flex items-center justify-center gap-1.5"
+									class="col-span-2 sm:col-span-1 min-h-[44px] px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-agri-border text-slate-800 text-xs font-semibold cursor-pointer transition-[background-color,border-color,transform] duration-150 ease-out active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-700 inline-flex items-center justify-center gap-1.5"
 								>
 									<i class="fa-solid {checkingClashId === app.id ? 'fa-circle-notch fa-spin' : 'fa-people-arrows'}" aria-hidden="true"></i>
 									<span>{checkingClashId === app.id ? 'Checking...' : 'Check Clashes'}</span>
@@ -441,7 +441,7 @@
 									type="text"
 									bind:value={comments[app.id]}
 									placeholder="Optional supervisor comment..."
-									class="flex-1 min-w-0 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200/90 text-base sm:text-xs text-slate-900 placeholder:text-slate-500 bg-white caret-brand-green-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
+									class="flex-1 min-w-0 min-h-[44px] px-3.5 py-2 rounded-xl border border-agri-border text-base sm:text-xs text-agri-ink placeholder:text-slate-500 bg-white caret-brand-green-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
 								/>
 							</div>
 							<div class="flex flex-wrap gap-1.5" aria-label="Quick comment chips">
@@ -461,7 +461,7 @@
 							<div
 								role="status"
 								aria-live="polite"
-								class="sm:ml-9 border-t border-slate-200/70 pt-3 text-xs {clashResults[app.id].length > 0
+								class="sm:ml-9 border-t border-agri-border pt-3 text-xs {clashResults[app.id].length > 0
 									? 'text-amber-950'
 									: 'text-emerald-900'}"
 							>
@@ -500,10 +500,10 @@
 					<i class="fa-solid fa-user-shield text-base"></i>
 				</span>
 				<div>
-					<h2 id="acting-supervisor-heading" class="text-base font-bold text-slate-900 text-balance">
+					<h2 id="acting-supervisor-heading" class="text-base font-bold text-agri-ink text-balance">
 						Acting Supervisor Delegation
 					</h2>
-					<p class="text-xs text-slate-600 text-pretty mt-0.5">
+					<p class="text-xs text-agri-muted text-pretty mt-0.5">
 						Temporarily delegate your approval authority while away.
 					</p>
 				</div>
@@ -518,13 +518,13 @@
 
 		<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
 			<div class="sm:col-span-2">
-				<label for="acting-email" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+				<label for="acting-email" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1.5">
 					Delegate Colleague
 				</label>
 				<select
 					id="acting-email"
 					bind:value={actingEmail}
-					class="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white caret-brand-green-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
+					class="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink bg-white caret-brand-green-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
 				>
 					<option value="">Select colleague...</option>
 					{#each colleagues as col (col.email)}
@@ -533,18 +533,18 @@
 				</select>
 			</div>
 			<div>
-				<label for="acting-start" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+				<label for="acting-start" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1.5">
 					Start Date
 				</label>
 				<input
 					id="acting-start"
 					type="date"
 					bind:value={actingStartDate}
-					class="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white caret-brand-green-dark tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
+					class="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink bg-white caret-brand-green-dark tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
 				/>
 			</div>
 			<div>
-				<label for="acting-end" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-1.5">
+				<label for="acting-end" class="block text-[11px] font-semibold uppercase tracking-wider text-agri-muted mb-1.5">
 					End Date
 				</label>
 				<input
@@ -552,7 +552,7 @@
 					type="date"
 					bind:value={actingEndDate}
 					min={actingStartDate}
-					class="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 bg-white caret-brand-green-dark tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
+					class="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink bg-white caret-brand-green-dark tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
 				/>
 			</div>
 		</div>
@@ -565,7 +565,7 @@
 					type="text"
 					bind:value={actingNotes}
 					placeholder="Delegation notes (optional)..."
-					class="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-200/90 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 bg-white caret-brand-green-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
+					class="w-full min-w-0 max-w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-agri-border text-base sm:text-sm text-agri-ink placeholder:text-slate-500 bg-white caret-brand-green-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue focus-visible:border-brand-green-dark transition-[border-color,box-shadow] duration-150 ease-[var(--ease-out-expo)]"
 				/>
 			</div>
 			<div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
