@@ -864,4 +864,14 @@
 		-webkit-backdrop-filter: none !important;
 		box-shadow: none !important;
 	}
+
+	thead {
+		display: table-header-group;
+	}
+
+	tr,
+	.print-avoid-break {
+		break-inside: avoid;
+		page-break-inside: avoid;
+	}
 }

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { api, ApiError, type LeaveApplication, type StaffMember } from '$lib/api';
+	import { appState } from '$lib/nav.svelte';
 	import { formatDate, formatDays, statusBadgeClass } from '$lib/format';
 	import { notifySuccess } from '$lib/toast.svelte';
 
@@ -421,9 +422,46 @@
 		URL.revokeObjectURL(url);
 		notifySuccess(`Exported ${rows.length} rows to ${filename}`);
 	}
+
+	const REPORT_TITLES: Record<ReportViewType, string> = {
+		overview: 'Overview & Staff Balances Report',
+		utilization: 'Leave Utilization Breakdown Report',
+		deficit: 'Deficit & Overdrawn Analysis Report',
+		trends: 'Monthly Leave Trends Report',
+		applications: 'Leave Applications Audit Log'
+	};
+
+	let printedAtLabel = $state('');
+
+	const currentUser = $derived(appState.bootstrap?.user);
+	const reportTitle = $derived(REPORT_TITLES[reportType]);
+	const totalApprovedTrendDays = $derived(
+		Math.round(monthlyTrends.reduce((sum, m) => sum + m.approvedDays, 0) * 1000) / 1000
+	);
+	const totalApprovedTrendApps = $derived(
+		monthlyTrends.reduce((sum, m) => sum + m.approvedCount, 0)
+	);
+	const totalFilteredAppDays = $derived(
+		Math.round(
+			filteredApplications
+				.filter((a) => a.status === 'Approved')
+				.reduce((sum, a) => sum + (Number(a.duration) || 0), 0) * 1000
+		) / 1000
+	);
+
+	function printReport() {
+		printedAtLabel = new Date().toLocaleString('en-KE', {
+			day: '2-digit',
+			month: 'short',
+			year: 'numeric',
+			hour: '2-digit',
+			minute: '2-digit'
+		});
+		queueMicrotask(() => window.print());
+	}
 </script>
 
-<div class="space-y-6 animate-fade-in">
+<div class="space-y-6 animate-fade-in print:hidden">
 	<!-- Reports Header -->
 	<section
 		aria-labelledby="reports-heading"
@@ -453,6 +491,16 @@
 			>
 				<i class="fa-solid fa-rotate-right {refreshing ? 'fa-spin' : ''}" aria-hidden="true"></i>
 				<span>{refreshing ? 'Refreshing…' : 'Refresh'}</span>
+			</button>
+
+			<button
+				type="button"
+				onclick={printReport}
+				disabled={loading}
+				class="min-h-[44px] px-4 py-2.5 rounded-xl bg-white hover:bg-brand-blue-soft hover:text-brand-blue text-agri-ink border border-agri-border text-xs font-semibold inline-flex items-center justify-center gap-2 transition-ui pressable cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
+			>
+				<i class="fa-solid fa-print" aria-hidden="true"></i>
+				<span>Print Report</span>
 			</button>
 
 			<button
@@ -1099,3 +1147,313 @@
 		</section>
 	{/if}
 </div>
+
+<!-- Dedicated Corporate Print Layout -->
+<section
+	class="hidden print:block bg-white text-agri-ink text-xs leading-relaxed"
+	aria-label="Printable HR Report"
+>
+	<div class="space-y-5">
+		<!-- Corporate Letterhead -->
+		<header class="pb-4 border-b-2 border-brand-green-dark flex items-start justify-between gap-4">
+			<div class="flex items-center gap-3">
+				<img
+					src="/images/agri-experience-logo.png"
+					alt="Agri Experience Limited"
+					class="h-12 w-auto object-contain"
+				/>
+				<div>
+					<p class="text-[10px] font-bold uppercase tracking-[0.14em] text-brand-green-dark">
+						Agri Experience Limited
+					</p>
+					<h1 class="text-xl font-bold text-agri-ink tracking-tight">
+						{reportTitle}
+					</h1>
+					<p class="text-[11px] text-agri-muted">
+						Leave Year: <strong class="text-agri-ink">{selectedYear}</strong>
+						• Department: <strong class="text-agri-ink">{selectedDepartment === 'all' ? 'All Departments' : selectedDepartment}</strong>
+						{#if reportType === 'applications' && appStatusFilter !== 'all'}
+							• Status: <strong class="text-agri-ink">{appStatusFilter}</strong>
+						{/if}
+						{#if (reportType === 'overview' || reportType === 'utilization') && deficitFilter !== 'all'}
+							• Filter: <strong class="text-agri-ink">{deficitFilter === 'deficit' ? 'Deficit Only' : 'Healthy Only'}</strong>
+						{/if}
+						{#if searchQuery.trim()}
+							• Search: <strong class="text-agri-ink">"{searchQuery.trim()}"</strong>
+						{/if}
+					</p>
+				</div>
+			</div>
+			<div class="text-right tabular-nums shrink-0">
+				<p class="text-[10px] uppercase tracking-wider text-slate-500">Official HR Report</p>
+				<p class="font-semibold text-agri-ink">{currentUser?.name || 'HR Administrator'}</p>
+				<p class="text-[11px] text-agri-muted mt-0.5">
+					Generated: {printedAtLabel || new Date().toLocaleDateString('en-KE', { day: '2-digit', month: 'short', year: 'numeric' })}
+				</p>
+			</div>
+		</header>
+
+		<!-- Executive KPI Summary Strip -->
+		<div class="grid grid-cols-4 gap-3 print-avoid-break">
+			<div class="p-3 rounded-lg border border-slate-300">
+				<p class="text-[10px] font-bold uppercase tracking-wider text-agri-muted">Active Staff</p>
+				<p class="text-lg font-extrabold text-agri-ink tabular-nums mt-0.5">{summaryKpis.activeStaff}</p>
+				<p class="text-[10px] text-agri-muted">{selectedDepartment === 'all' ? 'Company-wide' : selectedDepartment}</p>
+			</div>
+			<div class="p-3 rounded-lg border border-slate-300">
+				<p class="text-[10px] font-bold uppercase tracking-wider text-brand-green-dark">Approved Leave ({selectedYear})</p>
+				<p class="text-lg font-extrabold text-agri-ink tabular-nums mt-0.5">{formatDays(summaryKpis.approvedDays)} d</p>
+				<p class="text-[10px] text-agri-muted">{summaryKpis.approvedCount} approved request(s)</p>
+			</div>
+			<div class="p-3 rounded-lg border border-slate-300">
+				<p class="text-[10px] font-bold uppercase tracking-wider text-brand-blue">Pending Queue</p>
+				<p class="text-lg font-extrabold text-agri-ink tabular-nums mt-0.5">{summaryKpis.pendingCount}</p>
+				<p class="text-[10px] text-agri-muted">Awaiting review in {selectedYear}</p>
+			</div>
+			<div class="p-3 rounded-lg border border-slate-300">
+				<p class="text-[10px] font-bold uppercase tracking-wider text-rose-700">Staff in Deficit</p>
+				<p class="text-lg font-extrabold text-agri-ink tabular-nums mt-0.5">{summaryKpis.deficitCount}</p>
+				<p class="text-[10px] text-agri-muted">
+					{summaryKpis.totalDeficitDays > 0 ? `-${formatDays(summaryKpis.totalDeficitDays)} d total overdrawn` : 'No active deficits'}
+				</p>
+			</div>
+		</div>
+
+		{#if reportType === 'overview' || reportType === 'utilization'}
+			{#if reportType === 'utilization'}
+				<!-- Leave Type Utilization Table -->
+				<div class="space-y-2">
+					<h2 class="text-xs font-bold uppercase tracking-wider text-brand-green-dark border-b border-slate-300 pb-1">
+						Approved Leave by Type ({selectedYear})
+					</h2>
+					<table class="w-full text-left border-collapse text-[11px]">
+						<thead>
+							<tr class="border-b border-slate-400 bg-slate-50 text-[10px] uppercase tracking-wider text-slate-700">
+								<th class="py-2 px-2.5 font-bold">Leave Type</th>
+								<th class="py-2 px-2.5 font-bold text-right">Requests</th>
+								<th class="py-2 px-2.5 font-bold text-right">Approved Days</th>
+								<th class="py-2 px-2.5 font-bold text-right">Relative Share</th>
+							</tr>
+						</thead>
+						<tbody class="divide-y divide-slate-200">
+							{#if leaveTypeBreakdown.length === 0}
+								<tr>
+									<td colspan="4" class="py-4 text-center text-agri-muted">No approved leave recorded for {selectedYear}.</td>
+								</tr>
+							{:else}
+								{#each leaveTypeBreakdown as item (item.leaveType)}
+									<tr>
+										<td class="py-2 px-2.5 font-semibold text-agri-ink">{item.leaveType}</td>
+										<td class="py-2 px-2.5 text-right tabular-nums">{item.count}</td>
+										<td class="py-2 px-2.5 text-right tabular-nums font-semibold">{formatDays(item.days)} d</td>
+										<td class="py-2 px-2.5 text-right tabular-nums">{item.pct}%</td>
+									</tr>
+								{/each}
+							{/if}
+						</tbody>
+					</table>
+				</div>
+			{/if}
+
+			<!-- Department Summary Table -->
+			<div class="space-y-2">
+				<h2 class="text-xs font-bold uppercase tracking-wider text-brand-blue border-b border-slate-300 pb-1">
+					Department Summary ({selectedYear})
+				</h2>
+				<table class="w-full text-left border-collapse text-[11px]">
+					<thead>
+						<tr class="border-b border-slate-400 bg-slate-50 text-[10px] uppercase tracking-wider text-slate-700">
+							<th class="py-2 px-2.5 font-bold">Department</th>
+							<th class="py-2 px-2.5 font-bold text-right">Staff</th>
+							<th class="py-2 px-2.5 font-bold text-right">Approved Days</th>
+							<th class="py-2 px-2.5 font-bold text-right">Pending</th>
+							<th class="py-2 px-2.5 font-bold text-right">Available Pool</th>
+							<th class="py-2 px-2.5 font-bold text-right">Deficit</th>
+						</tr>
+					</thead>
+					<tbody class="divide-y divide-slate-200">
+						{#if departmentBreakdown.length === 0}
+							<tr>
+								<td colspan="6" class="py-4 text-center text-agri-muted">No departmental records match the current filters.</td>
+							</tr>
+						{:else}
+							{#each departmentBreakdown as dept (dept.department)}
+								<tr>
+									<td class="py-2 px-2.5 font-semibold text-agri-ink">{dept.department}</td>
+									<td class="py-2 px-2.5 text-right tabular-nums">{dept.staffCount}</td>
+									<td class="py-2 px-2.5 text-right tabular-nums font-semibold">{formatDays(dept.approvedDays)} d</td>
+									<td class="py-2 px-2.5 text-right tabular-nums">{dept.pendingCount}</td>
+									<td class="py-2 px-2.5 text-right tabular-nums">{formatDays(dept.totalAvailable)} d</td>
+									<td class="py-2 px-2.5 text-right tabular-nums {dept.deficitDays > 0 ? 'font-bold text-rose-700' : 'text-slate-500'}">
+										{dept.deficitDays > 0 ? `-${formatDays(dept.deficitDays)} d` : '—'}
+									</td>
+								</tr>
+							{/each}
+						{/if}
+					</tbody>
+				</table>
+			</div>
+		{/if}
+
+		{#if reportType === 'overview' || reportType === 'deficit'}
+			<!-- Staff Balances / Deficit Table -->
+			<div class="space-y-2">
+				<h2 class="text-xs font-bold uppercase tracking-wider text-brand-green-dark border-b border-slate-300 pb-1">
+					{reportType === 'deficit' ? 'Staff with Overdrawn / Deficit Annual Balances' : 'Staff Leave Balances Ledger'} ({filteredStaff.length})
+				</h2>
+				<table class="w-full text-left border-collapse text-[11px]">
+					<thead>
+						<tr class="border-b border-slate-400 bg-slate-50 text-[10px] uppercase tracking-wider text-slate-700">
+							<th class="py-2 px-2 font-bold">Staff Member</th>
+							<th class="py-2 px-2 font-bold">Department</th>
+							<th class="py-2 px-2 font-bold text-right">Accrued</th>
+							<th class="py-2 px-2 font-bold text-right">Used</th>
+							<th class="py-2 px-2 font-bold text-right">Annual Avail.</th>
+							<th class="py-2 px-2 font-bold text-right">Deficit</th>
+							<th class="py-2 px-2 font-bold text-right">BFW</th>
+							<th class="py-2 px-2 font-bold text-right">TOIL</th>
+							<th class="py-2 px-2 font-bold text-right">Sick Avail.</th>
+							<th class="py-2 px-2 font-bold text-right">Total Avail.</th>
+						</tr>
+					</thead>
+					<tbody class="divide-y divide-slate-200">
+						{#if filteredStaff.length === 0}
+							<tr>
+								<td colspan="10" class="py-4 text-center text-agri-muted">No staff records match the current filters.</td>
+							</tr>
+						{:else}
+							{#each filteredStaff as staff (staff.email)}
+								{@const deficit = staff.balances?.annual?.deficit ?? 0}
+								<tr>
+									<td class="py-2 px-2">
+										<p class="font-semibold text-agri-ink">{staff.name}</p>
+										<p class="text-[10px] text-agri-muted">{staff.email}</p>
+									</td>
+									<td class="py-2 px-2">{staff.department}</td>
+									<td class="py-2 px-2 text-right tabular-nums">{formatDays(staff.balances?.annual?.accrued)}</td>
+									<td class="py-2 px-2 text-right tabular-nums">{formatDays(staff.balances?.annual?.used)}</td>
+									<td class="py-2 px-2 text-right tabular-nums font-semibold">{formatDays(staff.balances?.annual?.available)}</td>
+									<td class="py-2 px-2 text-right tabular-nums {deficit > 0 ? 'font-bold text-rose-700' : 'text-slate-500'}">
+										{deficit > 0 ? `-${formatDays(deficit)}` : '—'}
+									</td>
+									<td class="py-2 px-2 text-right tabular-nums">{formatSparseDays(staff.balances?.broughtForward?.available)}</td>
+									<td class="py-2 px-2 text-right tabular-nums">{formatSparseDays(staff.balances?.compensation?.balance)}</td>
+									<td class="py-2 px-2 text-right tabular-nums">{formatSparseDays(staff.balances?.sick?.available)}</td>
+									<td class="py-2 px-2 text-right tabular-nums font-bold">{formatDays(staff.balances?.totalAvailable ?? 0)} d</td>
+								</tr>
+							{/each}
+						{/if}
+					</tbody>
+				</table>
+			</div>
+		{/if}
+
+		{#if reportType === 'trends'}
+			<!-- Monthly Trends Table -->
+			<div class="space-y-2">
+				<h2 class="text-xs font-bold uppercase tracking-wider text-brand-blue border-b border-slate-300 pb-1">
+					Monthly Leave Activity ({selectedYear})
+				</h2>
+				<table class="w-full text-left border-collapse text-[11px]">
+					<thead>
+						<tr class="border-b border-slate-400 bg-slate-50 text-[10px] uppercase tracking-wider text-slate-700">
+							<th class="py-2 px-2.5 font-bold">Month</th>
+							<th class="py-2 px-2.5 font-bold text-right">Approved Requests</th>
+							<th class="py-2 px-2.5 font-bold text-right">Approved Days</th>
+							<th class="py-2 px-2.5 font-bold text-right">Pending</th>
+							<th class="py-2 px-2.5 font-bold text-right">Declined</th>
+							<th class="py-2 px-2.5 font-bold text-right">Peak Index</th>
+						</tr>
+					</thead>
+					<tbody class="divide-y divide-slate-200">
+						{#each monthlyTrends as m (m.monthIndex)}
+							<tr>
+								<td class="py-2 px-2.5 font-semibold text-agri-ink">{m.label}</td>
+								<td class="py-2 px-2.5 text-right tabular-nums">{m.approvedCount}</td>
+								<td class="py-2 px-2.5 text-right tabular-nums font-semibold">{formatDays(m.approvedDays)} d</td>
+								<td class="py-2 px-2.5 text-right tabular-nums">{m.pendingCount}</td>
+								<td class="py-2 px-2.5 text-right tabular-nums">{m.declinedCount}</td>
+								<td class="py-2 px-2.5 text-right tabular-nums">{m.pct}%</td>
+							</tr>
+						{/each}
+					</tbody>
+					<tfoot>
+						<tr class="border-t-2 border-slate-400 bg-slate-50 font-bold">
+							<td class="py-2 px-2.5">Total ({selectedYear})</td>
+							<td class="py-2 px-2.5 text-right tabular-nums">{totalApprovedTrendApps}</td>
+							<td class="py-2 px-2.5 text-right tabular-nums">{formatDays(totalApprovedTrendDays)} d</td>
+							<td class="py-2 px-2.5 text-right tabular-nums">{monthlyTrends.reduce((s, m) => s + m.pendingCount, 0)}</td>
+							<td class="py-2 px-2.5 text-right tabular-nums">{monthlyTrends.reduce((s, m) => s + m.declinedCount, 0)}</td>
+							<td class="py-2 px-2.5 text-right">—</td>
+						</tr>
+					</tfoot>
+				</table>
+			</div>
+		{/if}
+
+		{#if reportType === 'applications'}
+			<!-- All Applications Audit Table -->
+			<div class="space-y-2">
+				<h2 class="text-xs font-bold uppercase tracking-wider text-brand-green-dark border-b border-slate-300 pb-1">
+					Leave Applications Audit Log ({filteredApplications.length} records • {formatDays(totalFilteredAppDays)} approved days)
+				</h2>
+				<table class="w-full text-left border-collapse text-[11px]">
+					<thead>
+						<tr class="border-b border-slate-400 bg-slate-50 text-[10px] uppercase tracking-wider text-slate-700">
+							<th class="py-2 px-2 font-bold">Application ID</th>
+							<th class="py-2 px-2 font-bold">Staff Member</th>
+							<th class="py-2 px-2 font-bold">Department</th>
+							<th class="py-2 px-2 font-bold">Leave Type</th>
+							<th class="py-2 px-2 font-bold">Dates</th>
+							<th class="py-2 px-2 font-bold text-right">Duration</th>
+							<th class="py-2 px-2 font-bold">Status</th>
+						</tr>
+					</thead>
+					<tbody class="divide-y divide-slate-200">
+						{#if filteredApplications.length === 0}
+							<tr>
+								<td colspan="7" class="py-4 text-center text-agri-muted">No leave applications match the current filters.</td>
+							</tr>
+						{:else}
+							{#each filteredApplications as app (app.id)}
+								<tr>
+									<td class="py-2 px-2 font-mono text-[10px]">{app.id}</td>
+									<td class="py-2 px-2">
+										<p class="font-semibold text-agri-ink">{app.name}</p>
+										<p class="text-[10px] text-agri-muted">{app.email}</p>
+									</td>
+									<td class="py-2 px-2">{app.department}</td>
+									<td class="py-2 px-2">{app.leaveType}</td>
+									<td class="py-2 px-2 tabular-nums whitespace-nowrap">
+										{formatDate(app.startDate)}{app.startDate !== app.endDate ? ` – ${formatDate(app.endDate)}` : ''}
+									</td>
+									<td class="py-2 px-2 text-right tabular-nums font-semibold">{formatDays(app.duration)} d</td>
+									<td class="py-2 px-2 font-semibold">{displayApplicationStatus(app)}</td>
+								</tr>
+							{/each}
+						{/if}
+					</tbody>
+				</table>
+			</div>
+		{/if}
+
+		<!-- Sign-Off & Footer -->
+		<footer class="pt-6 mt-6 border-t border-slate-300 print-avoid-break space-y-5">
+			<div class="grid grid-cols-2 gap-8 text-[11px]">
+				<div>
+					<p class="text-[10px] font-bold uppercase tracking-wider text-agri-muted">Prepared By</p>
+					<div class="mt-6 border-b border-slate-400"></div>
+					<p class="mt-1 text-agri-muted">{currentUser?.name || 'HR Administrator'} • Signature &amp; Date</p>
+				</div>
+				<div>
+					<p class="text-[10px] font-bold uppercase tracking-wider text-agri-muted">Reviewed / Approved By</p>
+					<div class="mt-6 border-b border-slate-400"></div>
+					<p class="mt-1 text-agri-muted">HR / Management Sign-Off • Signature &amp; Date</p>
+				</div>
+			</div>
+			<p class="text-[10px] text-slate-500 text-center">
+				AgriLeave Human Resources Management System • Agri Experience Limited • Confidential Internal Document
+			</p>
+		</footer>
+	</div>
+</section>
