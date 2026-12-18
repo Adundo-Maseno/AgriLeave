@@ -1284,28 +1284,34 @@
 						</p>
 					</div>
 				</div>
-				<div class="text-right tabular-nums">
+				<div class="text-right tabular-nums shrink-0">
 					<p class="text-[10px] uppercase tracking-wider text-slate-500">Generated</p>
 					<p class="font-semibold text-agri-ink">{generatedOnLabel}</p>
-					<p class="text-[11px] text-agri-muted mt-0.5">
-						{filtered.length} record(s) • {formatDays(statementApprovedDays)} approved d
+					<p class="text-[11px] text-agri-muted mt-0.5 whitespace-nowrap">
+						{filtered.length} {filtered.length === 1 ? 'record' : 'records'} • {formatDays(statementApprovedDays)} approved {statementApprovedDays === 1 ? 'day' : 'days'}
 					</p>
 				</div>
 			</header>
 
-			<!-- Employee Info Bar -->
-			<div class="grid grid-cols-3 gap-3 p-3 rounded-xl border border-slate-300">
-				<div>
-					<span class="block text-[10px] uppercase tracking-wider text-slate-500">Employee</span>
-					<strong class="text-agri-ink">{user?.name || '—'}</strong>
+			<!-- Employee & Statement Summary Bar -->
+			<div class="grid grid-cols-4 gap-3 p-3.5 rounded-xl border border-slate-300 bg-slate-50/50 print-avoid-break">
+				<div class="min-w-0">
+					<span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500">Employee</span>
+					<strong class="text-agri-ink block truncate mt-0.5">{user?.name || '—'}</strong>
 				</div>
-				<div>
-					<span class="block text-[10px] uppercase tracking-wider text-slate-500">Email</span>
-					<strong class="text-agri-ink">{user?.email || '—'}</strong>
+				<div class="min-w-0">
+					<span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500">Email</span>
+					<strong class="text-agri-ink block truncate mt-0.5">{user?.email || '—'}</strong>
 				</div>
-				<div>
-					<span class="block text-[10px] uppercase tracking-wider text-slate-500">Department</span>
-					<strong class="text-agri-ink">{user?.department || '—'}</strong>
+				<div class="min-w-0">
+					<span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500">Department</span>
+					<strong class="text-agri-ink block truncate mt-0.5">{user?.department || '—'}</strong>
+				</div>
+				<div class="text-right tabular-nums">
+					<span class="block text-[10px] font-semibold uppercase tracking-wider text-brand-green-dark">Approved Total</span>
+					<strong class="text-agri-ink block mt-0.5">
+						{formatDays(statementApprovedDays)} {statementApprovedDays === 1 ? 'day' : 'days'}
+					</strong>
 				</div>
 			</div>
 
@@ -1325,17 +1331,17 @@
 				<tbody class="divide-y divide-agri-border/75">
 					{#each filtered as app (app.id)}
 						<tr>
-							<td class="px-2.5 py-2 border-r border-agri-border font-mono text-[11px] tabular-nums whitespace-nowrap">
+							<td class="px-2.5 py-2 border-r border-agri-border font-mono text-[10px] tabular-nums whitespace-nowrap">
 								{app.id}
 							</td>
-							<td class="px-2.5 py-2 border-r border-agri-border font-semibold text-agri-ink">
+							<td class="px-2.5 py-2 border-r border-agri-border font-semibold text-agri-ink whitespace-nowrap">
 								{app.leaveType}
 							</td>
 							<td class="px-2.5 py-2 border-r border-agri-border tabular-nums whitespace-nowrap">
 								{formatDate(app.startDate)}{app.startDate !== app.endDate ? ` – ${formatDate(app.endDate)}` : ''}
 							</td>
 							<td class="px-2.5 py-2 border-r border-agri-border text-right font-semibold tabular-nums whitespace-nowrap">
-								{formatDays(app.duration)} d{app.leaveMode === 'Hourly' && app.hours ? ` (${app.hours}h)` : ''}
+								{formatDays(app.duration)} {Number(app.duration) === 1 ? 'day' : 'days'}{app.leaveMode === 'Hourly' && app.hours ? ` (${app.hours}h)` : ''}
 							</td>
 							<td class="px-2.5 py-2 border-r border-agri-border font-semibold whitespace-nowrap">
 								{displayStatusLabel(app)}
@@ -1349,6 +1355,17 @@
 						</tr>
 					{/each}
 				</tbody>
+				<tfoot>
+					<tr class="bg-slate-100 border-t-2 border-slate-400 font-bold text-agri-ink">
+						<td colspan="3" class="px-2.5 py-2 border-r border-agri-border text-[11px]">
+							Total Approved Leave ({filtered.length} {filtered.length === 1 ? 'record' : 'records'} shown)
+						</td>
+						<td class="px-2.5 py-2 border-r border-agri-border text-right tabular-nums whitespace-nowrap">
+							{formatDays(statementApprovedDays)} {statementApprovedDays === 1 ? 'day' : 'days'}
+						</td>
+						<td colspan="3" class="px-2.5 py-2"></td>
+					</tr>
+				</tfoot>
 			</table>
 
 			<footer class="pt-3 border-t border-agri-border flex items-center justify-between text-[10px] text-slate-500">
