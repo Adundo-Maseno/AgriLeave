@@ -89,6 +89,35 @@
 	let deactivateTarget = $state<{ email: string; name: string } | null>(null);
 	let deleteTarget = $state<{ email: string; name: string } | null>(null);
 	let deletingEmail = $state<string | null>(null);
+	let openActionMenu = $state<{
+		staff: StaffMember;
+		top: number;
+		right: number;
+		openUp: boolean;
+	} | null>(null);
+
+	function closeActionMenu() {
+		openActionMenu = null;
+	}
+
+	function toggleActionMenu(s: StaffMember, event: MouseEvent) {
+		event.stopPropagation();
+		if (openActionMenu?.staff.email === s.email) {
+			openActionMenu = null;
+			return;
+		}
+		const btn = event.currentTarget as HTMLElement | null;
+		if (!btn) return;
+		const rect = btn.getBoundingClientRect();
+		const spaceBelow = window.innerHeight - rect.bottom;
+		const openUp = spaceBelow < 240 && rect.top > 240;
+		openActionMenu = {
+			staff: s,
+			top: openUp ? rect.top - 6 : rect.bottom + 6,
+			right: Math.max(12, window.innerWidth - rect.right),
+			openUp
+		};
+	}
 
 	let resetPwTarget = $state<StaffMember | null>(null);
 	let resetCustomPassword = $state('');
@@ -376,7 +405,9 @@
 
 	function handleWindowKeydown(e: KeyboardEvent) {
 		if (e.key !== 'Escape') return;
-		if (showStaffModal && !savingStaff) {
+		if (openActionMenu) {
+			openActionMenu = null;
+		} else if (showStaffModal && !savingStaff) {
 			showStaffModal = false;
 		} else if (awardTarget && !awarding) {
 			awardTarget = null;
@@ -408,7 +439,12 @@
 	}
 </script>
 
-<svelte:window onkeydown={handleWindowKeydown} />
+<svelte:window
+	onkeydown={handleWindowKeydown}
+	onclick={closeActionMenu}
+	onresize={closeActionMenu}
+	onscroll={closeActionMenu}
+/>
 
 <div class="space-y-6 animate-fade-in">
 	<!-- Header -->
@@ -548,23 +584,28 @@
 				{/if}
 			</div>
 		{:else}
-			<!-- Mobile Card List -->
-			<div class="md:hidden divide-y divide-agri-border/75">
+			<!-- Mobile & Tablet Card Grid -->
+			<div class="lg:hidden grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:gap-3 sm:p-4 divide-agri-border/75">
 				{#each filtered as s (s.email)}
 					{@const isSelf = s.email.toLowerCase() === currentUserEmail}
 					{@const annualDeficit = Number(s.balances?.annual?.deficit || 0)}
 					{@const sickAvail = Number(s.balances?.sick?.available ?? defaultSickAllocation)}
 					{@const sickAlloc = Number(s.balances?.sick?.allocation ?? defaultSickAllocation)}
-					<article class="p-4 space-y-3 {!s.active ? 'opacity-65' : ''}">
+					<article class="p-4 sm:rounded-xl sm:border sm:border-agri-border sm:bg-agri-surface/75 space-y-3 {!s.active ? 'opacity-65' : ''}">
 						<div class="space-y-1 min-w-0">
-							<div class="flex flex-wrap items-center gap-2">
+							<div class="flex flex-wrap items-center gap-1.5">
 								<span class="font-bold text-sm text-agri-ink">{s.name}</span>
+								{#if s.isSuperAdmin}
+									<span class="px-1.5 py-0.5 rounded-md bg-brand-blue-soft text-brand-blue text-[10px] font-semibold uppercase tracking-wider">
+										System
+									</span>
+								{/if}
 								{#if !s.active}
 									<span class="px-1.5 py-0.5 rounded-md bg-agri-bg border border-agri-border text-agri-muted text-[10px] font-semibold uppercase tracking-wider">
 										Inactive
 									</span>
 								{/if}
-								{#if !s.eligibleForLeave}
+								{#if !s.eligibleForLeave && !s.isSuperAdmin}
 									<span class="px-1.5 py-0.5 rounded-md bg-status-pending-bg text-status-pending-text text-[10px] font-semibold uppercase tracking-wider">
 										Ineligible
 									</span>
@@ -682,59 +723,77 @@
 				{/each}
 			</div>
 
-			<!-- Desktop Table -->
-			<div class="hidden md:block overflow-x-auto">
+			<!-- Laptop & Desktop Table -->
+			<div class="hidden lg:block overflow-x-auto">
 				<table class="w-full text-left border-collapse text-xs">
 					<thead>
 						<tr class="bg-agri-bg/90 border-b border-agri-border text-[11px] font-semibold uppercase tracking-wider text-agri-muted">
-							<th scope="col" class="px-5 py-3.5">Staff Member</th>
-							<th scope="col" class="px-4 py-3.5">Role &amp; Dept</th>
-							<th scope="col" class="px-4 py-3.5">Supervisor</th>
-							<th scope="col" class="px-3.5 py-3.5 text-right tabular-nums">Annual</th>
-							<th scope="col" class="px-3.5 py-3.5 text-right tabular-nums">Sick</th>
-							<th scope="col" class="px-3.5 py-3.5 text-right tabular-nums">BFW</th>
+							<th scope="col" class="px-4 xl:px-5 py-3.5">Staff Member</th>
+							<th scope="col" class="px-3 xl:px-4 py-3.5">Role &amp; Dept</th>
+							<th scope="col" class="hidden xl:table-cell px-4 py-3.5">Supervisor</th>
+							<th scope="col" class="px-3 py-3.5 text-right tabular-nums">Annual</th>
+							<th scope="col" class="px-3 py-3.5 text-right tabular-nums">Sick</th>
+							<th scope="col" class="px-3 py-3.5 text-right tabular-nums">BFW</th>
 							{#if compensationEnabled}
-								<th scope="col" class="px-3.5 py-3.5 text-right tabular-nums">TOIL</th>
+								<th scope="col" class="px-3 py-3.5 text-right tabular-nums">TOIL</th>
 							{/if}
-							<th scope="col" class="px-5 py-3.5 text-right">Actions</th>
+							<th scope="col" class="px-4 xl:px-5 py-3.5 text-right">Actions</th>
 						</tr>
 					</thead>
 					<tbody class="divide-y divide-agri-border/75">
 						{#each filtered as s (s.email)}
-							{@const isSelf = s.email.toLowerCase() === currentUserEmail}
 							{@const annualDeficit = Number(s.balances?.annual?.deficit || 0)}
 							{@const sickAvail = Number(s.balances?.sick?.available ?? defaultSickAllocation)}
 							{@const sickAlloc = Number(s.balances?.sick?.allocation ?? defaultSickAllocation)}
+							{@const isMenuOpen = openActionMenu?.staff.email === s.email}
 							<tr class="hover:bg-agri-bg/80 transition-[background-color] duration-150 ease-out {!s.active ? 'opacity-65' : ''}">
-								<td class="px-5 py-3.5">
+								<td class="px-4 xl:px-5 py-3 max-w-[260px]">
 									<div class="flex flex-wrap items-center gap-1.5">
-										<span class="font-bold text-agri-ink">{s.name}</span>
+										<span class="font-bold text-agri-ink truncate">{s.name}</span>
+										{#if s.isSuperAdmin}
+											<span class="px-1.5 py-0.5 rounded-md bg-brand-blue-soft text-brand-blue text-[10px] font-semibold uppercase tracking-wider">
+												System
+											</span>
+										{/if}
 										{#if !s.active}
 											<span class="px-1.5 py-0.5 rounded-md bg-agri-bg border border-agri-border text-agri-muted text-[10px] font-semibold uppercase tracking-wider">
 												Inactive
 											</span>
 										{/if}
-										{#if !s.eligibleForLeave}
+										{#if !s.eligibleForLeave && !s.isSuperAdmin}
 											<span class="px-1.5 py-0.5 rounded-md bg-status-pending-bg text-status-pending-text text-[10px] font-semibold uppercase tracking-wider">
 												Ineligible
 											</span>
 										{/if}
 									</div>
-									<div class="text-agri-muted mt-0.5 flex flex-wrap items-center gap-x-2">
-										<span>{s.email}</span>
-										{#if s.joinDate}
-											<span class="text-[11px] tabular-nums opacity-80">· Joined {formatDate(s.joinDate)}</span>
-										{/if}
+									<div class="text-agri-muted mt-0.5 truncate" title={s.email}>
+										{s.email}
+									</div>
+									{#if s.joinDate}
+										<div class="text-[11px] text-agri-muted/80 tabular-nums mt-0.5">
+											Joined {formatDate(s.joinDate)}
+										</div>
+									{/if}
+								</td>
+								<td class="px-3 xl:px-4 py-3 whitespace-nowrap">
+									<div class="flex items-center gap-1.5">
+										<span class="px-2 py-0.5 rounded-md bg-agri-bg border border-agri-border text-agri-ink font-semibold uppercase text-[10px] tracking-wider">
+											{s.role}
+										</span>
+										<span class="text-agri-ink">{s.department}</span>
+									</div>
+									{#if s.supervisorName || s.supervisorEmail}
+										<div class="xl:hidden text-[11px] text-agri-muted mt-1 max-w-[180px] truncate" title={`Supervisor: ${s.supervisorName || s.supervisorEmail}`}>
+											Sup: {s.supervisorName || s.supervisorEmail}
+										</div>
+									{/if}
+								</td>
+								<td class="hidden xl:table-cell px-4 py-3 text-agri-muted max-w-[180px]">
+									<div class="truncate" title={s.supervisorName || s.supervisorEmail || ''}>
+										{s.supervisorName || s.supervisorEmail || '—'}
 									</div>
 								</td>
-								<td class="px-4 py-3.5 whitespace-nowrap">
-									<span class="px-2 py-0.5 rounded-md bg-agri-bg border border-agri-border text-agri-ink font-semibold uppercase text-[10px] tracking-wider">
-										{s.role}
-									</span>
-									<span class="ml-1.5 text-agri-ink">{s.department}</span>
-								</td>
-								<td class="px-4 py-3.5 text-agri-muted">{s.supervisorName || s.supervisorEmail || '—'}</td>
-								<td class="px-3.5 py-3.5 text-right tabular-nums whitespace-nowrap">
+								<td class="px-3 py-3 text-right tabular-nums whitespace-nowrap">
 									<div class="font-bold text-agri-ink">{formatDays(s.balances?.annual?.available)}</div>
 									{#if annualDeficit > 0}
 										<span class="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-status-rejected-bg text-status-rejected-text text-[10px] font-bold">
@@ -742,82 +801,31 @@
 										</span>
 									{/if}
 								</td>
-								<td class="px-3.5 py-3.5 text-right tabular-nums whitespace-nowrap font-semibold {sickAvail <= 0 ? 'text-status-rejected-text' : sickAvail <= 2 ? 'text-status-pending-text' : 'text-agri-ink'}">
+								<td class="px-3 py-3 text-right tabular-nums whitespace-nowrap font-semibold {sickAvail <= 0 ? 'text-status-rejected-text' : sickAvail <= 2 ? 'text-status-pending-text' : 'text-agri-ink'}">
 									{formatDays(sickAvail)}/{formatDays(sickAlloc)}
 								</td>
-								<td class="px-3.5 py-3.5 text-right text-agri-muted tabular-nums whitespace-nowrap">
+								<td class="px-3 py-3 text-right text-agri-muted tabular-nums whitespace-nowrap">
 									{formatDays(s.balances?.broughtForward?.available)}
 								</td>
 								{#if compensationEnabled}
-									<td class="px-3.5 py-3.5 text-right font-semibold text-brand-blue tabular-nums whitespace-nowrap">
+									<td class="px-3 py-3 text-right font-semibold text-brand-blue tabular-nums whitespace-nowrap">
 										{formatDays(s.balances?.compensation?.balance)}
 									</td>
 								{/if}
-								<td class="px-5 py-3.5 text-right whitespace-nowrap">
-									<div class="inline-flex items-center justify-end gap-1.5">
-										{#if compensationEnabled && !s.isSuperAdmin}
-											<button
-												type="button"
-												onclick={() => {
-													awardTarget = s;
-													awardDays = 1;
-													awardMode = 'award';
-													awardReason = '';
-												}}
-												class="min-h-[44px] px-3 py-1.5 rounded-lg bg-brand-blue-soft hover:bg-brand-blue/15 border border-brand-blue/25 text-brand-blue font-semibold cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
-											>
-												TOIL
-											</button>
-										{/if}
-										<button
-											type="button"
-											onclick={() => openEdit(s)}
-											class="min-h-[44px] px-3 py-1.5 rounded-lg bg-agri-bg hover:bg-brand-blue-soft hover:text-brand-blue border border-agri-border text-agri-ink font-semibold cursor-pointer transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
-										>
-											Edit
-										</button>
-										<button
-											type="button"
-											onclick={() => openResetPw(s)}
-											aria-label="Reset password for {s.name}"
-											class="min-h-[44px] px-3 py-1.5 rounded-lg bg-brand-blue-soft hover:bg-brand-blue/15 text-brand-blue border border-brand-blue/25 font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-[background-color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
-										>
-											<i class="fa-solid fa-key text-[10px]" aria-hidden="true"></i>
-											<span>Reset PW</span>
-										</button>
-										{#if s.active && !isSelf && !s.isSuperAdmin}
-											<button
-												type="button"
-												disabled={togglingEmail === s.email}
-												onclick={() => requestDeactivate(s.email, s.name)}
-												class="min-h-[44px] px-3 py-1.5 rounded-lg bg-status-rejected-bg hover:opacity-90 disabled:opacity-50 border border-status-rejected-text/25 text-status-rejected-text font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
-											>
-												{togglingEmail === s.email ? 'Saving...' : 'Deactivate'}
-											</button>
-										{:else if !s.active && !s.isSuperAdmin}
-											<button
-												type="button"
-												disabled={togglingEmail === s.email}
-												onclick={() => reactivate(s.email, s.name)}
-												class="min-h-[44px] px-3 py-1.5 rounded-lg bg-status-approved-bg hover:opacity-90 disabled:opacity-50 border border-brand-green/25 text-status-approved-text font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
-											>
-												{togglingEmail === s.email ? 'Saving...' : 'Reactivate'}
-											</button>
-										{/if}
-										{#if isAdmin && !isSelf && !s.isSuperAdmin}
-											<button
-												type="button"
-												disabled={deletingEmail === s.email}
-												onclick={() => requestDelete(s.email, s.name)}
-												aria-label="Delete {s.name}"
-												title="Permanently delete staff account"
-												class="min-h-[44px] px-3 py-1.5 rounded-lg bg-status-rejected-text hover:opacity-90 disabled:opacity-50 text-white font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
-											>
-												<i class="fa-solid fa-trash-can text-[10px]" aria-hidden="true"></i>
-												<span>{deletingEmail === s.email ? 'Deleting...' : 'Delete'}</span>
-											</button>
-										{/if}
-									</div>
+								<td class="px-4 xl:px-5 py-3 text-right whitespace-nowrap">
+									<button
+										type="button"
+										onclick={(e) => toggleActionMenu(s, e)}
+										aria-haspopup="menu"
+										aria-expanded={isMenuOpen}
+										aria-label="Actions for {s.name}"
+										class="min-h-[38px] px-3 py-1.5 rounded-lg border font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue {isMenuOpen
+											? 'bg-brand-blue-soft border-brand-blue/40 text-brand-blue'
+											: 'bg-agri-surface border-agri-border text-agri-ink hover:bg-brand-blue-soft hover:text-brand-blue hover:border-brand-blue/30'}"
+									>
+										<span>Actions</span>
+										<i class="fa-solid fa-chevron-down text-[10px] transition-transform duration-150 {isMenuOpen ? 'rotate-180' : ''}" aria-hidden="true"></i>
+									</button>
 								</td>
 							</tr>
 						{/each}
@@ -1346,6 +1354,121 @@
 				</form>
 			{/if}
 		</div>
+	</div>
+{/if}
+
+<!-- Floating Row Actions Dropdown (Viewport-Aware) -->
+{#if openActionMenu}
+	{@const s = openActionMenu.staff}
+	{@const isSelf = s.email.toLowerCase() === currentUserEmail}
+	<div
+		role="menu"
+		aria-label="Actions for {s.name}"
+		tabindex="-1"
+		onclick={(e) => e.stopPropagation()}
+		onkeydown={(e) => {
+			if (e.key === 'Escape') closeActionMenu();
+		}}
+		style="top: {openActionMenu.top}px; right: {openActionMenu.right}px; transform: {openActionMenu.openUp ? 'translateY(-100%)' : 'none'};"
+		class="fixed z-50 w-52 rounded-xl bg-agri-surface border border-agri-border shadow-xl py-1.5 text-xs text-agri-ink animate-fade-in"
+	>
+		<div class="px-3 py-1.5 border-b border-agri-border/75 mb-1">
+			<p class="font-bold text-agri-ink truncate">{s.name}</p>
+			<p class="text-[11px] text-agri-muted truncate">{s.email}</p>
+		</div>
+
+		<button
+			type="button"
+			role="menuitem"
+			onclick={() => {
+				closeActionMenu();
+				openEdit(s);
+			}}
+			class="w-full px-3 py-2 text-left hover:bg-agri-bg flex items-center gap-2.5 font-medium text-agri-ink cursor-pointer transition-colors"
+		>
+			<i class="fa-solid fa-pen-to-square w-3.5 text-center text-agri-muted" aria-hidden="true"></i>
+			<span>Edit Profile &amp; Balances</span>
+		</button>
+
+		{#if compensationEnabled && !s.isSuperAdmin}
+			<button
+				type="button"
+				role="menuitem"
+				onclick={() => {
+					closeActionMenu();
+					awardTarget = s;
+					awardDays = 1;
+					awardMode = 'award';
+					awardReason = '';
+				}}
+				class="w-full px-3 py-2 text-left hover:bg-brand-blue-soft hover:text-brand-blue flex items-center gap-2.5 font-medium text-agri-ink cursor-pointer transition-colors"
+			>
+				<i class="fa-solid fa-clock-rotate-left w-3.5 text-center text-brand-blue" aria-hidden="true"></i>
+				<span>Award / Adjust TOIL</span>
+			</button>
+		{/if}
+
+		<button
+			type="button"
+			role="menuitem"
+			onclick={() => {
+				closeActionMenu();
+				openResetPw(s);
+			}}
+			class="w-full px-3 py-2 text-left hover:bg-brand-blue-soft hover:text-brand-blue flex items-center gap-2.5 font-medium text-agri-ink cursor-pointer transition-colors"
+		>
+			<i class="fa-solid fa-key w-3.5 text-center text-brand-blue" aria-hidden="true"></i>
+			<span>Reset Password</span>
+		</button>
+
+		{#if !isSelf && !s.isSuperAdmin}
+			<div class="my-1 border-t border-agri-border/75" role="separator"></div>
+			{#if s.active}
+				<button
+					type="button"
+					role="menuitem"
+					disabled={togglingEmail === s.email}
+					onclick={() => {
+						closeActionMenu();
+						requestDeactivate(s.email, s.name);
+					}}
+					class="w-full px-3 py-2 text-left hover:bg-status-rejected-bg text-status-rejected-text disabled:opacity-50 flex items-center gap-2.5 font-medium cursor-pointer transition-colors"
+				>
+					<i class="fa-solid fa-user-slash w-3.5 text-center" aria-hidden="true"></i>
+					<span>{togglingEmail === s.email ? 'Saving...' : 'Deactivate Account'}</span>
+				</button>
+			{:else}
+				<button
+					type="button"
+					role="menuitem"
+					disabled={togglingEmail === s.email}
+					onclick={() => {
+						closeActionMenu();
+						reactivate(s.email, s.name);
+					}}
+					class="w-full px-3 py-2 text-left hover:bg-status-approved-bg text-status-approved-text disabled:opacity-50 flex items-center gap-2.5 font-medium cursor-pointer transition-colors"
+				>
+					<i class="fa-solid fa-user-check w-3.5 text-center" aria-hidden="true"></i>
+					<span>{togglingEmail === s.email ? 'Saving...' : 'Reactivate Account'}</span>
+				</button>
+			{/if}
+
+			{#if isAdmin}
+				<button
+					type="button"
+					role="menuitem"
+					disabled={deletingEmail === s.email}
+					onclick={() => {
+						closeActionMenu();
+						requestDelete(s.email, s.name);
+					}}
+					class="w-full px-3 py-2 text-left hover:bg-status-rejected-bg text-status-rejected-text disabled:opacity-50 flex items-center gap-2.5 font-semibold cursor-pointer transition-colors"
+				>
+					<i class="fa-solid fa-trash-can w-3.5 text-center" aria-hidden="true"></i>
+					<span>{deletingEmail === s.email ? 'Deleting...' : 'Delete Permanently'}</span>
+				</button>
+			{/if}
+		{/if}
 	</div>
 {/if}
 
