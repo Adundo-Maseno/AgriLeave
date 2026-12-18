@@ -268,13 +268,24 @@
 		return () => clearTimeout(timer);
 	});
 
-	const statementApprovedDays = $derived(
-		Math.round(
-			filtered
-				.filter((a) => (a.status || '').toLowerCase() === 'approved')
-				.reduce((sum, a) => sum + (Number(a.duration) || 0), 0) * 1000
-		) / 1000
-	);
+	const statementApprovedTotals = $derived.by(() => {
+		let annual = 0;
+		let sick = 0;
+		let other = 0;
+		for (const app of filtered) {
+			if ((app.status || '').toLowerCase() !== 'approved') continue;
+			const dur = Number(app.duration) || 0;
+			const t = (app.leaveType || '').trim().toLowerCase();
+			if (t === 'annual leave') annual += dur;
+			else if (t === 'sick leave') sick += dur;
+			else other += dur;
+		}
+		return {
+			annual: Math.round(annual * 1000) / 1000,
+			sick: Math.round(sick * 1000) / 1000,
+			other: Math.round(other * 1000) / 1000
+		};
+	});
 
 	function canAmend(app: LeaveApplication): boolean {
 		const s = (app.status || '').toLowerCase();
@@ -1288,13 +1299,13 @@
 					<p class="text-[10px] uppercase tracking-wider text-slate-500">Generated</p>
 					<p class="font-semibold text-agri-ink">{generatedOnLabel}</p>
 					<p class="text-[11px] text-agri-muted mt-0.5 whitespace-nowrap">
-						{filtered.length} {filtered.length === 1 ? 'record' : 'records'} • {formatDays(statementApprovedDays)} approved {statementApprovedDays === 1 ? 'day' : 'days'}
+						{filtered.length} {filtered.length === 1 ? 'record' : 'records'} • {formatDays(statementApprovedTotals.annual)}d Annual • {formatDays(statementApprovedTotals.sick)}d Sick{#if statementApprovedTotals.other > 0} • {formatDays(statementApprovedTotals.other)}d Other{/if}
 					</p>
 				</div>
 			</header>
 
-			<!-- Employee & Statement Summary Bar -->
-			<div class="grid grid-cols-4 gap-3 p-3.5 rounded-xl border border-slate-300 bg-slate-50/50 print-avoid-break">
+			<!-- Employee & Segregated Approved Totals Bar -->
+			<div class="grid {statementApprovedTotals.other > 0 ? 'grid-cols-6' : 'grid-cols-5'} gap-3 p-3.5 rounded-xl border border-slate-300 bg-slate-50/50 print-avoid-break">
 				<div class="min-w-0">
 					<span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500">Employee</span>
 					<strong class="text-agri-ink block truncate mt-0.5">{user?.name || '—'}</strong>
@@ -1308,11 +1319,25 @@
 					<strong class="text-agri-ink block truncate mt-0.5">{user?.department || '—'}</strong>
 				</div>
 				<div class="text-right tabular-nums">
-					<span class="block text-[10px] font-semibold uppercase tracking-wider text-brand-green-dark">Approved Total</span>
+					<span class="block text-[10px] font-semibold uppercase tracking-wider text-brand-green-dark">Total Annual</span>
 					<strong class="text-agri-ink block mt-0.5">
-						{formatDays(statementApprovedDays)} {statementApprovedDays === 1 ? 'day' : 'days'}
+						{formatDays(statementApprovedTotals.annual)} {statementApprovedTotals.annual === 1 ? 'day' : 'days'}
 					</strong>
 				</div>
+				<div class="text-right tabular-nums">
+					<span class="block text-[10px] font-semibold uppercase tracking-wider text-brand-blue">Total Sick</span>
+					<strong class="text-agri-ink block mt-0.5">
+						{formatDays(statementApprovedTotals.sick)} {statementApprovedTotals.sick === 1 ? 'day' : 'days'}
+					</strong>
+				</div>
+				{#if statementApprovedTotals.other > 0}
+					<div class="text-right tabular-nums">
+						<span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-600">Total Other</span>
+						<strong class="text-agri-ink block mt-0.5">
+							{formatDays(statementApprovedTotals.other)} {statementApprovedTotals.other === 1 ? 'day' : 'days'}
+						</strong>
+					</div>
+				{/if}
 			</div>
 
 			<!-- Statement Table -->
@@ -1358,13 +1383,33 @@
 				<tfoot>
 					<tr class="bg-slate-100 border-t-2 border-slate-400 font-bold text-agri-ink">
 						<td colspan="3" class="px-2.5 py-2 border-r border-agri-border text-[11px]">
-							Total Approved Leave ({filtered.length} {filtered.length === 1 ? 'record' : 'records'} shown)
+							Total Approved Annual Leave
 						</td>
 						<td class="px-2.5 py-2 border-r border-agri-border text-right tabular-nums whitespace-nowrap">
-							{formatDays(statementApprovedDays)} {statementApprovedDays === 1 ? 'day' : 'days'}
+							{formatDays(statementApprovedTotals.annual)} {statementApprovedTotals.annual === 1 ? 'day' : 'days'}
 						</td>
 						<td colspan="3" class="px-2.5 py-2"></td>
 					</tr>
+					<tr class="bg-slate-50 border-t border-slate-300 font-bold text-agri-ink">
+						<td colspan="3" class="px-2.5 py-2 border-r border-agri-border text-[11px]">
+							Total Approved Sick Leave
+						</td>
+						<td class="px-2.5 py-2 border-r border-agri-border text-right tabular-nums whitespace-nowrap">
+							{formatDays(statementApprovedTotals.sick)} {statementApprovedTotals.sick === 1 ? 'day' : 'days'}
+						</td>
+						<td colspan="3" class="px-2.5 py-2"></td>
+					</tr>
+					{#if statementApprovedTotals.other > 0}
+						<tr class="bg-slate-50 border-t border-slate-300 font-bold text-agri-ink">
+							<td colspan="3" class="px-2.5 py-2 border-r border-agri-border text-[11px]">
+								Total Approved Other Leave
+							</td>
+							<td class="px-2.5 py-2 border-r border-agri-border text-right tabular-nums whitespace-nowrap">
+								{formatDays(statementApprovedTotals.other)} {statementApprovedTotals.other === 1 ? 'day' : 'days'}
+							</td>
+							<td colspan="3" class="px-2.5 py-2"></td>
+						</tr>
+					{/if}
 				</tfoot>
 			</table>
 
