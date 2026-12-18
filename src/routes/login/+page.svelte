@@ -29,20 +29,13 @@
 	let changingPassword = $state(false);
 	let changeError = $state('');
 
-	onMount(async () => {
-		if (page.url.searchParams.get('forcePasswordChange') === '1') {
+	onMount(() => {
+		if (
+			page.url.searchParams.get('forcePasswordChange') === '1' ||
+			data?.mustChangePassword
+		) {
 			showCurrentPasswordInput = true;
 			showForceChangeModal = true;
-			return;
-		}
-		try {
-			const res = await api.me();
-			if (res.user?.mustChangePassword) {
-				showCurrentPasswordInput = true;
-				showForceChangeModal = true;
-			}
-		} catch {
-			// Not authenticated; remain on login form
 		}
 	});
 

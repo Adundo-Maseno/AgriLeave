@@ -145,6 +145,7 @@
 	const activeNavItem = $derived(navItems.find((n) => n.id === appState.activeView));
 
 	let initializing = false;
+	let loggingOut = $state(false);
 	let initError = $state('');
 	let isDesktop = $state(true);
 
@@ -385,7 +386,7 @@
 	}
 
 	$effect(() => {
-		if (!isLoginPage && !appState.bootstrap && !initializing && !initError) {
+		if (!isLoginPage && !loggingOut && !appState.bootstrap && !initializing && !initError) {
 			initSession();
 		} else if (isLoginPage) {
 			appState.loading = false;
@@ -393,17 +394,21 @@
 	});
 
 	async function handleLogout() {
+		if (loggingOut) return;
+		loggingOut = true;
+		showCommandPalette = false;
+		appState.sidebarOpen = false;
 		try {
 			await api.logout();
 		} catch {
 			// ignore
 		}
+		await goto('/login', { replaceState: true });
 		appState.bootstrap = null;
 		appState.activeView = 'dashboard';
 		appState.selectedApplicationId = null;
-		showCommandPalette = false;
+		loggingOut = false;
 		notifySuccess('Signed out.');
-		await goto('/login');
 	}
 </script>
 
