@@ -441,13 +441,41 @@
 	const totalApprovedTrendApps = $derived(
 		monthlyTrends.reduce((sum, m) => sum + m.approvedCount, 0)
 	);
-	const totalFilteredAppDays = $derived(
-		Math.round(
-			filteredApplications
-				.filter((a) => a.status === 'Approved')
-				.reduce((sum, a) => sum + (Number(a.duration) || 0), 0) * 1000
-		) / 1000
-	);
+
+	function summarizeApprovedByType(apps: LeaveApplication[]) {
+		let annual = 0;
+		let sick = 0;
+		let other = 0;
+		let annualCount = 0;
+		let sickCount = 0;
+		let otherCount = 0;
+		for (const app of apps) {
+			if ((app.status || '').toLowerCase() !== 'approved') continue;
+			const dur = Number(app.duration) || 0;
+			const t = (app.leaveType || '').trim().toLowerCase();
+			if (t === 'annual leave') {
+				annual += dur;
+				annualCount += 1;
+			} else if (t === 'sick leave') {
+				sick += dur;
+				sickCount += 1;
+			} else {
+				other += dur;
+				otherCount += 1;
+			}
+		}
+		return {
+			annual: Math.round(annual * 1000) / 1000,
+			sick: Math.round(sick * 1000) / 1000,
+			other: Math.round(other * 1000) / 1000,
+			annualCount,
+			sickCount,
+			otherCount
+		};
+	}
+
+	const yearApprovedTotals = $derived(summarizeApprovedByType(yearApplications));
+	const filteredApprovedTotals = $derived(summarizeApprovedByType(filteredApplications));
 
 	function printReport() {
 		printedAtLabel = new Date().toLocaleString('en-KE', {
@@ -1194,27 +1222,38 @@
 		</header>
 
 		<!-- Executive KPI Summary Strip -->
-		<div class="grid grid-cols-4 gap-3 print-avoid-break">
+		<div class="grid grid-cols-5 gap-2.5 print-avoid-break">
 			<div class="p-3 rounded-lg border border-slate-300">
 				<p class="text-[10px] font-bold uppercase tracking-wider text-agri-muted">Active Staff</p>
 				<p class="text-lg font-extrabold text-agri-ink tabular-nums mt-0.5">{summaryKpis.activeStaff}</p>
 				<p class="text-[10px] text-agri-muted">{selectedDepartment === 'all' ? 'Company-wide' : selectedDepartment}</p>
 			</div>
 			<div class="p-3 rounded-lg border border-slate-300">
-				<p class="text-[10px] font-bold uppercase tracking-wider text-brand-green-dark">Approved Leave ({selectedYear})</p>
-				<p class="text-lg font-extrabold text-agri-ink tabular-nums mt-0.5">{formatDays(summaryKpis.approvedDays)} d</p>
-				<p class="text-[10px] text-agri-muted">{summaryKpis.approvedCount} approved request(s)</p>
+				<p class="text-[10px] font-bold uppercase tracking-wider text-brand-green-dark">Total Annual ({selectedYear})</p>
+				<p class="text-lg font-extrabold text-agri-ink tabular-nums mt-0.5">
+					{formatDays(yearApprovedTotals.annual)} {yearApprovedTotals.annual === 1 ? 'day' : 'days'}
+				</p>
+				<p class="text-[10px] text-agri-muted">{yearApprovedTotals.annualCount} approved</p>
 			</div>
 			<div class="p-3 rounded-lg border border-slate-300">
-				<p class="text-[10px] font-bold uppercase tracking-wider text-brand-blue">Pending Queue</p>
+				<p class="text-[10px] font-bold uppercase tracking-wider text-brand-blue">Total Sick ({selectedYear})</p>
+				<p class="text-lg font-extrabold text-agri-ink tabular-nums mt-0.5">
+					{formatDays(yearApprovedTotals.sick)} {yearApprovedTotals.sick === 1 ? 'day' : 'days'}
+				</p>
+				<p class="text-[10px] text-agri-muted">
+					{yearApprovedTotals.sickCount} approved{#if yearApprovedTotals.other > 0} • +{formatDays(yearApprovedTotals.other)}d other{/if}
+				</p>
+			</div>
+			<div class="p-3 rounded-lg border border-slate-300">
+				<p class="text-[10px] font-bold uppercase tracking-wider text-amber-800">Pending Queue</p>
 				<p class="text-lg font-extrabold text-agri-ink tabular-nums mt-0.5">{summaryKpis.pendingCount}</p>
-				<p class="text-[10px] text-agri-muted">Awaiting review in {selectedYear}</p>
+				<p class="text-[10px] text-agri-muted">Awaiting review</p>
 			</div>
 			<div class="p-3 rounded-lg border border-slate-300">
 				<p class="text-[10px] font-bold uppercase tracking-wider text-rose-700">Staff in Deficit</p>
 				<p class="text-lg font-extrabold text-agri-ink tabular-nums mt-0.5">{summaryKpis.deficitCount}</p>
 				<p class="text-[10px] text-agri-muted">
-					{summaryKpis.totalDeficitDays > 0 ? `-${formatDays(summaryKpis.totalDeficitDays)} d total overdrawn` : 'No active deficits'}
+					{summaryKpis.totalDeficitDays > 0 ? `-${formatDays(summaryKpis.totalDeficitDays)}d overdrawn` : 'No active deficits'}
 				</p>
 			</div>
 		</div>
@@ -1379,7 +1418,12 @@
 					</tbody>
 					<tfoot>
 						<tr class="border-t-2 border-slate-400 bg-slate-50 font-bold">
-							<td class="py-2 px-2.5">Total ({selectedYear})</td>
+							<td class="py-2 px-2.5">
+								Total ({selectedYear})
+								<span class="block text-[10px] font-normal text-agri-muted">
+									Annual: {formatDays(yearApprovedTotals.annual)}d • Sick: {formatDays(yearApprovedTotals.sick)}d{#if yearApprovedTotals.other > 0} • Other: {formatDays(yearApprovedTotals.other)}d{/if}
+								</span>
+							</td>
 							<td class="py-2 px-2.5 text-right tabular-nums">{totalApprovedTrendApps}</td>
 							<td class="py-2 px-2.5 text-right tabular-nums">{formatDays(totalApprovedTrendDays)} d</td>
 							<td class="py-2 px-2.5 text-right tabular-nums">{monthlyTrends.reduce((s, m) => s + m.pendingCount, 0)}</td>
@@ -1395,7 +1439,7 @@
 			<!-- All Applications Audit Table -->
 			<div class="space-y-2">
 				<h2 class="text-xs font-bold uppercase tracking-wider text-brand-green-dark border-b border-slate-300 pb-1">
-					Leave Applications Audit Log ({filteredApplications.length} records • {formatDays(totalFilteredAppDays)} approved days)
+					Leave Applications Audit Log ({filteredApplications.length} {filteredApplications.length === 1 ? 'record' : 'records'} • {formatDays(filteredApprovedTotals.annual)}d Annual • {formatDays(filteredApprovedTotals.sick)}d Sick{#if filteredApprovedTotals.other > 0} • {formatDays(filteredApprovedTotals.other)}d Other{/if})
 				</h2>
 				<table class="w-full text-left border-collapse text-[11px]">
 					<thead>
@@ -1427,12 +1471,39 @@
 									<td class="py-2 px-2 tabular-nums whitespace-nowrap">
 										{formatDate(app.startDate)}{app.startDate !== app.endDate ? ` – ${formatDate(app.endDate)}` : ''}
 									</td>
-									<td class="py-2 px-2 text-right tabular-nums font-semibold">{formatDays(app.duration)} d</td>
+									<td class="py-2 px-2 text-right tabular-nums font-semibold whitespace-nowrap">
+										{formatDays(app.duration)} {Number(app.duration) === 1 ? 'day' : 'days'}
+									</td>
 									<td class="py-2 px-2 font-semibold">{displayApplicationStatus(app)}</td>
 								</tr>
 							{/each}
 						{/if}
 					</tbody>
+					<tfoot>
+						<tr class="border-t-2 border-slate-400 bg-slate-100 font-bold text-agri-ink">
+							<td colspan="5" class="py-2 px-2 text-[11px]">Total Approved Annual Leave</td>
+							<td class="py-2 px-2 text-right tabular-nums whitespace-nowrap">
+								{formatDays(filteredApprovedTotals.annual)} {filteredApprovedTotals.annual === 1 ? 'day' : 'days'}
+							</td>
+							<td class="py-2 px-2"></td>
+						</tr>
+						<tr class="border-t border-slate-300 bg-slate-50 font-bold text-agri-ink">
+							<td colspan="5" class="py-2 px-2 text-[11px]">Total Approved Sick Leave</td>
+							<td class="py-2 px-2 text-right tabular-nums whitespace-nowrap">
+								{formatDays(filteredApprovedTotals.sick)} {filteredApprovedTotals.sick === 1 ? 'day' : 'days'}
+							</td>
+							<td class="py-2 px-2"></td>
+						</tr>
+						{#if filteredApprovedTotals.other > 0}
+							<tr class="border-t border-slate-300 bg-slate-50 font-bold text-agri-ink">
+								<td colspan="5" class="py-2 px-2 text-[11px]">Total Approved Other Leave</td>
+								<td class="py-2 px-2 text-right tabular-nums whitespace-nowrap">
+									{formatDays(filteredApprovedTotals.other)} {filteredApprovedTotals.other === 1 ? 'day' : 'days'}
+								</td>
+								<td class="py-2 px-2"></td>
+							</tr>
+						{/if}
+					</tfoot>
 				</table>
 			</div>
 		{/if}
