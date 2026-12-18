@@ -38,6 +38,7 @@
 	function displayStatusLabel(app: LeaveApplication): string {
 		const stage = (app.approvalStage || '').toLowerCase();
 		const s = (app.status || '').toLowerCase();
+		if (s === 'cancelled' || s === 'declined' || s === 'approved') return app.status;
 		if (stage === 'pending_hr' || s === 'pending hr') return 'Pending HR';
 		if (stage === 'pending_supervisor' && s === 'pending') return 'Pending Supervisor';
 		return app.status;

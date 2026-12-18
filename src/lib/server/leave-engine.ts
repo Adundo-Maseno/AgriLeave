@@ -1824,6 +1824,7 @@ export async function cancelApplication(
 			.update(leaveApplications)
 			.set({
 				status: 'Cancelled',
+				approvalStage: 'cancelled',
 				cancelledDate: new Date(),
 				cancelledBy: user.email,
 				cancelReason,
@@ -1904,6 +1905,15 @@ export async function amendLeaveDates(
 			return { success: false, error: 'Only Approved leave applications can be amended' };
 		}
 
+		const existingEnd = parseLocalDate(app.endDate || app.startDate);
+		const today = parseLocalDate(new Date())!;
+		if (existingEnd && today > existingEnd) {
+			return {
+				success: false,
+				error: 'Approved leave cannot be amended after the leave end date has passed'
+			};
+		}
+
 		const isOwner = app.email.toLowerCase() === user.email.toLowerCase();
 		const isSup =
 			Boolean(app.supervisorEmail) &&
@@ -1923,7 +1933,6 @@ export async function amendLeaveDates(
 		if (!staff) return { success: false, error: 'Staff record not found' };
 
 		const cfg = await getConfigMap(tx);
-		const today = parseLocalDate(new Date())!;
 		if (!allowsBackdating(app.leaveType, user) && start < today) {
 			return { success: false, error: 'Amended start date cannot be in the past' };
 		}

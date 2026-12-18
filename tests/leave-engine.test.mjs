@@ -3436,4 +3436,71 @@ describe('Leave Engine: 4-tier waterfall, approvals, amend, cancel, accrual, rol
 		assert.equal(store.compensationClaims[0].staffId, null);
 		assert.equal(store.auditLogs.some((l) => l.action === 'DELETE_STAFF'), true);
 	});
+
+	test('cancelApplication sets approvalStage=cancelled and amendLeaveDates blocks amending past approved leaves', async () => {
+		const admin = seedStaff({
+			id: 450,
+			email: 'moses@agri-experience.com',
+			name: 'Moses Admin',
+			role: 'admin',
+			supervisorEmail: 'hr@agri-experience.com',
+			accruedYearToDate: '12.000',
+			availableBalance: '12.000'
+		});
+		const hr = seedStaff({
+			id: 451,
+			email: 'hr@agri-experience.com',
+			name: 'HR Manager',
+			role: 'hr'
+		});
+
+		// 1. Cancel a pending application -> approvalStage must become 'cancelled' (not stay 'pending_single')
+		const future = nextWeekdayRange(2, 10);
+		const sub = await submitLeaveApplication(toSessionUser(admin), {
+			leaveType: LEAVE_TYPES.ANNUAL,
+			startDate: future.startDate,
+			endDate: future.endDate,
+			reason: 'Testing cancel stage reset'
+		});
+		assert.equal(sub.success, true);
+		const cancelled = await cancelApplication(toSessionUser(admin), sub.data.applicationId, 'No longer needed');
+		assert.equal(cancelled.success, true);
+		const appRow = store.leaveApplications.find((a) => a.appId === sub.data.applicationId);
+		assert.equal(appRow.status, LEAVE_STATUS.CANCELLED);
+		assert.equal(appRow.approvalStage, 'cancelled');
+
+		// Re-cancelling must fail
+		const recancel = await cancelApplication(toSessionUser(admin), sub.data.applicationId, 'Again');
+		assert.equal(recancel.success, false);
+
+		// 2. Past approved leave cannot be amended even by Admin or HR
+		store.leaveApplications.push({
+			id: nextId++,
+			appId: 'APP-PAST-AMEND-1',
+			staffId: admin.id,
+			email: admin.email,
+			name: admin.name,
+			department: admin.department,
+			role: admin.role,
+			leaveType: LEAVE_TYPES.ANNUAL,
+			leaveMode: 'Daily',
+			startDate: '2026-08-06',
+			endDate: '2026-08-07',
+			duration: '2.000',
+			reason: 'Past completed leave',
+			status: LEAVE_STATUS.APPROVED,
+			approvalStage: 'approved',
+			dateApplied: '2026-08-01',
+			supervisorEmail: hr.email
+		});
+		const pastAmend = await amendLeaveDates(
+			toSessionUser(admin),
+			'APP-PAST-AMEND-1',
+			future.startDate,
+			future.endDate,
+			'Trying to amend past leave'
+		);
+		assert.equal(pastAmend.success, false);
+		assert.match(pastAmend.error, /end date has passed/i);
+	});
 });

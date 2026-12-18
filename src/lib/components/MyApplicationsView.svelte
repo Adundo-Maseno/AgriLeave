@@ -50,6 +50,7 @@
 
 	function isPendingApp(a: LeaveApplication): boolean {
 		const s = (a.status || '').toLowerCase();
+		if (s === 'cancelled' || s === 'declined' || s === 'approved') return false;
 		const stage = (a.approvalStage || '').toLowerCase();
 		return (
 			s === 'pending' ||
@@ -64,6 +65,7 @@
 	function displayStatusLabel(app: LeaveApplication): string {
 		const stage = (app.approvalStage || '').toLowerCase();
 		const s = (app.status || '').toLowerCase();
+		if (s === 'cancelled' || s === 'declined' || s === 'approved') return app.status;
 		if (stage === 'pending_hr' || s === 'pending hr') return 'Pending HR';
 		if (stage === 'pending_supervisor' && s === 'pending') return 'Pending Supervisor';
 		return app.status;
@@ -277,7 +279,7 @@
 	function canAmend(app: LeaveApplication): boolean {
 		const s = (app.status || '').toLowerCase();
 		const appEnd = (app.endDate || '').slice(0, 10);
-		return s === 'approved' && (appEnd >= todayIso || isAdminOrHR);
+		return s === 'approved' && appEnd >= todayIso;
 	}
 
 	function canCancel(app: LeaveApplication): boolean {
