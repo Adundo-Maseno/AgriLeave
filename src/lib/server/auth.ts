@@ -14,6 +14,15 @@ const DUMMY_PASSWORD_HASH = '$2a$10$D8ithyhPU6m/AcoPqqTYcOYF/dI6E9.epMlg60Jm4GPu
 
 export type UserRole = 'admin' | 'hr' | 'supervisor' | 'staff';
 
+export function getSuperAdminEmail(): string {
+	return (process.env.SUPER_ADMIN_EMAIL || 'admin@agri-experience.com').trim().toLowerCase();
+}
+
+export function isSuperAdminEmail(email?: string | null): boolean {
+	if (!email) return false;
+	return email.trim().toLowerCase() === getSuperAdminEmail();
+}
+
 export interface SessionUser {
 	id: number;
 	email: string;
@@ -24,6 +33,7 @@ export interface SessionUser {
 	supervisorName: string | null;
 	workingHoursPerDay: number;
 	eligibleForLeave: boolean;
+	isSuperAdmin?: boolean;
 	active: boolean;
 	mustChangePassword: boolean;
 }
@@ -99,6 +109,7 @@ export async function getSessionUser(cookies: Cookies): Promise<SessionUser | nu
 		.where(eq(sessions.sessionToken, token))
 		.catch(() => {});
 
+	const isSuper = isSuperAdminEmail(row.email);
 	return {
 		id: Number(row.id),
 		email: row.email,
@@ -108,7 +119,8 @@ export async function getSessionUser(cookies: Cookies): Promise<SessionUser | nu
 		supervisorEmail: row.supervisorEmail,
 		supervisorName: row.supervisorName,
 		workingHoursPerDay: Number(row.workingHoursPerDay || 8),
-		eligibleForLeave: Boolean(row.eligibleForLeave),
+		eligibleForLeave: isSuper ? false : Boolean(row.eligibleForLeave),
+		isSuperAdmin: isSuper,
 		active: Boolean(row.active),
 		mustChangePassword: Boolean(row.mustChangePassword)
 	};
@@ -387,6 +399,7 @@ export async function findActiveStaffByEmail(email: string): Promise<SessionUser
 	const row = rows[0];
 	if (!row) return null;
 
+	const isSuper = isSuperAdminEmail(row.email);
 	return {
 		id: Number(row.id),
 		email: row.email,
@@ -396,7 +409,8 @@ export async function findActiveStaffByEmail(email: string): Promise<SessionUser
 		supervisorEmail: row.supervisorEmail,
 		supervisorName: row.supervisorName,
 		workingHoursPerDay: Number(row.workingHoursPerDay || 8),
-		eligibleForLeave: Boolean(row.eligibleForLeave),
+		eligibleForLeave: isSuper ? false : Boolean(row.eligibleForLeave),
+		isSuperAdmin: isSuper,
 		active: Boolean(row.active),
 		mustChangePassword: Boolean(row.mustChangePassword)
 	};

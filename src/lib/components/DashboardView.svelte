@@ -17,6 +17,7 @@
 		['supervisor', 'hr', 'admin'].includes((user?.role || '').toLowerCase())
 	);
 	const isAdmin = $derived((user?.role || '').toLowerCase() === 'admin');
+	const isSuperAdmin = $derived(Boolean(user?.isSuperAdmin));
 	const pendingApprovalsCount = $derived(appState.bootstrap?.dashboard?.pendingApprovalsCount ?? 0);
 	const config = $derived(appState.bootstrap?.dashboard?.config ?? {});
 	const showCompensation = $derived(config.feature_compensation_leave !== 'false');
@@ -234,7 +235,7 @@
 		<div class="brand-accent-bar absolute inset-x-0 top-0 h-[2px]" aria-hidden="true"></div>
 		<div class="min-w-0">
 			<h1 class="font-display text-2xl sm:text-3xl font-bold text-agri-ink tracking-tight">
-				Leave Overview
+				{isSuperAdmin ? 'System Overview' : 'Leave Overview'}
 			</h1>
 			<p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium text-agri-muted tabular-nums">
 				<span class="text-agri-ink font-semibold">{user?.name || 'Team Member'}</span>
@@ -248,22 +249,41 @@
 		</div>
 
 		<div class="grid grid-cols-1 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2.5 w-full lg:w-auto shrink-0">
-			<button
-				type="button"
-				onclick={() => setActiveView('apply')}
-				class="min-h-[44px] px-4 py-2.5 rounded-lg bg-brand-green-dark hover:bg-brand-green active:scale-[0.98] text-white text-sm font-semibold shadow-xs transition-[background-color,transform,box-shadow] duration-150 ease-[var(--ease-out-expo)] inline-flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
-			>
-				<i class="fa-solid fa-calendar-plus text-xs text-current" aria-hidden="true"></i>
-				<span>Apply for Leave</span>
-			</button>
-			<button
-				type="button"
-				onclick={() => setActiveView('handover')}
-				class="min-h-[44px] px-4 py-2.5 rounded-lg border border-agri-border bg-agri-surface text-agri-ink hover:bg-brand-blue-soft hover:text-brand-blue active:scale-[0.98] text-sm font-semibold transition-[background-color,border-color,color,transform] duration-150 ease-[var(--ease-out-expo)] inline-flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
-			>
-				<i class="fa-solid fa-handshake text-xs text-current" aria-hidden="true"></i>
-				<span>{showCompensation ? 'Handover & TOIL' : 'Handover'}</span>
-			</button>
+			{#if isSuperAdmin}
+				<button
+					type="button"
+					onclick={() => setActiveView('staff')}
+					class="min-h-[44px] px-4 py-2.5 rounded-lg bg-brand-green-dark hover:bg-brand-green active:scale-[0.98] text-white text-sm font-semibold shadow-xs transition-[background-color,transform,box-shadow] duration-150 ease-[var(--ease-out-expo)] inline-flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
+				>
+					<i class="fa-solid fa-users-gear text-xs text-current" aria-hidden="true"></i>
+					<span>Staff Management</span>
+				</button>
+				<button
+					type="button"
+					onclick={() => setActiveView('admin')}
+					class="min-h-[44px] px-4 py-2.5 rounded-lg border border-agri-border bg-agri-surface text-agri-ink hover:bg-brand-blue-soft hover:text-brand-blue active:scale-[0.98] text-sm font-semibold transition-[background-color,border-color,color,transform] duration-150 ease-[var(--ease-out-expo)] inline-flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
+				>
+					<i class="fa-solid fa-sliders text-xs text-current" aria-hidden="true"></i>
+					<span>System Admin</span>
+				</button>
+			{:else}
+				<button
+					type="button"
+					onclick={() => setActiveView('apply')}
+					class="min-h-[44px] px-4 py-2.5 rounded-lg bg-brand-green-dark hover:bg-brand-green active:scale-[0.98] text-white text-sm font-semibold shadow-xs transition-[background-color,transform,box-shadow] duration-150 ease-[var(--ease-out-expo)] inline-flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
+				>
+					<i class="fa-solid fa-calendar-plus text-xs text-current" aria-hidden="true"></i>
+					<span>Apply for Leave</span>
+				</button>
+				<button
+					type="button"
+					onclick={() => setActiveView('handover')}
+					class="min-h-[44px] px-4 py-2.5 rounded-lg border border-agri-border bg-agri-surface text-agri-ink hover:bg-brand-blue-soft hover:text-brand-blue active:scale-[0.98] text-sm font-semibold transition-[background-color,border-color,color,transform] duration-150 ease-[var(--ease-out-expo)] inline-flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
+				>
+					<i class="fa-solid fa-handshake text-xs text-current" aria-hidden="true"></i>
+					<span>{showCompensation ? 'Handover & TOIL' : 'Handover'}</span>
+				</button>
+			{/if}
 			{#if isSupervisorOrAbove}
 				<button
 					type="button"
@@ -333,7 +353,35 @@
 		</div>
 	{/if}
 
-	{#if (balances?.broughtForward?.available ?? 0) > 0 && !balances?.broughtForward?.isExpired && balances?.broughtForward?.expiryDate}
+	{#if isSuperAdmin}
+		<div
+			role="region"
+			aria-label="System management account notice"
+			class="glass-card rounded-2xl p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5 border-brand-blue/25 bg-brand-blue-soft/45"
+		>
+			<div class="flex items-center gap-3.5">
+				<span class="w-9 h-9 rounded-full bg-agri-surface ring-1 ring-brand-blue/25 text-brand-blue flex items-center justify-center shrink-0">
+					<i class="fa-solid fa-shield-halved text-sm" aria-hidden="true"></i>
+				</span>
+				<div>
+					<p class="text-sm font-bold text-agri-ink">System Management Account</p>
+					<p class="text-xs text-agri-muted">
+						This Super Admin account is dedicated to system governance and does not accrue or apply for leave. Sign in with your personal staff account to submit leave requests.
+					</p>
+				</div>
+			</div>
+			<button
+				type="button"
+				onclick={() => setActiveView('hr')}
+				class="min-h-[44px] px-4 py-2 rounded-xl bg-brand-blue hover:bg-brand-blue-dark active:scale-[0.98] text-white text-xs font-semibold shadow-xs transition-[background-color,transform] duration-150 ease-out inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
+			>
+				<i class="fa-solid fa-chart-pie" aria-hidden="true"></i>
+				<span>HR Overview</span>
+			</button>
+		</div>
+	{/if}
+
+	{#if !isSuperAdmin && (balances?.broughtForward?.available ?? 0) > 0 && !balances?.broughtForward?.isExpired && balances?.broughtForward?.expiryDate}
 		<div
 			role="region"
 			aria-label="Brought-forward leave expiry notice"
@@ -363,7 +411,7 @@
 		</div>
 	{/if}
 
-	{#if balances}
+	{#if !isSuperAdmin && balances}
 		{@const annualTotal = Math.max(balances.annual.accrued + balances.annual.used, balances.annual.available, 21)}
 		{@const sickTotal = Math.max(balances.sick.allocation || 14, 1)}
 		<section
@@ -564,7 +612,8 @@
 		</section>
 	{/if}
 
-	<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+	<div class="grid grid-cols-1 {isSuperAdmin ? 'lg:grid-cols-1' : 'lg:grid-cols-3'} gap-6">
+		{#if !isSuperAdmin}
 		<section aria-label="Recent Leave Applications" class="lg:col-span-2 glass-panel rounded-2xl overflow-hidden">
 			<header class="px-4 sm:px-6 py-4 bg-white/60 border-b border-agri-border flex items-center justify-between gap-4">
 				<div>
@@ -648,8 +697,9 @@
 				</div>
 			{/if}
 		</section>
+		{/if}
 
-		<div class="space-y-6">
+		<div class="{isSuperAdmin ? 'grid grid-cols-1 lg:grid-cols-2 gap-6 items-start' : 'space-y-6'}">
 			<section aria-labelledby="absence-digest-heading" class="glass-panel rounded-2xl overflow-hidden flex flex-col">
 				<header class="px-4 sm:px-6 py-4 bg-white/60 border-b border-agri-border flex items-center justify-between gap-3">
 					<div class="flex items-center gap-2.5 min-w-0">

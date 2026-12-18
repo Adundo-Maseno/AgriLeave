@@ -60,6 +60,12 @@ export const POST: RequestHandler = async (event) => {
 		supervisorName: (body.supervisorName ?? body.supervisor_name) as string | undefined,
 		workingHoursPerDay,
 		joinDate: (body.joinDate ?? body.join_date) as string | undefined,
+		eligibleForLeave:
+			body.eligibleForLeave !== undefined
+				? Boolean(body.eligibleForLeave)
+				: body.eligible_for_leave !== undefined
+					? Boolean(body.eligible_for_leave)
+					: undefined,
 		monthlyAccrualRate,
 		initialPassword: (body.initialPassword ?? body.password) as string | undefined
 	});

@@ -3,7 +3,7 @@ import type { RequestHandler } from './$types';
 import { normalizeRole } from '$lib/server/auth';
 import { db } from '$lib/server/db';
 import { fail, fromEngineResult, readJsonBody, requireAdminOrHR } from '$lib/server/http';
-import { deactivateStaff, updateStaff } from '$lib/server/leave-engine';
+import { deactivateStaff, deleteStaff, updateStaff } from '$lib/server/leave-engine';
 import { staff } from '$lib/server/schema';
 
 export const PATCH: RequestHandler = async (event) => {
@@ -115,6 +115,16 @@ export const DELETE: RequestHandler = async (event) => {
 	if (auth.response) return auth.response;
 
 	const targetEmail = decodeURIComponent(event.params.email);
+	const permanent = event.url.searchParams.get('permanent') === 'true';
+
+	if (permanent) {
+		if (auth.user.role !== 'admin') {
+			return fail('Only System Administrators can permanently delete a staff account', 403);
+		}
+		const res = await deleteStaff(auth.user, targetEmail);
+		return fromEngineResult(res);
+	}
+
 	if (auth.user.role !== 'admin') {
 		const existing = await db
 			.select({ role: staff.role })

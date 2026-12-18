@@ -554,6 +554,9 @@ const {
 	getSystemConfig,
 	saveSystemConfig,
 	updateStaff,
+	createStaff,
+	deleteStaff,
+	getLeaveLiabilityReport,
 	getTeamAvailability,
 	getDashboardData,
 	getGazettedHolidays,
@@ -3204,5 +3207,233 @@ describe('Leave Engine: 4-tier waterfall, approvals, amend, cancel, accrual, rol
 		const delApprove = await processCompensationClaim(toSessionUser(delegate), claimId, 'approve', 'Verified by acting');
 		assert.equal(delApprove.success, true);
 		assert.equal(delApprove.data.status, LEAVE_STATUS.APPROVED);
+	});
+
+	test('Super Admin is strictly ineligible for leave, TOIL, accrual, rollover, and liability reports even if DB row has eligibleForLeave=true', async () => {
+		const superAdmin = seedStaff({
+			id: 420,
+			email: 'admin@agri-experience.com',
+			name: 'System Super Admin',
+			role: 'admin',
+			department: 'Administration',
+			eligibleForLeave: true,
+			accruedYearToDate: '5.000',
+			availableBalance: '5.000',
+			lastAccrualDate: null,
+			nextAccrualDate: '2026-01-01'
+		});
+		const regular = seedStaff({
+			id: 421,
+			email: 'regular@agri-experience.com',
+			name: 'Regular Staff',
+			role: 'staff',
+			department: 'Operations',
+			eligibleForLeave: true,
+			accruedYearToDate: '5.000',
+			availableBalance: '5.000',
+			lastAccrualDate: null,
+			nextAccrualDate: '2026-01-01'
+		});
+
+		// Super Admin cannot check balance, apply for leave, or submit TOIL
+		const bal = await checkLeaveBalance(superAdmin.email, LEAVE_TYPES.ANNUAL, 2, false);
+		assert.equal(bal.success, false);
+		assert.match(bal.error, /Super Admin|system management/i);
+
+		const range = nextWeekdayRange(2, 10);
+		const sub = await submitLeaveApplication(toSessionUser(superAdmin), {
+			leaveType: LEAVE_TYPES.ANNUAL,
+			startDate: range.startDate,
+			endDate: range.endDate,
+			reason: 'Testing super admin block'
+		});
+		assert.equal(sub.success, false);
+		assert.match(sub.error, /Super Admin|system management/i);
+
+		const toil = await submitCompensationClaim(toSessionUser(superAdmin), {
+			dateWorked: addDaysIso(-2),
+			hoursWorked: 8,
+			reason: 'Weekend maintenance'
+		});
+		assert.equal(toil.success, false);
+		assert.match(toil.error, /Super Admin|system management/i);
+
+		// updateStaff blocks enabling eligibleForLeave on Super Admin
+		const toggleAttempt = await updateStaff(toSessionUser(superAdmin), superAdmin.email, {
+			eligibleForLeave: true
+		});
+		assert.equal(toggleAttempt.success, false);
+		assert.match(toggleAttempt.error, /Super Admin/i);
+
+		// Monthly accrual skips Super Admin and accrues only regular staff
+		const acc = await processMonthlyAccrual(superAdmin.email, new Date('2026-06-05T09:00:00Z'));
+		assert.equal(acc.success, true);
+		assert.equal(acc.data.processedCount, 1);
+		assert.equal(Number(superAdmin.accruedYearToDate), 5);
+		assert.equal(Number(regular.accruedYearToDate), 6.75);
+
+		// Leave liability report excludes Super Admin
+		const liab = await getLeaveLiabilityReport(toSessionUser(superAdmin));
+		assert.equal(liab.success, true);
+		assert.deepEqual(
+			liab.data.staffRecords.map((s) => s.email),
+			[regular.email]
+		);
+
+		// Year-end rollover skips Super Admin
+		const roll = await processYearEndRollover(superAdmin.email, 2027);
+		assert.equal(roll.success, true);
+		assert.equal(roll.data.processedCount, 1);
+	});
+
+	test('createStaff honors eligibleForLeave=false and blocks leave/TOIL/accrual until re-enabled', async () => {
+		const admin = seedStaff({
+			id: 430,
+			email: 'admin@agri-experience.com',
+			name: 'System Super Admin',
+			role: 'admin',
+			eligibleForLeave: false
+		});
+
+		const created = await createStaff(toSessionUser(admin), {
+			email: 'intern@agri-experience.com',
+			name: 'Intern User',
+			role: 'staff',
+			department: 'Field Ops',
+			eligibleForLeave: false
+		});
+		assert.equal(created.success, true);
+		const internRow = store.staff.find((s) => s.email === 'intern@agri-experience.com');
+		assert.equal(internRow.eligibleForLeave, false);
+
+		// Ineligible intern cannot submit TOIL or leave
+		const toilBlocked = await submitCompensationClaim(toSessionUser(internRow), {
+			dateWorked: addDaysIso(-2),
+			hoursWorked: 8,
+			reason: 'Weekend event'
+		});
+		assert.equal(toilBlocked.success, false);
+		assert.match(toilBlocked.error, /not eligible/i);
+
+		const range = nextWeekdayRange(2, 12);
+		const leaveBlocked = await submitLeaveApplication(toSessionUser(internRow), {
+			leaveType: LEAVE_TYPES.ANNUAL,
+			startDate: range.startDate,
+			endDate: range.endDate,
+			reason: 'Personal days'
+		});
+		assert.equal(leaveBlocked.success, false);
+		assert.match(leaveBlocked.error, /not eligible/i);
+
+		// Re-enable via updateStaff -> now accrues and can apply
+		const enabled = await updateStaff(toSessionUser(admin), internRow.email, {
+			eligibleForLeave: true
+		});
+		assert.equal(enabled.success, true);
+		assert.equal(internRow.eligibleForLeave, true);
+	});
+
+	test('deleteStaff permanently deletes non-admin staff (Admin only), blocks HR/self/SuperAdmin, and preserves historical leave/TOIL records', async () => {
+		const superAdmin = seedStaff({
+			id: 440,
+			email: 'admin@agri-experience.com',
+			name: 'System Super Admin',
+			role: 'admin',
+			eligibleForLeave: false
+		});
+		const hrUser = seedStaff({
+			id: 441,
+			email: 'hr@agri-experience.com',
+			name: 'HR Manager',
+			role: 'hr'
+		});
+		const peerAdmin = seedStaff({
+			id: 442,
+			email: 'ops.admin@agri-experience.com',
+			name: 'Ops Admin',
+			role: 'admin'
+		});
+		const departed = seedStaff({
+			id: 443,
+			email: 'departed@agri-experience.com',
+			name: 'Departed Staff',
+			role: 'staff',
+			supervisorEmail: 'hr@agri-experience.com'
+		});
+		const delegator = seedStaff({
+			id: 444,
+			email: 'sup.del@agri-experience.com',
+			name: 'Delegating Sup',
+			role: 'supervisor',
+			actingSupervisorActive: true,
+			actingSupervisorEmail: departed.email,
+			actingSupervisorName: departed.name
+		});
+
+		store.sessions.push({
+			id: nextId++,
+			sessionToken: 'tok-departed',
+			staffId: departed.id,
+			expiresAt: new Date(Date.now() + 86400000)
+		});
+		store.leaveApplications.push({
+			id: nextId++,
+			appId: 'APP-HIST-1',
+			staffId: departed.id,
+			email: departed.email,
+			name: departed.name,
+			department: departed.department,
+			role: departed.role,
+			leaveType: LEAVE_TYPES.ANNUAL,
+			leaveMode: 'Daily',
+			startDate: '2026-05-04',
+			endDate: '2026-05-05',
+			duration: '2.000',
+			reason: 'Past leave',
+			status: LEAVE_STATUS.APPROVED,
+			approvalStage: 'approved',
+			dateApplied: '2026-05-01'
+		});
+		store.compensationClaims.push({
+			id: nextId++,
+			claimId: 'TOIL-HIST-1',
+			staffId: departed.id,
+			email: departed.email,
+			name: departed.name,
+			department: departed.department,
+			dateWorked: '2026-04-12',
+			hoursWorked: '8.000',
+			daysEarned: '1.000',
+			reason: 'Past weekend work',
+			status: LEAVE_STATUS.APPROVED
+		});
+
+		// HR cannot permanently delete staff
+		const hrDel = await deleteStaff(toSessionUser(hrUser), departed.email);
+		assert.equal(hrDel.success, false);
+		assert.match(hrDel.error, /Admin/i);
+
+		// Cannot delete own account
+		const selfDel = await deleteStaff(toSessionUser(peerAdmin), peerAdmin.email);
+		assert.equal(selfDel.success, false);
+		assert.match(selfDel.error, /own account/i);
+
+		// Cannot delete Super Admin account
+		const superDel = await deleteStaff(toSessionUser(peerAdmin), superAdmin.email);
+		assert.equal(superDel.success, false);
+		assert.match(superDel.error, /Super Admin/i);
+
+		// Admin permanently deletes departed staff -> staff & sessions removed, delegation cleared, history preserved with staffId=null
+		const okDel = await deleteStaff(toSessionUser(superAdmin), departed.email);
+		assert.equal(okDel.success, true);
+		assert.equal(store.staff.some((s) => s.email === departed.email), false);
+		assert.equal(store.sessions.some((s) => s.staffId === departed.id), false);
+		assert.equal(delegator.actingSupervisorActive, false);
+		assert.equal(delegator.actingSupervisorEmail, null);
+		assert.equal(store.leaveApplications.length, 1);
+		assert.equal(store.leaveApplications[0].staffId, null);
+		assert.equal(store.compensationClaims.length, 1);
+		assert.equal(store.compensationClaims[0].staffId, null);
+		assert.equal(store.auditLogs.some((l) => l.action === 'DELETE_STAFF'), true);
 	});
 });

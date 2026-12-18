@@ -19,7 +19,19 @@
 	);
 	const isAdminOrHR = $derived(['hr', 'admin'].includes(role));
 	const isAdmin = $derived(role === 'admin');
+	const isSuperAdmin = $derived(Boolean(user?.isSuperAdmin));
 	const config = $derived(appState.bootstrap?.dashboard?.config ?? {});
+
+	$effect(() => {
+		if (
+			isSuperAdmin &&
+			(appState.activeView === 'apply' ||
+				appState.activeView === 'my-applications' ||
+				appState.activeView === 'handover')
+		) {
+			setActiveView('dashboard');
+		}
+	});
 
 	type NavSection = 'Overview' | 'Leave & Coverage' | 'Management';
 	type NavItem = {
@@ -48,7 +60,7 @@
 				shortLabel: 'Apply',
 				icon: 'fa-calendar-plus',
 				section: 'Leave & Coverage',
-				visible: true
+				visible: !isSuperAdmin
 			},
 			{
 				id: 'my-applications',
@@ -56,7 +68,7 @@
 				shortLabel: 'Leaves',
 				icon: 'fa-file-lines',
 				section: 'Leave & Coverage',
-				visible: true
+				visible: !isSuperAdmin
 			},
 			{
 				id: 'handover',
@@ -65,7 +77,7 @@
 				icon: 'fa-handshake',
 				section: 'Leave & Coverage',
 				badge: appState.bootstrap?.dashboard?.pendingHandoversCount || 0,
-				visible: true
+				visible: !isSuperAdmin
 			},
 			{
 				id: 'team',

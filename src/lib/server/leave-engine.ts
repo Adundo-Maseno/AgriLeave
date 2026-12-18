@@ -21,6 +21,7 @@ import {
 import {
 	hashPassword,
 	isAdminOrHR,
+	isSuperAdminEmail,
 	isSupervisorOrAbove,
 	normalizeRole,
 	verifyPassword,
@@ -562,9 +563,18 @@ function mapApplicationDto(row: LeaveApplicationRow) {
 // 1. BOOTSTRAP & DASHBOARD
 // =============================================
 
+const SUPER_ADMIN_LEAVE_INELIGIBLE_ERROR =
+	'The System Super Admin account is for system management only and is not eligible for leave. Please use your personal staff account.';
+
 export async function getBootstrapData(user: SessionUser) {
+	const isSuper = isSuperAdminEmail(user.email);
+	const hydratedUser: SessionUser = {
+		...user,
+		isSuperAdmin: isSuper,
+		eligibleForLeave: isSuper ? false : Boolean(user.eligibleForLeave)
+	};
 	const [dashboard, holidaysRes, blackoutsRes, staffList] = await Promise.all([
-		getDashboardData(user),
+		getDashboardData(hydratedUser),
 		getGazettedHolidays(),
 		getBlackoutPeriods(),
 		db
@@ -580,7 +590,7 @@ export async function getBootstrapData(user: SessionUser) {
 	]);
 
 	return {
-		user,
+		user: hydratedUser,
 		dashboard: dashboard.data,
 		holidays: holidaysRes.data,
 		blackoutPeriods: blackoutsRes.data,
@@ -713,6 +723,9 @@ export async function checkLeaveBalance(
 		.limit(1);
 	const staff = staffRows[0];
 	if (!staff) return { success: false, error: 'User not found' };
+	if (isSuperAdminEmail(staff.email)) {
+		return { success: false, error: SUPER_ADMIN_LEAVE_INELIGIBLE_ERROR };
+	}
 	if (!staff.eligibleForLeave) return { success: false, error: 'Staff is not eligible for leave' };
 
 	const cfg = await getConfigMap(dbOrTx);
@@ -900,6 +913,9 @@ export async function submitLeaveApplication(
 			.for('update');
 		const staff = staffRows[0];
 		if (!staff) return { success: false, error: 'User not found in system' };
+		if (isSuperAdminEmail(staff.email)) {
+			return { success: false, error: SUPER_ADMIN_LEAVE_INELIGIBLE_ERROR };
+		}
 		if (!staff.eligibleForLeave) return { success: false, error: 'You are not eligible for leave' };
 
 		const cfg = await getConfigMap(tx);
@@ -2464,6 +2480,21 @@ export async function submitCompensationClaim(
 		return { success: false, error: 'Compensation leave / TOIL claims are currently disabled by policy' };
 	}
 
+	if (isSuperAdminEmail(user.email)) {
+		return { success: false, error: SUPER_ADMIN_LEAVE_INELIGIBLE_ERROR };
+	}
+	const staffRows = await db
+		.select({ eligibleForLeave: staffTable.eligibleForLeave, active: staffTable.active })
+		.from(staffTable)
+		.where(and(eq(staffTable.id, user.id), eq(staffTable.active, true)))
+		.limit(1);
+	if (staffRows[0] && !staffRows[0].eligibleForLeave) {
+		return { success: false, error: 'You are not eligible for leave or TOIL accrual' };
+	}
+	if (!staffRows[0] && user.eligibleForLeave === false) {
+		return { success: false, error: 'You are not eligible for leave or TOIL accrual' };
+	}
+
 	const worked = parseLocalDate(payload.dateWorked);
 	const today = parseLocalDate(new Date())!;
 	if (!worked) return { success: false, error: 'Valid date worked is required' };
@@ -2899,7 +2930,8 @@ export async function getAllStaff(includeInactive = false): Promise<EngineResult
 			supervisorName: s.supervisorName,
 			workingHoursPerDay: Number(s.workingHoursPerDay),
 			joinDate: s.joinDate ? formatLocalDate(s.joinDate) : null,
-			eligibleForLeave: Boolean(s.eligibleForLeave),
+			eligibleForLeave: isSuperAdminEmail(s.email) ? false : Boolean(s.eligibleForLeave),
+			isSuperAdmin: isSuperAdminEmail(s.email),
 			active: Boolean(s.active),
 			balances: formatStaffBalances(s, sickAllocation)
 		}))
@@ -2917,6 +2949,7 @@ export async function createStaff(
 		supervisorName?: string;
 		workingHoursPerDay?: number;
 		joinDate?: string;
+		eligibleForLeave?: boolean;
 		monthlyAccrualRate?: number;
 		initialPassword?: string;
 	}
@@ -2939,8 +2972,13 @@ export async function createStaff(
 	const today = new Date();
 	const nextAccrual = formatLocalDate(new Date(today.getFullYear(), today.getMonth(), 1));
 	const sickReset = `${today.getFullYear() + 1}-01-01`;
+	const eligibleForLeave = isSuperAdminEmail(email)
+		? false
+		: payload.eligibleForLeave !== undefined
+			? Boolean(payload.eligibleForLeave)
+			: true;
 
-	const [res] = await db.insert(staffTable).values({
+	const insertRes = await db.insert(staffTable).values({
 		email,
 		name,
 		role: normalizeRole(payload.role),
@@ -2949,7 +2987,7 @@ export async function createStaff(
 		supervisorName: payload.supervisorName || null,
 		workingHoursPerDay: Number(payload.workingHoursPerDay || 8).toFixed(3),
 		joinDate: payload.joinDate ? formatLocalDate(payload.joinDate) : formatLocalDate(today),
-		eligibleForLeave: true,
+		eligibleForLeave,
 		active: true,
 		passwordHash: pwHash,
 		mustChangePassword: true,
@@ -2957,6 +2995,7 @@ export async function createStaff(
 		nextAccrualDate: nextAccrual,
 		sickResetDate: sickReset
 	});
+	const res = Array.isArray(insertRes) ? insertRes[0] : (insertRes as { insertId?: number } | undefined);
 
 	await insertAuditLog('CREATE_STAFF', actor.email, { email, name, role: normalizeRole(payload.role) });
 	return { success: true, data: { id: res?.insertId, email, name }, message: 'Staff member created' };
@@ -3074,8 +3113,19 @@ export async function updateStaff(
 		};
 	}
 
-	const nextEligible =
-		payload.eligibleForLeave !== undefined ? payload.eligibleForLeave : staff.eligibleForLeave;
+	const isTargetSuperAdmin = isSuperAdminEmail(staff.email);
+	if (isTargetSuperAdmin && payload.eligibleForLeave === true) {
+		return {
+			success: false,
+			error: 'The System Super Admin account cannot be marked eligible for leave'
+		};
+	}
+
+	const nextEligible = isTargetSuperAdmin
+		? false
+		: payload.eligibleForLeave !== undefined
+			? payload.eligibleForLeave
+			: staff.eligibleForLeave;
 	const netAnnualAfter = round3(nextAccrued - nextUsed + nextPriorDeficit);
 	const availableAfter = nextEligible ? Math.max(0, netAnnualAfter) : 0;
 	const deficitAfter = Math.min(0, netAnnualAfter);
@@ -3177,6 +3227,9 @@ export async function deactivateStaff(actor: SessionUser, targetEmail: string): 
 	if (actor.email.toLowerCase() === targetEmail.toLowerCase()) {
 		return { success: false, error: 'You cannot deactivate your own account' };
 	}
+	if (isSuperAdminEmail(targetEmail)) {
+		return { success: false, error: 'The System Super Admin account cannot be deactivated' };
+	}
 
 	const [res] = await db
 		.update(staffTable)
@@ -3188,6 +3241,82 @@ export async function deactivateStaff(actor: SessionUser, targetEmail: string): 
 
 	await insertAuditLog('DEACTIVATE_STAFF', actor.email, { targetEmail });
 	return { success: true, data: { email: targetEmail }, message: 'Staff member deactivated' };
+}
+
+export async function deleteStaff(actor: SessionUser, targetEmail: string): Promise<EngineResult> {
+	if (normalizeRole(actor.role) !== 'admin') {
+		return { success: false, error: 'Only System Administrators can permanently delete a staff account' };
+	}
+	const normalizedTarget = (targetEmail || '').trim().toLowerCase();
+	if (!normalizedTarget) {
+		return { success: false, error: 'Target staff email is required' };
+	}
+	if (actor.email.trim().toLowerCase() === normalizedTarget) {
+		return { success: false, error: 'You cannot delete your own account' };
+	}
+	if (isSuperAdminEmail(normalizedTarget)) {
+		return { success: false, error: 'The System Super Admin account cannot be deleted' };
+	}
+
+	return withDbTransaction<EngineResult>(async (tx) => {
+		const rows = await tx
+			.select()
+			.from(staffTable)
+			.where(sql`LOWER(${staffTable.email}) = LOWER(${normalizedTarget})`)
+			.for('update');
+		const target = rows[0];
+		if (!target) {
+			return { success: false, error: 'Staff member not found' };
+		}
+
+		// Preserve historical leave & TOIL records for audit/reports by unlinking staff_id
+		await tx
+			.update(leaveApplications)
+			.set({ staffId: null })
+			.where(eq(leaveApplications.staffId, target.id));
+		await tx
+			.update(compensationClaims)
+			.set({ staffId: null })
+			.where(eq(compensationClaims.staffId, target.id));
+		await tx
+			.update(compensationAwards)
+			.set({ staffId: null })
+			.where(eq(compensationAwards.staffId, target.id));
+
+		// Clear any acting-supervisor delegation pointing to the deleted staff member
+		await tx
+			.update(staffTable)
+			.set({
+				actingSupervisorActive: false,
+				actingSupervisorEmail: null,
+				actingSupervisorName: null,
+				actingSupervisorStartDate: null,
+				actingSupervisorEndDate: null
+			})
+			.where(sql`LOWER(${staffTable.actingSupervisorEmail}) = LOWER(${target.email})`);
+
+		// Revoke active sessions and delete the staff record
+		await tx.delete(sessions).where(eq(sessions.staffId, target.id));
+		await tx.delete(staffTable).where(eq(staffTable.id, target.id));
+
+		await insertAuditLog(
+			'DELETE_STAFF',
+			actor.email,
+			{
+				targetEmail: target.email,
+				targetName: target.name,
+				targetRole: target.role,
+				department: target.department
+			},
+			tx
+		);
+
+		return {
+			success: true,
+			data: { email: target.email, name: target.name },
+			message: `Staff account for ${target.name} permanently deleted. Historical leave and TOIL records were preserved.`
+		};
+	});
 }
 
 export async function resetStaffPassword(
@@ -3717,11 +3846,12 @@ export async function processMonthlyAccrual(
 		const firstStr = formatLocalDate(firstOfCurrentMonth);
 		const nextStr = formatLocalDate(nextMonth);
 
-		const staffList = await tx
+		const rawStaffList = await tx
 			.select()
 			.from(staffTable)
 			.where(and(eq(staffTable.active, true), eq(staffTable.eligibleForLeave, true)))
 			.for('update');
+		const staffList = rawStaffList.filter((s) => !isSuperAdminEmail(s.email));
 
 		if (now.getMonth() === 0) {
 			const targetYear = now.getFullYear();
@@ -3847,11 +3977,12 @@ export async function processYearEndRollover(
 		const cfg = await getConfigMap(tx);
 		const maxCarry = Number(cfg.max_carry_forward || LEAVE_POLICY.MAX_CARRY_FORWARD);
 
-		const staffList = await tx
+		const rawStaffList = await tx
 			.select()
 			.from(staffTable)
 			.where(and(eq(staffTable.active, true), eq(staffTable.eligibleForLeave, true)))
 			.for('update');
+		const staffList = rawStaffList.filter((s) => !isSuperAdminEmail(s.email));
 
 		let processedCount = 0;
 		let totalCarriedForward = 0;
@@ -4022,11 +4153,12 @@ export async function getLeaveLiabilityReport(
 ): Promise<EngineResult> {
 	if (!isAdminOrHR(user)) return { success: false, error: 'HR or Admin access required' };
 
-	const staffList = await db
+	const rawLiabilityStaff = await db
 		.select()
 		.from(staffTable)
 		.where(and(eq(staffTable.active, true), eq(staffTable.eligibleForLeave, true)))
 		.orderBy(asc(staffTable.department), asc(staffTable.name));
+	const staffList = rawLiabilityStaff.filter((s) => !isSuperAdminEmail(s.email));
 
 	let totalLiabilityDays = 0;
 	let totalCarriedForwardDays = 0;

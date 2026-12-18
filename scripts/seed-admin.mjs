@@ -50,10 +50,11 @@ async function main() {
 				email, name, role, department, working_hours_per_day,
 				eligible_for_leave, active, password_hash, must_change_password,
 				monthly_accrual_rate, next_accrual_date, sick_reset_date
-			) VALUES (?, ?, 'admin', 'Administration', 8.000, 1, 1, ?, ?, 1.750, ?, ?)
+			) VALUES (?, ?, 'admin', 'Administration', 8.000, 0, 1, ?, ?, 0.000, ?, ?)
 			ON DUPLICATE KEY UPDATE
 				role = 'admin',
 				active = 1,
+				eligible_for_leave = 0,
 				password_hash = VALUES(password_hash),
 				must_change_password = VALUES(must_change_password)`,
 			[email, name, passwordHash, mustChange, nextAccrual, sickReset]

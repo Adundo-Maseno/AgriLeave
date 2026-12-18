@@ -20,12 +20,14 @@
 		appState.bootstrap?.dashboard?.config?.feature_compensation_leave !== 'false'
 	);
 	const currentUserEmail = $derived((appState.bootstrap?.user?.email || '').toLowerCase());
+	const isAdmin = $derived((appState.bootstrap?.user?.role || '').toLowerCase() === 'admin');
 	const defaultSickAllocation = $derived(
 		Number(appState.bootstrap?.dashboard?.config?.sick_leave_allocation || 7)
 	);
 
 	let showStaffModal = $state(false);
 	let editingEmail = $state<string | null>(null);
+	let editingIsSuperAdmin = $state(false);
 	let editingOriginalDepartment = $state<string | null>(null);
 	let formEmail = $state('');
 	let formName = $state('');
@@ -85,6 +87,8 @@
 	let awardMode = $state<'award' | 'adjust'>('award');
 	let awarding = $state(false);
 	let deactivateTarget = $state<{ email: string; name: string } | null>(null);
+	let deleteTarget = $state<{ email: string; name: string } | null>(null);
+	let deletingEmail = $state<string | null>(null);
 
 	let resetPwTarget = $state<StaffMember | null>(null);
 	let resetCustomPassword = $state('');
@@ -157,6 +161,7 @@
 
 	function openAdd() {
 		editingEmail = null;
+		editingIsSuperAdmin = false;
 		editingOriginalDepartment = null;
 		originalBalances = null;
 		formEmail = '';
@@ -175,6 +180,7 @@
 
 	function openEdit(s: StaffMember) {
 		editingEmail = s.email;
+		editingIsSuperAdmin = Boolean(s.isSuperAdmin);
 		editingOriginalDepartment = s.department || null;
 		formEmail = s.email;
 		formName = s.name;
@@ -260,6 +266,7 @@
 					supervisorEmail: formSupervisorEmail || null,
 					supervisorName: sup?.name || null,
 					joinDate: formJoinDate || null,
+					eligibleForLeave: formEligibleForLeave,
 					monthlyAccrualRate: formAccrualRate,
 					workingHoursPerDay: formWorkingHours,
 					password: formPassword || undefined
@@ -278,6 +285,27 @@
 	function requestDeactivate(email: string, name: string) {
 		if (togglingEmail) return;
 		deactivateTarget = { email, name };
+	}
+
+	function requestDelete(email: string, name: string) {
+		if (deletingEmail) return;
+		deleteTarget = { email, name };
+	}
+
+	async function confirmDelete() {
+		if (!deleteTarget || deletingEmail) return;
+		const { email, name } = deleteTarget;
+		deletingEmail = email;
+		try {
+			await api.deleteStaff(email);
+			notifySuccess(`${name} permanently deleted. Historical leave and TOIL records preserved.`);
+			deleteTarget = null;
+			await loadStaff();
+		} catch (err) {
+			notifyError(err instanceof ApiError ? err.message : 'Failed to delete staff account.');
+		} finally {
+			deletingEmail = null;
+		}
 	}
 
 	async function confirmDeactivate() {
@@ -588,7 +616,7 @@
 						</dl>
 
 						<div class="flex flex-wrap items-center gap-2 text-xs">
-							{#if compensationEnabled}
+							{#if compensationEnabled && !s.isSuperAdmin}
 								<button
 									type="button"
 									onclick={() => {
@@ -618,7 +646,7 @@
 								<i class="fa-solid fa-key text-[10px]" aria-hidden="true"></i>
 								<span>Reset PW</span>
 							</button>
-							{#if s.active && !isSelf}
+							{#if s.active && !isSelf && !s.isSuperAdmin}
 								<button
 									type="button"
 									disabled={togglingEmail === s.email}
@@ -627,7 +655,7 @@
 								>
 									{togglingEmail === s.email ? 'Saving...' : 'Deactivate'}
 								</button>
-							{:else if !s.active}
+							{:else if !s.active && !s.isSuperAdmin}
 								<button
 									type="button"
 									disabled={togglingEmail === s.email}
@@ -635,6 +663,18 @@
 									class="flex-1 justify-center inline-flex items-center min-h-[44px] px-3 py-1.5 rounded-xl bg-status-approved-bg hover:opacity-90 disabled:opacity-50 border border-brand-green/25 text-status-approved-text font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 								>
 									{togglingEmail === s.email ? 'Saving...' : 'Reactivate'}
+								</button>
+							{/if}
+							{#if isAdmin && !isSelf && !s.isSuperAdmin}
+								<button
+									type="button"
+									disabled={deletingEmail === s.email}
+									onclick={() => requestDelete(s.email, s.name)}
+									aria-label="Delete {s.name}"
+									class="flex-1 justify-center inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-xl bg-status-rejected-text hover:opacity-90 disabled:opacity-50 text-white font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
+								>
+									<i class="fa-solid fa-trash-can text-[10px]" aria-hidden="true"></i>
+									<span>{deletingEmail === s.email ? 'Deleting...' : 'Delete'}</span>
 								</button>
 							{/if}
 						</div>
@@ -715,7 +755,7 @@
 								{/if}
 								<td class="px-5 py-3.5 text-right whitespace-nowrap">
 									<div class="inline-flex items-center justify-end gap-1.5">
-										{#if compensationEnabled}
+										{#if compensationEnabled && !s.isSuperAdmin}
 											<button
 												type="button"
 												onclick={() => {
@@ -745,7 +785,7 @@
 											<i class="fa-solid fa-key text-[10px]" aria-hidden="true"></i>
 											<span>Reset PW</span>
 										</button>
-										{#if s.active && !isSelf}
+										{#if s.active && !isSelf && !s.isSuperAdmin}
 											<button
 												type="button"
 												disabled={togglingEmail === s.email}
@@ -754,7 +794,7 @@
 											>
 												{togglingEmail === s.email ? 'Saving...' : 'Deactivate'}
 											</button>
-										{:else if !s.active}
+										{:else if !s.active && !s.isSuperAdmin}
 											<button
 												type="button"
 												disabled={togglingEmail === s.email}
@@ -762,6 +802,19 @@
 												class="min-h-[44px] px-3 py-1.5 rounded-lg bg-status-approved-bg hover:opacity-90 disabled:opacity-50 border border-brand-green/25 text-status-approved-text font-semibold cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
 											>
 												{togglingEmail === s.email ? 'Saving...' : 'Reactivate'}
+											</button>
+										{/if}
+										{#if isAdmin && !isSelf && !s.isSuperAdmin}
+											<button
+												type="button"
+												disabled={deletingEmail === s.email}
+												onclick={() => requestDelete(s.email, s.name)}
+												aria-label="Delete {s.name}"
+												title="Permanently delete staff account"
+												class="min-h-[44px] px-3 py-1.5 rounded-lg bg-status-rejected-text hover:opacity-90 disabled:opacity-50 text-white font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-[background-color,transform,opacity] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
+											>
+												<i class="fa-solid fa-trash-can text-[10px]" aria-hidden="true"></i>
+												<span>{deletingEmail === s.email ? 'Deleting...' : 'Delete'}</span>
 											</button>
 										{/if}
 									</div>
@@ -908,19 +961,24 @@
 						</div>
 					</div>
 
-					{#if editingEmail}
-						<label class="flex items-center gap-3 min-h-[44px] px-3.5 py-2 rounded-xl bg-agri-bg border border-agri-border cursor-pointer">
-							<input
-								type="checkbox"
-								bind:checked={formEligibleForLeave}
-								class="w-4 h-4 rounded border-agri-border text-brand-green-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue cursor-pointer"
-							/>
-							<div>
-								<span class="text-xs font-semibold text-agri-ink block">Eligible for Leave &amp; Monthly Accrual</span>
-								<span class="text-[11px] text-agri-muted">Uncheck for interns, contractors, or probationary staff excluded from leave accrual.</span>
-							</div>
-						</label>
-					{/if}
+					<label class="flex items-center gap-3 min-h-[44px] px-3.5 py-2 rounded-xl bg-agri-bg border border-agri-border {editingIsSuperAdmin ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'}">
+						<input
+							type="checkbox"
+							bind:checked={formEligibleForLeave}
+							disabled={editingIsSuperAdmin}
+							class="w-4 h-4 rounded border-agri-border text-brand-green-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue {editingIsSuperAdmin ? 'cursor-not-allowed' : 'cursor-pointer'}"
+						/>
+						<div>
+							<span class="text-xs font-semibold text-agri-ink block">Eligible for Leave &amp; Monthly Accrual</span>
+							<span class="text-[11px] text-agri-muted">
+								{#if editingIsSuperAdmin}
+									System Super Admin is for system management only and is never eligible for leave or accrual.
+								{:else}
+									Uncheck to turn off monthly accrual, leave applications, and TOIL claims (e.g. interns, contractors, or probationary staff).
+								{/if}
+							</span>
+						</div>
+					</label>
 				</div>
 
 				<!-- Section 2: Audit-Logged Leave Balance Calibration (Edit Mode) -->
@@ -1303,5 +1361,20 @@
 	onConfirm={confirmDeactivate}
 	onCancel={() => {
 		if (!togglingEmail) deactivateTarget = null;
+	}}
+/>
+
+<ConfirmDialog
+	open={Boolean(deleteTarget)}
+	title="Permanently Delete Staff Account"
+	message={deleteTarget
+		? `Permanently delete ${deleteTarget.name} (${deleteTarget.email})? This cannot be undone. Their account and active sessions will be removed, while past leave applications and TOIL records will remain preserved for audit and reports.`
+		: ''}
+	confirmLabel="Delete Permanently"
+	tone="danger"
+	busy={Boolean(deletingEmail)}
+	onConfirm={confirmDelete}
+	onCancel={() => {
+		if (!deletingEmail) deleteTarget = null;
 	}}
 />

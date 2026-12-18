@@ -26,6 +26,7 @@ export interface SessionUser {
 	supervisorName: string | null;
 	workingHoursPerDay: number;
 	eligibleForLeave: boolean;
+	isSuperAdmin?: boolean;
 	active: boolean;
 	mustChangePassword: boolean;
 }
@@ -135,6 +136,7 @@ export interface StaffMember {
 	workingHoursPerDay: number;
 	joinDate: string | null;
 	eligibleForLeave: boolean;
+	isSuperAdmin?: boolean;
 	active: boolean;
 	balances: LeaveBalances;
 }
@@ -498,6 +500,7 @@ export const api = {
 		supervisorEmail?: string | null;
 		supervisorName?: string | null;
 		joinDate?: string | null;
+		eligibleForLeave?: boolean;
 		monthlyAccrualRate?: number;
 		workingHoursPerDay?: number;
 		password?: string;
@@ -535,6 +538,10 @@ export const api = {
 		}),
 	deactivateStaff: (email: string) =>
 		apiFetch<{ ok?: boolean }>(`/api/staff/${encodeURIComponent(email)}`, {
+			method: 'DELETE'
+		}),
+	deleteStaff: (email: string) =>
+		apiFetch<{ email: string; name: string }>(`/api/staff/${encodeURIComponent(email)}?permanent=true`, {
 			method: 'DELETE'
 		}),
 	resetStaffPassword: (email: string, temporaryPassword?: string) =>
